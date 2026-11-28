@@ -3,6 +3,14 @@
   "updated_on": "2026-11-28",
   "incidents": [
     {
+      "code": "real-madrid-official-j14-valverde",
+      "status": "guarded",
+      "failure": "El lector reconocía fede-valverde, pero el enlace del titular en el Real Madrid–Alavés usaba federico-valverde y el once quedó pendiente.",
+      "prevention": "Asociar ambas variantes exactas al mismo jugador del Real Madrid y comprobar que cada una tenga un único titular posible en esa plantilla.",
+      "production_evidence": "El 28/11/2026 a las 17:22 de Miami se verificaron los once titulares en la publicación final, incluido F. Valverde. El pronóstico de cierre acertó diez.",
+      "tests": ["tests/official-xi-reader.test.cjs"]
+    },
+    {
       "code": "elche-atletico-official-j14-profile-variants",
       "status": "guarded",
       "failure": "Los enlaces de Fernando Niño y Álex Grimaldo bloquearon los dos onces. La revisión encontró otras cuatro variantes entre los titulares.",

@@ -75,7 +75,8 @@ test('verified Betis profiles for Natan and Isco identify one starter each',()=>
 test('Madrid and Celta confirmed profile variants resolve within the correct club',()=>{
   const profiles=require('../supabase/functions/official-xi-reader/profiles.json');
   const roster=require('../catalog/players.json').players;
-  const teams={'real-madrid':{'arda-gler':'a-guler','lvaro-fernandez-1':'a-carreras'},
+  const teams={'real-madrid':{'arda-gler':'a-guler','lvaro-fernandez-1':'a-carreras',
+    'fede-valverde':'f-valverde','federico-valverde':'f-valverde'},
     'celta-vigo':{'hugo-lvarez-':'h-alvarez','andrei-radu':'i-radu'}};
   for(const [team,mappings] of Object.entries(teams)){
     for(const [slug,id] of Object.entries(mappings)){
