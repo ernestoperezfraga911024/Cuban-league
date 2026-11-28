@@ -14,6 +14,7 @@ const verified={
   'j-copete':['jose-manuel-copete'], 'j-guerra':['javi-guerra-1'], 'd-raba':['daniel-raba'],
   'n-souza':['natan'], 'isco':['isco-alarcon'],
   'a-guler':['arda-gler'], 'a-carreras':['lvaro-fernandez-1'],
+  'f-valverde':['federico-valverde'],
   'h-alvarez':['hugo-lvarez-'], 'i-radu':['andrei-radu'],
   'jeanuel-belocian':['jeanul-belocian'], 'o-oskarsson':['orri-steinn-skarsson'],
   'a-pastor':['lex-pastor'],
