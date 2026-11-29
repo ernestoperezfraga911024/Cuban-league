@@ -126,3 +126,19 @@ test('Elche and Atlético J14 confirmed profiles resolve uniquely in the correct
     }
   }
 });
+
+test('Celta, Valencia and Deportivo J14 profile variants preserve unique existing identities',()=>{
+  const profiles=require('../supabase/functions/official-xi-reader/profiles.json');
+  const roster=require('../catalog/players.json').players;
+  const cases=[
+    ['celta-vigo','a-nunez',['alvaro-nunez','lvaro-nunez']],
+    ['valencia','j-luis-gaya',['jose-luis-gaya','jose-gaya']],
+    ['deportivo-la-coruna','j-gimenez',['jose-gimenez','jose-maria-gimenez']]
+  ];
+  for(const [team,id,slugs] of cases){
+    for(const slug of slugs){
+      assert.deepEqual(roster.filter(p=>p.club_id===team && profiles[p.id]?.includes(slug)).map(p=>p.id),[id]);
+      assert.equal(roster.some(p=>p.club_id!==team && profiles[p.id]?.includes(slug)),false);
+    }
+  }
+});

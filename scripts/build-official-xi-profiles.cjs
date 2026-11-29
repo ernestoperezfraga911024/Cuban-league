@@ -24,7 +24,9 @@ const verified={
   'f-nino':['fernando-nino'], 'f-redondo':['federico-redondo'],
   'a-grimaldo':['alex-grimaldo'], 'k-lee':['lee-kang-in'],
   'a-baena':['lex-baena'], 'j-alvarez':['julian-lvarez'],
-  'pedri':['pedri-gonzalez']
+  'pedri':['pedri-gonzalez'],
+  'a-nunez':['lvaro-nunez'], 'j-luis-gaya':['jose-gaya'],
+  'j-gimenez':['jose-maria-gimenez']
 };
 const profiles={};
 for(const p of catalog){
