@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-11-28",
+  "updated_on": "2026-11-29",
   "incidents": [
+    {
+      "code": "celta-valencia-deportivo-official-j14-profile-variants",
+      "status": "guarded",
+      "failure": "Los perfiles lvaro-nunez, jose-gaya y jose-maria-gimenez dejaron pendientes los onces del Celta, Valencia y Deportivo de la jornada 14.",
+      "prevention": "Asociar los tres enlaces verificados a las fichas existentes de sus clubes, conservar sus variantes anteriores y exigir once titulares distintos.",
+      "production_evidence": "El 29/11/2026 a las 14:37 de Miami se publicaron y verificaron los tres onces finales con 11 titulares. Celta 9 aciertos, Valencia 10 y Deportivo 10. Se preservaron las proyecciones y fechas de los pronósticos de cierre.",
+      "tests": [
+        "tests/official-xi-reader.test.cjs"
+      ]
+    },
     {
       "code": "real-madrid-official-j14-valverde",
       "status": "guarded",
