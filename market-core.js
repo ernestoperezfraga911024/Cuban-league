@@ -63,6 +63,50 @@
   const events=p.history.events.slice().sort((a,b)=>b.amount-a.amount||(b.date||'').localeCompare(a.date||'')||a.reference.localeCompare(b.reference));
   let rank=0;return events.slice(0,10).map((event,i)=>{if(i===0||event.amount!==events[i-1].amount)rank=i+1;return {...event,rank};});
  }
+ // Calendar dates are civil dates, not instants: UTC arithmetic avoids DST and
+ // browser timezone shifts. Only the capture timestamp is converted to Miami.
+ function activityDate(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+  const time=Date.parse(value+'T00:00:00Z');
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===value?value:null;
+ }
+ function activityShift(value,days){return new Date(Date.parse(value+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);}
+ function activityWeek(value){return activityShift(value,-((new Date(value+'T00:00:00Z').getUTCDay()+6)%7));}
+ function clauseActivity(p,{participant='all',direction='all'}={}){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(p.history.observedAt));
+  const part=type=>parts.find(x=>x.type===type).value,end=`${part('year')}-${part('month')}-${part('day')}`;
+  const byDay=new Map(),undated=[];let start=null,totalCount=0,totalAmount=0,datedCount=0,datedAmount=0;
+  for(const event of p.history.events){
+   const day=activityDate(event.date),usable=day&&day<=end;
+   // Every participant uses the same observation window, even with zero events.
+   if(usable&&(!start||day<start))start=day;
+   const matches=participant==='all'||(direction==='made'?event.to===participant:direction==='received'?event.from===participant:event.to===participant||event.from===participant);
+   if(!matches)continue;
+   totalCount++;totalAmount+=event.amount;
+   if(!usable){undated.push(event);continue;}
+   if(!byDay.has(day))byDay.set(day,{date:day,count:0,amount:0,events:[]});
+   const row=byDay.get(day);row.count++;row.amount+=event.amount;row.events.push(event);datedCount++;datedAmount+=event.amount;
+  }
+  const days=[...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const order=(a,b)=>b.amount-a.amount||a.reference.localeCompare(b.reference);
+  for(const day of days)day.events.sort(order);
+  undated.sort(order);
+  const completedDays=start?Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000):0;
+  const firstWeekday=start?(new Date(start+'T00:00:00Z').getUTCDay()+6)%7:0;
+  const weekdays=Array.from({length:7},(_,weekday)=>({weekday,count:0,amount:0,
+   days:Math.floor(completedDays/7)+Number((weekday-firstWeekday+7)%7<completedDays%7)}));
+  for(const day of days){
+   if(day.date===end)continue; // The capture day is still incomplete.
+   const row=weekdays[(new Date(day.date+'T00:00:00Z').getUTCDay()+6)%7];row.count+=day.count;row.amount+=day.amount;
+  }
+  for(const row of weekdays){row.average=row.days?row.count/row.days:null;row.averageAmount=row.days?row.amount/row.days:null;}
+  const records={};
+  for(const metric of ['count','amount']){
+   const maximum=Math.max(0,...days.map(day=>day[metric]));
+   records[metric]=maximum?days.filter(day=>day[metric]===maximum):[];
+  }
+  return {start,end,byDay,days,undated,weekdays,completedDays,records,totalCount,totalAmount,datedCount,datedAmount};
+ }
  // One row per confirmed owner. A lineup's contribution already includes captain
  // bonus; never multiply it again or use the footballer's deduplicated base score.
  function playerOwners(p,playerId,pointsPlayer=null){
@@ -205,6 +249,6 @@
      income:playingIncome(operationAppearances,event.playerId,officialXiByDay),exit:recordedExit(event,byPlayer.get(event.playerId))};
    }).sort((a,b)=>Number(b.operationPoints!==null)-Number(a.operationPoints!==null)||(b.operationPoints??0)-(a.operationPoints??0)||(b.date||'').localeCompare(a.date||'')||a.reference.localeCompare(b.reference))})).sort((a,b)=>a.name.localeCompare(b.name,'es')||a.id.localeCompare(b.id));
  }
- const api={validate,select,stats,rank,clauseRivals,topClauses,playerOwners,performance,playingIncome,officialXiIds,incomeRates,positions};
+ const api={validate,select,stats,rank,clauseRivals,topClauses,clauseActivity,activityDate,activityShift,activityWeek,playerOwners,performance,playingIncome,officialXiIds,incomeRates,positions};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CubanLeagueMarketCore=api;
 })(typeof globalThis==='object'?globalThis:this);

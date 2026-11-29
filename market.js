@@ -13,6 +13,11 @@
  const state={view:'players',historyView:'ranking',participant:null,player:null,search:'',owner:'all',position:'all',sort:'value',metric:'made',limit:40,eventLimit:20,info:false};
  let cached=null,cachedAt=0,pending=null,active=false,sequence=0;
  let performanceParticipant=null,performanceOperation=null;
+ const activityState={view:'bars',metric:'count',participant:'all',direction:'all',anchor:null,selected:null,limit:10};
+ const activityCaptures=new WeakMap();
+ const activityWeekdays=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+ const activityLabel=(day,options)=>new Intl.DateTimeFormat('es-ES',{...options,timeZone:'UTC'}).format(new Date(day+'T00:00:00Z'));
+ const activityShortMoney=n=>n>=1000000?millionFormats[1].format(n/1000000)+' M€':n>=1000?averageFormat.format(n/1000)+' mil €':money(n);
  const teamRequests=new WeakMap(),rivalCaptures=new WeakMap();
  const pointStore=window.CubanLeaguePlayerPoints?.store;
  const pointFormat=new Intl.NumberFormat('es-ES',{maximumFractionDigits:0});
@@ -228,13 +233,80 @@
    const next=body.querySelector('[data-performance-rounds]');if(next){next.open=!!open;if(focused)next.querySelector('summary').focus({preventScroll:true});}
   }
  }
+ function activityModel(p){
+  if(!activityCaptures.has(p))activityCaptures.set(p,new Map());
+  const cache=activityCaptures.get(p),key=activityState.participant+':'+activityState.direction;
+  if(!cache.has(key))cache.set(key,core.clauseActivity(p,activityState));
+  return cache.get(key);
+ }
+ function activityPeriod(model){
+  const a=activityState;
+  if(!a.anchor||a.anchor>model.end)a.anchor=model.end;
+  if(model.start&&a.anchor<model.start)a.anchor=model.start;
+  if(a.view==='calendar'){
+   const start=a.anchor.slice(0,7)+'-01',next=new Date(start+'T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);
+   const end=core.activityShift(next.toISOString().slice(0,10),-1),gridStart=core.activityWeek(start);
+   const count=Math.ceil(((Date.parse(start)-Date.parse(gridStart))/86400000+Number(end.slice(8)))/7)*7;
+   return {start,end,dates:Array.from({length:count},(_,i)=>core.activityShift(gridStart,i)),label:activityLabel(start,{month:'long',year:'numeric'})};
+  }
+  const start=core.activityWeek(a.anchor),end=core.activityShift(start,6);
+  return {start,end,dates:Array.from({length:7},(_,i)=>core.activityShift(start,i)),label:`${activityLabel(start,{day:'numeric',month:'short'})} – ${activityLabel(end,{day:'numeric',month:'short',year:'numeric'})}`};
+ }
+ function activityRow(model,day){return model.byDay.get(day)||{date:day,count:0,amount:0,events:[]};}
+ function activityEvents(p,events){
+  const players=new Map(p.players.map(x=>[x.id,x])),owners=new Map(p.managers.map(x=>[x.id,x]));
+  return `<ul class="market-events market-activity-events">${events.slice(0,activityState.limit).map(event=>`<li><div class="market-event-player">${photo(players.get(event.playerId))}<div><strong>${escape(players.get(event.playerId).name)}</strong><span class="market-activity-party">${participantPhoto(owners.get(event.to))}<span>Pagó ${escape(owners.get(event.to).name)}</span></span><span class="market-activity-party">${participantPhoto(owners.get(event.from))}<span>Cobró ${escape(owners.get(event.from).name)}</span></span></div></div><div class="market-event-amount">${price(event.amount)}</div></li>`).join('')}</ul>${events.length>activityState.limit?`<button type="button" class="market-more" data-activity-more>Ver más operaciones <small>${Math.min(activityState.limit,events.length)} de ${events.length}</small></button>`:''}`;
+ }
+ function activityContent(p){
+  const a=activityState,model=activityModel(p),period=activityPeriod(model),metric=a.metric;
+  const available=day=>!!model.start&&day>=model.start&&day<=model.end;
+  const periodDays=period.dates.filter(day=>day>=period.start&&day<=period.end&&available(day));
+  if(a.selected!=='undated'&&(!a.selected||!periodDays.includes(a.selected)))a.selected=periodDays.filter(day=>model.byDay.has(day)).at(-1)||periodDays.at(-1)||null;
+  const values=periodDays.map(day=>activityRow(model,day)),maximum=Math.max(0,...values.map(row=>row[metric]));
+  const scale=metric==='count'?Math.max(4,Math.ceil(maximum/4)*4):Math.max(1,maximum);
+  const count=values.reduce((n,row)=>n+row.count,0),amount=values.reduce((n,row)=>n+row.amount,0);
+  const selected=a.selected==='undated'?{events:model.undated,count:model.undated.length,amount:model.undated.reduce((n,e)=>n+e.amount,0)}:a.selected?activityRow(model,a.selected):null;
+  const format=n=>metric==='count'?moneyFormat.format(n):activityShortMoney(n);
+  const dayLabel=day=>activityLabel(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const selectLabel=(day,row)=>`${dayLabel(day)}: ${row.count} clausulazos registrados, ${money(row.amount)}. Ver operaciones`;
+  const viewButtons=`<div class="market-activity-switch" role="group" aria-label="Vista de actividad">${[['bars','Barras'],['calendar','Calendario']].map(([id,label])=>`<button type="button" data-activity-view="${id}" aria-pressed="${a.view===id}">${label}</button>`).join('')}</div>`;
+  const filters=`<div class="market-activity-filters"><label><span class="market-sr-only">Participante de actividad</span><select id="marketActivityParticipant"><option value="all">Todos los participantes</option>${p.managers.slice().sort((x,y)=>x.name.localeCompare(y.name,'es')).map(m=>`<option value="${m.id}"${a.participant===m.id?' selected':''}>${escape(m.name)}</option>`).join('')}</select></label>${a.participant==='all'?'':`<label><span class="market-sr-only">Dirección de clausulazos</span><select id="marketActivityDirection">${[['all','Dados y recibidos'],['made','Dados'],['received','Recibidos']].map(([id,label])=>`<option value="${id}"${a.direction===id?' selected':''}>${label}</option>`).join('')}</select></label>`}</div>`;
+  const periodControl=`<div class="market-activity-period"><button type="button" data-activity-period="-1" aria-label="${a.view==='calendar'?'Mes':'Semana'} anterior"${!model.start||period.start<=model.start?' disabled':''}>‹</button><h4>${escape(period.label)}</h4><button type="button" data-activity-period="1" aria-label="${a.view==='calendar'?'Mes':'Semana'} siguiente"${period.end>=model.end?' disabled':''}>›</button></div>`;
+  const metricControl=`<div class="market-activity-switch market-activity-metric" role="group" aria-label="Medida de actividad">${[['count','Operaciones'],['amount','Dinero']].map(([id,label])=>`<button type="button" data-activity-metric="${id}" aria-pressed="${metric===id}">${label}</button>`).join('')}</div>`;
+  let chart;
+  if(a.view==='calendar'){
+   chart=`<div class="market-activity-calendar" aria-label="Calendario de clausulazos"><div class="market-activity-weekdays" aria-hidden="true">${['L','M','X','J','V','S','D'].map(label=>`<span>${label}</span>`).join('')}</div><div class="market-activity-days">${period.dates.map(day=>{
+    if(day<period.start||day>period.end)return '<span class="market-activity-blank" aria-hidden="true"></span>';
+    const row=activityRow(model,day),level=row[metric]&&maximum?Math.ceil(row[metric]/maximum*4):0;
+    return `<button type="button" class="market-activity-day" data-level="${level}" data-activity-date="${day}" aria-pressed="${a.selected===day}" aria-controls="marketActivityDetail" aria-label="${escape(available(day)?selectLabel(day,row):dayLabel(day)+': fuera del período registrado')}"${available(day)?'':' disabled'}><time datetime="${day}">${Number(day.slice(8))}</time><strong>${available(day)?format(row[metric]):'—'}</strong></button>`;
+   }).join('')}</div></div><div class="market-activity-legend"><span>Menos</span><i></i><i></i><i></i><i></i><span>Más ${metric==='count'?'operaciones':'dinero'}</span></div>`;
+  }else{
+   chart=`<div class="market-activity-chart" aria-label="${metric==='count'?'Clausulazos':'Dinero movido'} por día"><div class="market-activity-axis" aria-hidden="true"><span>${format(scale)}</span><span>0</span></div><div class="market-activity-bars">${period.dates.map((day,i)=>{
+    const row=activityRow(model,day),enabled=available(day);
+    return `<button type="button" class="market-activity-bar" data-activity-date="${day}" aria-pressed="${a.selected===day}" aria-controls="marketActivityDetail" aria-label="${escape(enabled?selectLabel(day,row):dayLabel(day)+': fuera del período registrado')}"${enabled?'':' disabled'}><span class="market-activity-track"><strong>${enabled?format(row[metric]):'—'}</strong><span class="market-activity-fill" style="height:${row[metric]/scale*160}px" aria-hidden="true"></span></span><span class="market-activity-bar-label"><span>${['L','M','X','J','V','S','D'][i]}</span><time datetime="${day}">${Number(day.slice(8))}</time></span></button>`;
+   }).join('')}</div></div>`;
+  }
+  const record=model.records[metric],recordDay=record.at(-1);
+  const recordContent=recordDay?`<button type="button" class="market-activity-record" data-activity-record="${recordDay.date}" aria-label="Ver día récord registrado"><span>Récord registrado${record.length>1?` · ${record.length} días empatados`:''}</span><strong>${clauseDate(recordDay.date)} · ${format(recordDay[metric])}${metric==='count'?' clausulazos':''}</strong></button>`:'';
+  const weekMetric=metric==='count'?'average':'averageAmount';
+  const weekdays=model.weekdays.filter(row=>row.days).slice().sort((x,y)=>y[weekMetric]-x[weekMetric]||x.weekday-y.weekday),top=weekdays[0]?.[weekMetric]||0;
+  const patterns=`<section class="market-activity-patterns" aria-labelledby="marketActivityPatternTitle"><h4 id="marketActivityPatternTitle">¿Qué día se mueve más?</h4><p>Promedio de ${metric==='count'?'clausulazos':'dinero'} por día de la semana</p>${top?`<ol>${weekdays.map(row=>`<li><span>${activityWeekdays[row.weekday]}</span><span class="market-activity-average-track" aria-hidden="true"><i style="width:${row[weekMetric]/top*100}%"></i></span><strong>${metric==='count'?averageFormat.format(row[weekMetric]):activityShortMoney(row[weekMetric])}</strong><span class="market-sr-only"> en ${row.days} ${activityWeekdays[row.weekday].toLowerCase()} del período</span></li>`).join('')}</ol>`:'<p>Aún no hay actividad con fecha en días completos para comparar.</p>'}<small>Incluye días con 0 operaciones registradas. Excluye el día de la última lectura, todavía incompleto.</small></section>`;
+  const details=`<section id="marketActivityDetail" class="market-activity-detail" aria-labelledby="marketActivityDetailTitle"><h4 id="marketActivityDetailTitle">${a.selected==='undated'?'Operaciones sin fecha utilizable':a.selected?escape(dayLabel(a.selected)):'Sin operaciones con fecha'}</h4>${selected?`<p class="market-activity-day-total" role="status">${selected.count} clausulazos registrados · ${price(selected.amount)} movidos</p>${a.selected==='undated'?'<p class="market-activity-note">Estas operaciones se conservan en el historial, pero no se asignan al calendario ni a los promedios.</p>':''}${selected.events.length?activityEvents(p,selected.events):'<p class="market-activity-note">No hay clausulazos registrados para este día y estos filtros.</p>'}`:''}</section>`;
+  return `<div class="market-activity-heading"><h3>Actividad del mercado</h3>${viewButtons}</div>${filters}${periodControl}${metricControl}${chart}<div class="market-activity-total" role="status"><strong>${count} clausulazos</strong><span>${price(amount)} movidos</span></div><p class="market-activity-help">Toca un día para ver sus operaciones.</p>${recordContent}${details}${patterns}<div class="market-activity-coverage"><p>Cobertura parcial: ${model.datedCount} de ${model.totalCount} operaciones del filtro tienen fecha utilizable.${model.start?` Período: ${escape(activityLabel(model.start,{day:'numeric',month:'short',year:'numeric'}))} – ${escape(activityLabel(model.end,{day:'numeric',month:'short',year:'numeric'}))}.`:''}</p><p>Última lectura: ${escape(date(p.history.observedAt))} · Miami. Los ceros indican que no hay operaciones registradas, no que el historial esté completo.</p>${model.undated.length?`<button type="button" data-activity-undated aria-pressed="${a.selected==='undated'}">Ver ${model.undated.length} sin fecha utilizable</button>`:''}</div>`;
+ }
+ function activityView(p){return `<div id="marketActivity">${activityContent(p)}</div>`;}
+ function refreshActivity(focus){
+  const target=document.getElementById('marketActivity');if(!target||!cached)return;
+  target.innerHTML=activityContent(cached);
+  if(focus)(target.querySelector(focus)||target.querySelector('[data-activity-view][aria-pressed="true"]'))?.focus({preventScroll:true});
+ }
  function historyView(p){
   const metricLabels={made:'Dados',received:'Recibidos',spent:'Gastado',collected:'Cobrado'};
   const history=state.historyView==='events';
   const info=`<div id="marketHistoryInfo" class="market-notice"${state.info?'':' hidden'}><strong>Sobre estos datos</strong><p>Cobertura parcial: ${p.history.events.length} clausulazos registrados${p.schemaVersion===2?' como mínimo':''}. El historial puede no incluir toda la temporada. Solo se cuentan operaciones identificadas como «Cláusula», sin duplicar coincidencias entre fuentes.</p><small>Revisado el ${escape(date(p.history.observedAt))}, hora de Miami. En el historial cronológico, las operaciones sin fecha aparecen al final.</small></div>`;
   const tabs=`<div class="market-clause-tabs" role="group" aria-label="Análisis de clausulazos"><button type="button" data-market-history="ranking" aria-pressed="${state.historyView==='ranking'}">Ranking</button><button type="button" data-market-history="expensive" aria-pressed="${state.historyView==='expensive'}">Más caras</button></div>`;
   const toolbar=`<div class="market-history-toolbar">${history?'<h3>Historial</h3>':tabs}<div class="market-history-actions"><button type="button" class="market-info-button" data-market-action="info" aria-label="Información sobre el historial" aria-expanded="${state.info}" aria-controls="marketHistoryInfo">${icon('info')}</button><button type="button" class="market-history-toggle" data-market-history="${history?'ranking':'events'}" aria-label="${history?'Volver al ranking':'Ver historial de operaciones'}">${icon('clock')}${history?'Ranking':'Historial'}</button></div></div>${info}`;
-  const performanceTab=`<button type="button" data-market-history="performance" aria-pressed="${state.historyView==='performance'}">Rendimiento</button>`;
+  const performanceTab=`<button type="button" data-market-history="performance" aria-pressed="${state.historyView==='performance'}">Rendimiento</button><button type="button" data-market-history="activity" aria-pressed="${state.historyView==='activity'}">Actividad</button>`;
   const withPerformance=toolbar.replace(tabs,tabs.replace('</div>',performanceTab+'</div>'));
   if(history){
    const owners=new Map(p.managers.map(m=>[m.id,m.name])),players=new Map(p.players.map(x=>[x.id,x]));
@@ -243,6 +315,7 @@
   }
 
   if(state.historyView==='performance')return withPerformance+performanceView(p);
+  if(state.historyView==='activity')return withPerformance+activityView(p);
   if(state.historyView==='expensive')return withPerformance+expensiveHistory(p);
   return withPerformance+`<div class="market-positions market-metrics" role="group" aria-label="Ordenar ranking de clausulazos">${Object.entries(metricLabels).map(([key,label])=>`<button type="button" data-market-metric="${key}" aria-pressed="${state.metric===key}">${label}</button>`).join('')}</div><ol class="market-ranking" aria-label="Ranking por ${metricLabels[state.metric].toLowerCase()}">${core.rank(p,state.metric).map(m=>`<li class="market-ranking-item${state.participant===m.id?' is-expanded':''}" data-market-row="${m.id}"><span class="market-rank">${m.rank}</span>${participantPhoto(m)}<div class="market-ranking-main"><div class="market-ranking-name"><button type="button" class="market-participant-toggle" data-market-participant="${m.id}" aria-expanded="${state.participant===m.id}" aria-controls="marketParticipant${m.id}"><strong>${escape(m.name)}</strong><span class="market-participant-chevron" aria-hidden="true">›</span></button><div class="market-ranking-value">${state.metric==='made'||state.metric==='received'?`<b>${m[state.metric]}</b>`:price(m[state.metric],1)}</div></div><small>${state.metric==='made'?m.received+' recibidos':state.metric==='received'?m.made+' dados':m.made+' dados · '+m.received+' recibidos'}</small><div class="market-ranking-money"><div><span>Gastado</span>${price(m.spent,1)}</div><div><span>Cobrado</span>${price(m.collected,1)}</div><div class="market-balance ${m.net>0?'is-positive':m.net<0?'is-negative':'is-zero'}"><span title="Cobrado menos gastado">Balance</span>${price(Math.abs(m.net),1,m.net>0?'+':m.net<0?'−':'')}</div></div></div><div id="marketParticipant${m.id}" class="market-ranking-detail" role="region" aria-label="Clausulazos recibidos por ${escape(m.name)}"${state.participant===m.id?'':' hidden'}>${state.participant===m.id?participantDetails(p,m.id):''}</div></li>`).join('')}</ol>`;
  }
@@ -277,13 +350,31 @@
  document.addEventListener('click',e=>{if(e.target.closest('.hero-photo .actions [data-go="market"][data-market-view="history"]'))state.view='history';},true);
  section.addEventListener('input',e=>{if(e.target.id==='marketSearch'){state.search=e.target.value;state.limit=40;playerResults();}});
  section.addEventListener('close',e=>{if(e.target.id==='performanceDialog')[...section.querySelectorAll('[data-performance-operation]')].find(b=>b.dataset.performanceOperation===performanceOperation)?.focus({preventScroll:true});},true);
- section.addEventListener('change',e=>{if(e.target.id==='marketOwner')state.owner=e.target.value;else if(e.target.id==='marketSort')state.sort=e.target.value;else return;state.limit=40;playerResults();});
+ section.addEventListener('change',e=>{
+  if(['marketActivityParticipant','marketActivityDirection'].includes(e.target.id)){
+   if(e.target.id==='marketActivityParticipant'){activityState.participant=e.target.value;if(e.target.value==='all')activityState.direction='all';}
+   else activityState.direction=e.target.value;
+   activityState.limit=10;refreshActivity('#'+e.target.id);return;
+  }
+  if(e.target.id==='marketOwner')state.owner=e.target.value;else if(e.target.id==='marketSort')state.sort=e.target.value;else return;state.limit=40;playerResults();
+ });
  section.addEventListener('click',e=>{
   const playerRow=e.target.closest('[data-market-player-row]');
   if(playerRow&&!e.target.closest('details.market-price')){togglePlayer(playerRow.dataset.marketPlayerRow);return;}
   const row=e.target.closest('[data-market-row]');
   if(row&&!e.target.closest('.market-ranking-detail,details.market-price')){toggleParticipant(row.dataset.marketRow);return;}
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.activityView){activityState.view=b.dataset.activityView;activityState.limit=10;refreshActivity(`[data-activity-view="${activityState.view}"]`);return;}
+  if(b.dataset.activityMetric){activityState.metric=b.dataset.activityMetric;refreshActivity(`[data-activity-metric="${activityState.metric}"]`);return;}
+  if(b.dataset.activityDate){activityState.selected=b.dataset.activityDate;activityState.anchor=b.dataset.activityDate;activityState.limit=10;refreshActivity(`[data-activity-date="${activityState.selected}"]`);return;}
+  if(b.dataset.activityPeriod){
+   const period=activityPeriod(activityModel(cached)),direction=Number(b.dataset.activityPeriod);
+   activityState.anchor=direction<0?core.activityShift(period.start,-1):core.activityShift(period.end,1);activityState.selected=null;activityState.limit=10;
+   refreshActivity(`[data-activity-period="${direction}"]:not([disabled])`);return;
+  }
+  if(b.dataset.activityRecord){activityState.anchor=b.dataset.activityRecord;activityState.selected=b.dataset.activityRecord;activityState.limit=10;refreshActivity('[data-activity-record]');return;}
+  if(b.hasAttribute('data-activity-undated')){activityState.selected='undated';activityState.limit=10;refreshActivity('[data-activity-undated]');document.getElementById('marketActivityDetail')?.scrollIntoView?.({block:'nearest'});return;}
+  if(b.hasAttribute('data-activity-more')){activityState.limit+=10;refreshActivity('[data-activity-more]');return;}
   if(b.hasAttribute('data-performance-person')){
    performanceParticipant=b.dataset.performancePerson;
    document.getElementById('marketPerformance').innerHTML=performanceList(cached);
