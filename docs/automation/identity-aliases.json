@@ -360,5 +360,18 @@
     "verified_at": "2026-11-28T16:09:39.583545+00:00",
     "profile_sha256": "6af362213f92dd79aa1023cec6bea4c6942e70b5a67416ef7dc37cf89a3e834a",
     "reason": "La RFEF identifica al jugador en el Sevilla Atlético. Estadio Deportivo documenta su incorporación al trabajo del primer equipo como lateral derecho."
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "orian-goren",
+    "names": [
+      "Orian Goren",
+      "Orian"
+    ],
+    "catalog_url": "https://www.fcbarcelona.com/en/football/barca-b/players/4591805/orian",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/orian-goren",
+    "verified_at": "2026-11-29T13:09:09.177455+00:00",
+    "profile_sha256": "b34368ed5a83d13c632da9f660b4b8e51dd3c9fe3805249d095760b8ae087309",
+    "reason": "La ficha del Barça Atlètic usa Orian y confirma nombre completo, posición y nacimiento. El primer equipo lo convocó para Riazor como Orian Goren."
   }
 ]
