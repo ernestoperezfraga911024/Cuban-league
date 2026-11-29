@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v256-mobile-import';
+const CACHE_NAME = 'cuban-league-v257-clause-activity';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,9 +17,9 @@ const APP_SHELL = [
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
-  './market-core.js?v=255-20261119-clause-income',
-  './market.js?v=255-20261119-clause-income',
-  './market.css?v=255-20261119-clause-income',
+  './market-core.js?v=257-20261128-clause-activity',
+  './market.js?v=257-20261128-clause-activity',
+  './market.css?v=257-20261128-clause-activity',
   './install-welcome.js?v=229-20261114',
   './install-welcome.css?v=229-20261114',
   './site-analytics.js?v=219-20261113',

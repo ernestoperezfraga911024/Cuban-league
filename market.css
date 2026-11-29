@@ -352,3 +352,84 @@ body.f05-theme[data-section="market"] main {
  .market-rival-players strong,.market-rival-price{font-size:12px}
  .market-rival-players time{font-size:10px}
 }
+/* Activity reuses the published ledger. No chart library or extra data reads. */
+.market-history-toolbar{flex-wrap:wrap}
+.market-clause-tabs{flex-wrap:wrap;column-gap:18px;row-gap:0}
+#marketActivity{max-width:880px;margin:0 auto;font-size:1rem;line-height:1.5}
+.market-activity-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:24px 0 18px}
+#market .market-activity-heading h3{margin:0;color:var(--market-ink);font-size:clamp(1.25rem,3vw,1.5rem);letter-spacing:-.035em}
+.market-activity-switch{display:flex;border:1px solid var(--market-line);border-radius:8px;padding:3px;gap:4px;max-width:100%}
+#market .market-activity-switch button{flex:1;min-height:40px;padding:8px 14px;border:0;border-radius:5px;background:transparent;color:var(--market-muted);box-shadow:none;font-size:.875rem;font-weight:600;cursor:pointer}
+#market .market-activity-switch button[aria-pressed="true"]{background:#33453d;color:#f0f0e9;box-shadow:inset 0 0 0 1px #768c7a}
+#marketActivity button::before{content:none}
+.market-activity-filters{display:flex;flex-wrap:wrap;gap:10px}
+.market-activity-filters label{flex:1;min-width:180px}
+#market .market-activity-filters select{width:100%;height:46px;padding:8px 36px 8px 12px;border:1px solid var(--market-line);border-radius:7px;background-color:var(--market-surface);color:var(--market-ink);font-size:1rem}
+.market-activity-period{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 16px}
+#market .market-activity-period h4{margin:0;text-align:center;font-size:1rem;color:var(--market-ink);text-transform:none;letter-spacing:0}
+#market .market-activity-period button{flex-shrink:0;width:44px;height:44px;border:1px solid var(--market-line);border-radius:7px;background:transparent;color:var(--market-ink);font-size:1.75rem;box-shadow:none;cursor:pointer}
+#marketActivity button:disabled{opacity:.4;cursor:default}
+.market-activity-metric{width:max-content;margin-bottom:20px}
+.market-activity-chart{position:relative;padding-left:32px;border-bottom:1px solid var(--market-line);font-variant-numeric:tabular-nums}
+.market-activity-axis{position:absolute;inset:18px auto 56px 0;display:flex;flex-direction:column;justify-content:space-between;font-size:.75rem;color:var(--market-muted);max-width:30px;overflow-wrap:anywhere}
+.market-activity-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1.8vw,18px);background:repeating-linear-gradient(to top,transparent 0,transparent 79px,#37414366 80px,transparent 81px);background-size:100% 160px;background-repeat:no-repeat;background-position:0 36px}
+#market .market-activity-bar{min-width:0;display:block;padding:0;border:0;border-radius:5px 5px 0 0;background:transparent;color:var(--market-ink);box-shadow:none;cursor:pointer;text-align:center}
+.market-activity-track{height:196px;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:6px}
+.market-activity-track strong{display:block;font-size:.8125rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere;font-weight:650}
+.market-activity-fill{display:block;flex-shrink:0;min-height:2px;background:#688b76;border-radius:4px 4px 0 0}
+.market-activity-bar[aria-pressed="true"] .market-activity-fill{background:var(--market-gold)}
+.market-activity-bar[aria-pressed="true"] .market-activity-bar-label{color:#e1d4b9}
+.market-activity-bar-label{display:flex;justify-content:center;gap:3px;padding:12px 0;font-size:.875rem;color:var(--market-muted)}
+.market-activity-weekdays,.market-activity-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.market-activity-weekdays{margin-bottom:8px;text-align:center;font-size:.875rem;color:var(--market-muted)}
+#market .market-activity-day{min-width:0;min-height:64px;padding:6px;border:1px solid #465c4d;border-radius:7px;background:#1b2a25;color:#f0f0e9;box-shadow:none;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;line-height:1.2;font-variant-numeric:tabular-nums}
+.market-activity-day time{font-size:.875rem}
+.market-activity-day strong{font-size:.875rem;align-self:center;overflow-wrap:anywhere;max-width:100%}
+#market .market-activity-day[data-level="1"]{background:#263e31}
+#market .market-activity-day[data-level="2"]{background:#34503d}
+#market .market-activity-day[data-level="3"]{background:#405f47}
+#market .market-activity-day[data-level="4"]{background:#4b6c50}
+#market .market-activity-day[aria-pressed="true"]{border-color:#d9c594;box-shadow:inset 0 0 0 1px #d9c594}
+#market .market-activity-day:disabled{background:transparent;border-style:dashed}
+.market-activity-legend{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px 0;color:var(--market-muted);font-size:.75rem}
+.market-activity-legend i{width:14px;height:14px;border-radius:3px;background:#263e31}
+.market-activity-legend i:nth-of-type(2){background:#34503d}.market-activity-legend i:nth-of-type(3){background:#405f47}.market-activity-legend i:nth-of-type(4){background:#4b6c50}
+.market-activity-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:14px 0;font-size:.875rem;font-variant-numeric:tabular-nums}
+.market-activity-total>span{color:var(--market-gold)}
+.market-activity-help,.market-activity-note{font-size:.875rem;color:var(--market-muted);margin:0 0 14px}
+#market .market-activity-record{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:14px;border:1px solid #c2b28f55;border-radius:8px;background:#c2b28f08;color:var(--market-gold);font-size:.875rem;box-shadow:none;cursor:pointer}
+.market-activity-record strong{font-weight:650;text-align:right}
+.market-activity-detail{margin:24px 0;border-top:1px solid var(--market-line);padding-top:20px;scroll-margin-top:130px}
+#market .market-activity-detail h4,#market .market-activity-patterns h4{margin:0 0 8px;color:var(--market-ink);font-size:1.125rem;letter-spacing:-.025em;text-transform:none}
+.market-activity-day-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;margin:0 0 12px;font-size:.875rem;color:var(--market-gold)}
+.market-activity-events .market-event-player{align-items:flex-start}
+.market-activity-events .market-event-player>img,.market-activity-events .market-avatar{width:38px;height:44px}
+.market-activity-events strong{font-size:1rem}
+.market-events .market-activity-party{display:flex;align-items:center;gap:5px;margin-top:5px}
+.market-events .market-activity-party>span{font-size:.8125rem}
+.market-activity-party .market-participant-logo,.market-events .market-activity-party .market-participant-fallback{width:20px;height:20px;border-radius:50%;font-size:.625rem;flex-shrink:0}
+.market-events .market-activity-party .market-participant-fallback{display:grid;place-items:center}
+.market-activity-events .market-event-amount{font-size:.875rem;flex-shrink:0}
+.market-activity-patterns{padding-top:22px;border-top:1px solid var(--market-line)}
+.market-activity-patterns p{margin:0 0 14px;font-size:.875rem;color:var(--market-muted)}
+.market-activity-patterns ol{padding:0;margin:0 0 14px;list-style:none}
+.market-activity-patterns li{display:grid;grid-template-columns:80px minmax(0,1fr) minmax(32px,auto);gap:10px;align-items:center;padding:7px 0;font-size:.875rem}
+.market-activity-patterns li>strong{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.market-activity-average-track{height:7px;border-radius:10px;background:#25382e;overflow:hidden}
+.market-activity-average-track i{display:block;height:100%;border-radius:10px;background:#779981}
+.market-activity-patterns small{display:block;font-size:.8125rem;color:var(--market-muted);line-height:1.6}
+.market-activity-coverage{margin:24px 0 0;padding-top:16px;border-top:1px solid var(--market-line);font-size:.8125rem;color:var(--market-muted);line-height:1.6}
+.market-activity-coverage p{margin:0 0 8px}
+#market .market-activity-coverage button{min-height:44px;padding:8px 0;border:0;background:transparent;color:var(--market-gold);box-shadow:none;font-size:.875rem;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+@media(max-width:480px){
+ .market-history-toolbar{gap:0}
+ .market-clause-tabs{width:100%;justify-content:space-between;gap:8px}
+ .market-history-actions{margin-left:auto}
+ .market-activity-heading{gap:12px;margin-top:18px}
+ .market-activity-heading .market-activity-switch{width:100%}
+ .market-activity-days,.market-activity-weekdays{gap:4px}
+ #market .market-activity-day{padding:6px 3px;min-height:62px}
+ .market-activity-day strong{font-size:.8125rem}
+ .market-activity-record{flex-wrap:wrap}
+ .market-activity-patterns li{grid-template-columns:76px minmax(0,1fr) minmax(28px,auto);gap:7px}
+}
