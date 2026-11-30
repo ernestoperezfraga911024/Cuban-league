@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-11-29",
+  "updated_on": "2026-11-30",
   "incidents": [
+    {
+      "code": "getafe-official-terrats-profile",
+      "status": "regression-tested-awaiting-run",
+      "failure": "El lector oficial rechazó el once del Getafe por identidad_pendiente_terrats.",
+      "prevention": "Alias exacto terrats para r-terrats, conservando ramon-terrats y la restricción al roster del club.",
+      "tests": [
+        "tests/official-xi-reader.test.cjs"
+      ],
+      "evidence": "Perfil FF /jugadores/terrats/laliga-26-27 verificado el 30/11/2026: Ramón Terrats, Getafe. Publicación real pendiente de verificar."
+    },
     {
       "code": "celta-valencia-deportivo-official-j14-profile-variants",
       "status": "guarded",
