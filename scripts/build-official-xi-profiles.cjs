@@ -25,6 +25,7 @@ const verified={
   'a-grimaldo':['alex-grimaldo'], 'k-lee':['lee-kang-in'],
   'a-baena':['lex-baena'], 'j-alvarez':['julian-lvarez'],
   'pedri':['pedri-gonzalez'],
+  'r-terrats':['terrats'],
   'a-nunez':['lvaro-nunez'], 'j-luis-gaya':['jose-gaya'],
   'j-gimenez':['jose-maria-gimenez']
 };

@@ -142,3 +142,12 @@ test('Celta, Valencia and Deportivo J14 profile variants preserve unique existin
     }
   }
 });
+
+ test('Getafe Terrats profile variants resolve uniquely without crossing clubs',()=>{
+  const profiles=require('../supabase/functions/official-xi-reader/profiles.json');
+  const roster=require('../catalog/players.json').players;
+  for(const slug of ['terrats','ramon-terrats']){
+    assert.deepEqual(roster.filter(p=>p.club_id==='getafe' && profiles[p.id]?.includes(slug)).map(p=>p.id),['r-terrats']);
+    assert.deepEqual(roster.filter(p=>p.club_id!=='getafe' && profiles[p.id]?.includes(slug)).map(p=>p.id),[]);
+  }
+});
