@@ -314,3 +314,20 @@ concede permisos públicos ni cambia Automático/Manual. Repetirla tras respuest
 perdida es idempotente. Al cerrar, consultar el plan actual de nuevo; si tiene
 trabajo, no declarar Noticias not_due ni el conjunto completado.
 Ver `docs/news/startup-1600.md` para instalación y regresiones.
+
+## Equivalencias de identidad persistentes — Ernesto, 02/12/2026
+
+En cada asociación nueva verificada, conservar la variante observada y el ID
+canónico existente en `identity-aliases.json`, con club, perfil de la fuente,
+URL del catálogo, IDs externos realmente observados, hora y hash de evidencia.
+Guardar las variantes de las distintas páginas en entradas aditivas; no borrar
+equivalencias previas ni crear otra ficha del mismo jugador. No asociar por
+parecido, inicial o apellido ambiguo. Comprobar identidad y club primero.
+
+Para perfiles de FutbolFantasy que usa el once oficial, ejecutar
+`scripts/build-official-xi-profiles.cjs` para regenerar el mapa, verificar la resolución única dentro
+del roster del club y conservar una regresión. Persistir por PR y desplegar
+el lector con ese mapa. Una asociación guardada solo en la conversación, un
+archivo temporal o main sin despliegue no corrige el lector activo. Conservar
+los nombres literales de las fuentes y los datos y fechas de los pronósticos.
+Esta orden no reactiva Noticias ni el flujo periódico de oficiales en Work.

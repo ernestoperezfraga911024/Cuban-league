@@ -430,5 +430,22 @@
     "verified_at": "2026-12-02T16:20:29.328Z",
     "profile_sha256": "babbfe07893892bb8bd8d41450bc766b294ecbdddfa4fbd500b6dde4e61e4bd9",
     "reason": "RFEF y FF: Hueso Moya; ficha Atlético: Hueso Lledo. Coinciden nacimiento 03/04/2007 y club. DF según clasificación fantasy observada en FF; LaLiga lo clasifica MC. No se infiere corrección legal del apellido ni cambio deportivo."
+  },
+  {
+    "team": "real-madrid",
+    "id": "a-rudiger",
+    "mister_id": "40147",
+    "names": [
+      "A. Rüdiger",
+      "Antonio Rüdiger",
+      "Antonio Rudiger",
+      "Antonio Ruediger",
+      "Rüdiger"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/40147/antonio-ruediger",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/antonio-rudiger/laliga-26-27",
+    "verified_at": "2026-12-02T18:47:33.671Z",
+    "profile_sha256": "aeda1e1975edc1d9385788498c52cbd5192c99c256b8b9ddfb6619646bbe0b54",
+    "reason": "FF identifica a Antonio Rüdiger, nacido 03/03/1993; perfil enlazado entre titulares confirmados del Real Madrid ante Real Sociedad J23. Catálogo Mister40147 conserva Antonio Ruediger/A. Rüdiger. Misma ficha del club; no crear jugador ni inferir por similitud."
   }
 ]
