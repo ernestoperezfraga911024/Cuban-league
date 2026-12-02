@@ -7,6 +7,7 @@
   const $=id=>document.getElementById(id);
   const visited=new Set();
   let award=null,initialized=false,timer=null,confettiTimer=null,returnFocus=null;
+  let replayRequested=false;
   const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
   const viewer=()=>{
     const choice=window.CubanLeagueViewer?.getChoice?.();
@@ -72,13 +73,13 @@
   function schedule(){
     clearTimeout(timer);timer=null;
     if(!initialized||!award||document.visibilityState==='hidden'||$('monthAwardDialog').open)return;
-    if(seen(receipt()))return;
+    if(!replayRequested&&seen(receipt()))return;
     timer=setTimeout(show,450);
   }
   function show(){
     timer=null;
     const dialog=$('monthAwardDialog'),key=receipt();
-    if(!award||!key||seen(key)||document.visibilityState==='hidden'||dialog.open)return;
+    if(!award||!key||(!replayRequested&&seen(key))||document.visibilityState==='hidden'||dialog.open)return;
     // Wait for installation, profile selection and other modal content to finish.
     if(document.querySelector('dialog[open], .modal:not([hidden])')){
       timer=setTimeout(show,700);return;
@@ -86,8 +87,9 @@
     if(typeof dialog.showModal!=='function')return;
     fill();returnFocus=document.activeElement;
     try{dialog.showModal();}catch{return;}
-    // Only acknowledge a celebration actually shown in a visible tab.
-    remember(key);
+    // A replay consumes only the explicit request and leaves an existing receipt intact.
+    replayRequested=false;
+    if(!seen(key))remember(key);
     document.body.classList.add('month-award-open');
     $('monthAwardContinue').focus({preventScroll:true});
     confetti();
@@ -107,11 +109,18 @@
       &&value.winners.every(winner=>typeof winner.name==='string'&&winner.name.trim()&&Number.isFinite(winner.points))
       ?{season:value.season,month:value.month,label:String(value.label||value.month),
         winners:value.winners.map(winner=>({name:winner.name,points:winner.points,shield:winner.shield||''}))}:null;
+    const replayButton=$('monthAwardReplay');
+    if(replayButton)replayButton.hidden=!award||typeof $('monthAwardDialog')?.showModal!=='function';
     schedule();
   }
   function init(){
     if(initialized||!$('monthAwardDialog'))return;
     initialized=true;
+    replayRequested=new URLSearchParams(location.search).get('celebracion')==='mes';
+    $('monthAwardReplay')?.addEventListener('click',()=>{
+      replayRequested=true;
+      schedule();
+    });
     $('monthAwardClose').onclick=close;
     $('monthAwardContinue').onclick=close;
     $('monthAwardDialog').addEventListener('cancel',event=>{event.preventDefault();close();});

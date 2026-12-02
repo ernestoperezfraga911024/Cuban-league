@@ -8,4 +8,6 @@ La recepción se guarda en `cuban-month-award-seen-v1` por perfil seleccionado, 
 
 Pruebas: `node --test tests/month-award.test.cjs tests/achievement-rules.test.cjs tests/viewer-profile.test.cjs tests/install-welcome.test.cjs tests/service-worker.test.cjs` (42 pruebas) y 50 comprobaciones adicionales de navegación, carga pública, ficha de futbolista, puntos, once ideal y gráfica de perfil: 92 aprobadas. Se actualizan las expectativas de versión de la caché en las pruebas existentes. La comprobación visual en navegador quedó pendiente por un fallo de conexión a la vista previa local. No se modifican datos, SQL, puntuaciones, históricos, catálogo ni conexiones.
 
-Reversión: revertir este PR; solo añade presentación y recibos locales. La caché pública V260 incluye el JavaScript y la hoja de estilos de la celebración.
+En Clasificación → Jugador del mes, «Volver a ver la celebración» abre el último premio oficial. El enlace público con `?celebracion=mes` hace lo mismo una vez por carga. Un premio visto conserva su registro al repetirlo.
+
+La caché pública V261 incluye el JavaScript y la hoja de estilos de la celebración.

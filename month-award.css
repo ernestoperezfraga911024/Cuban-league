@@ -2,6 +2,17 @@ body.month-award-open {
   overflow: hidden;
 }
 
+#monthAwardReplay:not([hidden]) {
+  display: block;
+  min-height: 44px;
+  margin: 0 0 12px auto;
+  border-color: rgba(238, 214, 163, .4);
+  border-radius: 999px;
+  color: #eed6a3;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
 /* Keep the native modal and the confetti in the same top layer. */
 .month-award {
   --award-gold: #eed6a3;
