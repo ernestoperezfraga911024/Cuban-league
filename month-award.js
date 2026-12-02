@@ -58,7 +58,16 @@
       const fallback=document.createElement('span');fallback.textContent=winner.name.slice(0,1);fallback.setAttribute('aria-hidden','true');
       crest.append(fallback);
       if(winner.shield){
-        const img=document.createElement('img');img.src=winner.shield;img.alt=`Escudo de ${winner.name}`;img.width=128;img.height=128;
+        const img=document.createElement('img');
+        if(winner.shield==='team-01.png'){
+          img.src='award-crest-ernesto.png';
+          img.className='month-award-cutout';
+        }else{
+          img.src=winner.shield;
+        }
+        img.alt=`Escudo de ${winner.name}`;
+        img.width=180;
+        img.height=180;
         fallback.hidden=true;
         img.addEventListener('error',()=>{img.remove();fallback.hidden=false;},{once:true});crest.append(img);
       }

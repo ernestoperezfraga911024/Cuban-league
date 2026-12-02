@@ -36,7 +36,7 @@ test('first confirmed award opens with crest, name, points, confetti and focus; 
     const input=award(),before=JSON.stringify(input);t.api.update(input);t.run();
     assert.equal(t.dialog.open,true);
     assert.equal(t.d.querySelector('#monthAwardWinners h3').textContent,'Ernesto');
-    assert.equal(t.d.querySelector('#monthAwardWinners img').getAttribute('src'),'team-01.png');
+    assert.equal(t.d.querySelector('#monthAwardWinners img').getAttribute('src'),'award-crest-ernesto.png');
     assert.match(t.d.querySelector('#monthAwardWinners').textContent,/321/);
     const confetti=t.d.getElementById('monthAwardConfetti');
     assert.equal(confetti.parentElement,t.dialog);
@@ -127,11 +127,13 @@ test('provisional, missing and malformed awards do not celebrate, pending remova
 });
 test('tied winners all appear safely; reduced motion suppresses confetti; Escape dismisses',()=>{
   const t=setup({reduced:true});try{
-    const a=award();a.winners.push({name:'<img src=x onerror=alert(1)>',points:321});
+    const a=award();a.winners.push({name:'<img src=x onerror=alert(1)>',points:321,shield:'team-02.png'});
     t.api.update(a);t.run();
     assert.equal(t.d.getElementById('monthAwardTitle').textContent,'Jugadores del mes');
     assert.equal(t.d.querySelectorAll('.month-award-winner').length,2);
-    assert.equal(t.d.querySelectorAll('#monthAwardWinners img').length,1);
+    assert.equal(t.d.querySelectorAll('#monthAwardWinners img').length,2);
+    assert.equal(t.d.querySelectorAll('#monthAwardWinners img')[1].getAttribute('src'),'team-02.png');
+    assert.equal(t.d.querySelector('#monthAwardWinners [onerror]'),null);
     assert.equal(t.d.querySelectorAll('#monthAwardConfetti i').length,0);
     t.dialog.dispatchEvent(new t.w.Event('cancel',{cancelable:true}));assert.equal(t.dialog.open,false);
   }finally{t.close();}
@@ -186,7 +188,7 @@ test('scoped responsive CSS parses and public script/style versions match offlin
   assert.equal(layer['pointer-events'],'none');
   assert.match(css,/prefers-reduced-motion: reduce/);assert.match(css,/100dvh/);
   for(const file of ['month-award.js','month-award.css','viewer-profile.js','app.js']){
-    const version=file.startsWith('month-award.')?'261-20261202-award-replay':'259-20261202-month-award';
+    const version=file.startsWith('month-award.')?'262-20261202-award-floating':'259-20261202-month-award';
     const ref=`${file}?v=${version}`;assert.ok(read('index.html').includes(ref));assert.ok(read('sw.js').includes(ref));
   }
 });
