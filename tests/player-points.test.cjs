@@ -13,7 +13,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('the shared points module loads before app initialization and every changed asset is available offline',()=>{
  const html=read('index.html'),sw=read('sw.js');
  for(const name of ['app.js','player-points.js','market.js','market.css','market-core.js']){
-  const version=name.startsWith('market')?'257-20261128-clause-activity':'255-20261119-clause-income';
+  const version=name.startsWith('market')?'257-20261128-clause-activity':name==='app.js'?'259-20261202-month-award':'255-20261119-clause-income';
   const asset=name+'?v='+version;assert.ok(html.includes(asset));assert.ok(sw.includes(asset));
  }
  assert.ok(html.indexOf('<script src="player-points.js')<html.indexOf('<script src="app.js'));
@@ -190,3 +190,4 @@ test('player disclosure uses existing data, escapes names, keeps prices separate
   assert.match(d.getElementById('marketPlayerOwners100').textContent,/Actualmente libre/);
  }finally{w.close();}
 });
+
