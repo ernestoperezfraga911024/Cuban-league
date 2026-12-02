@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v258-news-paused';
+const CACHE_NAME = 'cuban-league-v259-month-award';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,7 +10,9 @@ const APP_SHELL = [
   './brand-f05.css?v=182-20261018-f05-2',
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
-  './app.js?v=258-20261202-news-paused',
+  './app.js?v=259-20261202-month-award',
+  './month-award.js?v=259-20261202-month-award',
+  './month-award.css?v=259-20261202-month-award',
   './ideal-xi.js?v=246-20261118-ideal-xi',
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
@@ -23,7 +25,7 @@ const APP_SHELL = [
   './site-analytics.js?v=219-20261113',
   './audience-admin.js?v=219-20261113',
   './audience-admin.css?v=219-20261113',
-  './viewer-profile.js?v=229-20261114',
+  './viewer-profile.js?v=259-20261202-month-award',
   './viewer-profile.css?v=219-20261113',
   './forecast-publish.css?v=228-20261114',
   './forecast-publish-core.js?v=239-20261117-alternative-roles',
@@ -215,4 +217,5 @@ self.addEventListener('fetch', event => {
 self.addEventListener('message', event => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
+
 
