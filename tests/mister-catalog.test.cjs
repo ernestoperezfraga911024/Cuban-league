@@ -41,7 +41,7 @@ test('identidad Mister distingue homónimos y conserva los identificadores del h
     assert.equal(c.resolve({misterPlayerId:'999999',playerName:'C. Romero'}),null);
     assert.equal(c.search('Cristian Romero')[0].clubId,'atletico-madrid');
     assert.equal(c.search('Carlos Romero')[0].clubId,'villarreal');
-    assert.equal(c.recordCount,601);
+    assert.equal(c.recordCount,605);
     for (const [playerId, clubId] of [
       ['ruben-montero', 'alaves'],
       ['aitor-fraga', 'real-sociedad'],
@@ -367,4 +367,12 @@ test('Campos, Pachón y Castellanos resuelven con las identidades verificadas de
     }
     assert.equal(players.resolve({misterPlayerId: '64458'}).id, 'p-campos');
   } finally { dom.window.close(); }
+});
+
+ test('verified academy additions resolve separately without invented Mister identifiers', async()=>{
+ const {dom,catalog:c}=await catalog();try {
+ for(const [id,team,name,position] of [['javier-gil','atletico-madrid','Javier Gil Puche','DF'],['jorge-castillo','atletico-madrid','Jorge Castillo Frutos','MC'],['romeo-hueso','atletico-madrid','Romeo Hueso Moya','DF'],['juani','malaga','Juan Francisco Fernández Martín','MC']]) {
+ const p=c.resolve({playerId:id});assert.equal(p.clubId,team);assert.equal(p.fullName,name);assert.equal(p.position,position);assert.ok(!p.misterId);assert.equal(c.search(name)[0].id,id);assert.equal(c.players.filter(x=>x.id===id).length,1);
+ }
+ }finally{dom.window.close();}
 });

@@ -373,5 +373,62 @@
     "verified_at": "2026-11-29T13:09:09.177455+00:00",
     "profile_sha256": "b34368ed5a83d13c632da9f660b4b8e51dd3c9fe3805249d095760b8ae087309",
     "reason": "La ficha del Barça Atlètic usa Orian y confirma nombre completo, posición y nacimiento. El primer equipo lo convocó para Riazor como Orian Goren."
+  },
+  {
+    "team": "atletico-madrid",
+    "id": "javier-gil",
+    "names": [
+      "Javier Gil",
+      "Javier Gil Puche",
+      "Javi Gil"
+    ],
+    "catalog_url": "https://www.laliga.com/en-GB/player/javier-gil",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/javier-gil",
+    "verified_at": "2026-12-02T16:20:22.053Z",
+    "profile_sha256": "5795dd516e8556e96c32f365c2d9f4d2d421b2a927e0e85a96241528838f3e26",
+    "reason": "Javier Gil Puche confirmado por FF y fuentes oficiales del club/LaLiga. Sin ID Mister observado ni inventado."
+  },
+  {
+    "team": "atletico-madrid",
+    "id": "jorge-castillo",
+    "names": [
+      "Jorge Castillo",
+      "Jorge Castillo Frutos",
+      "Castillo"
+    ],
+    "catalog_url": "https://www.atleticodemadrid.com/jugadores/jorge-castillo-frutos-2026-2027",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jorge-castillo",
+    "verified_at": "2026-12-02T16:20:34.910Z",
+    "profile_sha256": "03880600560d7b6def081dac32ca38fc2445d4afd5d190fdd8d12b8a9879398e",
+    "reason": "Jorge Castillo Frutos confirmado por FF y fuentes oficiales del club/LaLiga. Sin ID Mister observado ni inventado."
+  },
+  {
+    "team": "malaga",
+    "id": "juani",
+    "names": [
+      "Juani",
+      "Juan Francisco Fernández Martín"
+    ],
+    "catalog_url": "https://www.malagacf.com/jugadores/juani",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/juani",
+    "verified_at": "2026-12-02T16:27:05.874Z",
+    "profile_sha256": "1e652c9f36e42d61c497ca4c991b1698fc63db5f14bc61b8f8a6c7d2a36e52d4",
+    "reason": "Juan Francisco Fernández Martín confirmado por FF y fuentes oficiales del club/LaLiga. Sin ID Mister observado ni inventado."
+  },
+  {
+    "team": "atletico-madrid",
+    "id": "romeo-hueso",
+    "names": [
+      "Romeo Hueso",
+      "Romeo Hueso Moya",
+      "Romeo",
+      "Hueso",
+      "Romeo Hueso Lledo"
+    ],
+    "catalog_url": "https://rfef.es/sites/default/files/sanciones/Div._Honor_Juvenil__grupos_1__2__3__5__6_y_7__jornada_24.pdf",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/romeo-hueso",
+    "verified_at": "2026-12-02T16:20:29.328Z",
+    "profile_sha256": "babbfe07893892bb8bd8d41450bc766b294ecbdddfa4fbd500b6dde4e61e4bd9",
+    "reason": "RFEF y FF: Hueso Moya; ficha Atlético: Hueso Lledo. Coinciden nacimiento 03/04/2007 y club. DF según clasificación fantasy observada en FF; LaLiga lo clasifica MC. No se infiere corrección legal del apellido ni cambio deportivo."
   }
 ]
