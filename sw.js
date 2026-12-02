@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v261-award-replay';
+const CACHE_NAME = 'cuban-league-v262-award-floating';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,8 +11,9 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './app.js?v=259-20261202-month-award',
-  './month-award.js?v=261-20261202-award-replay',
-  './month-award.css?v=261-20261202-award-replay',
+  './month-award.js?v=262-20261202-award-floating',
+  './month-award.css?v=262-20261202-award-floating',
+  './award-crest-ernesto.png',
   './ideal-xi.js?v=246-20261118-ideal-xi',
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',

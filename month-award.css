@@ -13,11 +13,11 @@ body.month-award-open {
   font-weight: 700;
 }
 
-/* Keep the native modal and the confetti in the same top layer. */
+/* The page stays behind the award, with both the crest and confetti in the native top layer. */
 .month-award {
   --award-gold: #eed6a3;
-  --award-ink: #f8f3e6;
-  --award-muted: #d5ded5;
+  --award-ink: #fff8ee;
+  --award-muted: #d7e2d7;
   position: fixed;
   inset: 0;
   box-sizing: border-box;
@@ -39,8 +39,11 @@ body.month-award-open {
 }
 
 .month-award::backdrop {
-  background: rgba(4, 17, 12, .55);
-  backdrop-filter: blur(6px) saturate(1.12);
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(11, 30, 23, .28), rgba(5, 16, 12, .82) 78%),
+    rgba(5, 17, 12, .38);
+  -webkit-backdrop-filter: blur(9px) brightness(.66);
+  backdrop-filter: blur(9px) brightness(.66);
 }
 
 .month-award-stage {
@@ -49,125 +52,70 @@ body.month-award-open {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: max(16px, env(safe-area-inset-top))
-    max(14px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom))
-    max(14px, env(safe-area-inset-left));
+  padding: max(56px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
 }
 
-.month-award-inner {
-  position: relative;
-  box-sizing: border-box;
-  width: min(100%, 456px);
-  flex: none;
+.month-award-content {
+  width: min(100%, 760px);
   margin: auto;
-  padding: clamp(28px, 6vw, 42px) clamp(20px, 5vw, 44px) 28px;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid rgba(238, 214, 163, .36);
-  border-radius: clamp(24px, 6vw, 36px);
-  background: #10271d;
-  box-shadow: 0 28px 88px rgba(0, 0, 0, .48), inset 0 1px rgba(255, 248, 218, .24);
   text-align: center;
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .month-award-inner {
-    background:
-      radial-gradient(ellipse at 16% 0%, rgba(232, 207, 158, .16), transparent 57%),
-      linear-gradient(148deg, rgba(34, 59, 48, .77), rgba(9, 28, 21, .82) 67%);
-    -webkit-backdrop-filter: blur(18px) saturate(1.25);
-    backdrop-filter: blur(18px) saturate(1.25);
-  }
-}
-
-.month-award-inner::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(135deg, transparent 17%, rgba(249, 228, 181, .075) 39%, transparent 62%);
-  pointer-events: none;
-  content: '';
-}
-
-.month-award[open] .month-award-inner {
-  animation: month-award-enter .68s cubic-bezier(.2, .75, .25, 1) both;
+.month-award[open] .month-award-content {
+  animation: month-award-enter .7s cubic-bezier(.16, 1, .3, 1) both;
 }
 
 .month-award .month-award-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  z-index: 2;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 50%;
   background: transparent;
   color: var(--award-muted);
   font: inherit;
-  font-size: 25px;
+  font-size: 28px;
   line-height: 1;
   cursor: pointer;
 }
 
 .month-award .month-award-close:hover {
-  border-color: rgba(255, 255, 255, .16);
+  border-color: rgba(255, 255, 255, .18);
   background: rgba(255, 255, 255, .08);
   color: var(--award-ink);
 }
 
-.month-award-brand {
-  margin: 0 26px 12px;
+.month-award h2 {
+  margin: 0;
   color: var(--award-gold);
-  font-size: .84rem;
-  font-weight: 800;
-  letter-spacing: .2em;
+  font-size: clamp(.86rem, 3.2vw, 1.05rem);
+  font-weight: 750;
+  letter-spacing: .19em;
+  line-height: 1.45;
   text-transform: uppercase;
 }
 
-.month-award h2,
-.month-award h3 {
-  margin: 0;
-  color: var(--award-ink);
-  font-family: Sora, Manrope, system-ui, sans-serif;
-  line-height: 1.15;
-  letter-spacing: -.055em;
-  overflow-wrap: anywhere;
-}
-
-.month-award h2 {
-  font-size: clamp(1.45rem, 6vw, 2.05rem);
-  font-weight: 650;
-}
-
 .month-award-month {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--award-muted);
-  font-size: .94rem;
-  text-transform: capitalize;
-}
-
-.month-award-month::before,
-.month-award-month::after {
-  width: clamp(12px, 6vw, 34px);
-  height: 1px;
-  flex: none;
-  background: rgba(238, 214, 163, .44);
-  content: '';
+  font-size: .98rem;
+  font-weight: 500;
 }
 
 .month-award-winners {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
-  gap: 24px 14px;
-  margin: 25px 0 26px;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 26px 18px;
+  margin: clamp(26px, 6vh, 46px) 0 23px;
 }
 
 .month-award-winner {
@@ -175,41 +123,51 @@ body.month-award-open {
 }
 
 .month-award-crest {
-  position: relative;
   display: grid;
   place-items: center;
-  width: min(100%, clamp(116px, 38vw, 160px));
+  width: min(100%, clamp(124px, 27vmin, 192px));
   aspect-ratio: 1;
-  margin: 0 auto 18px;
-  overflow: hidden;
-  border: 1px solid rgba(238, 214, 163, .45);
-  border-radius: 50%;
-  background: radial-gradient(circle at 45% 30%, rgba(234, 210, 164, .19), rgba(7, 23, 16, .18) 69%);
-  box-shadow: 0 0 32px rgba(238, 214, 163, .14), inset 0 0 0 6px rgba(235, 216, 177, .05);
+  margin: 0 auto clamp(14px, 3vh, 27px);
 }
 
 .month-award-crest img {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 78%;
-  height: 78%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 9px 12px rgba(0, 0, 0, .34));
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .56));
+}
+
+.month-award-crest .month-award-cutout {
+  /* The transparent image has extra space above and below the crest. */
+  height: 102%;
+  object-fit: cover;
+}
+
+.month-award[open] .month-award-crest img {
+  animation: month-award-float 3.2s .65s ease-in-out 2;
 }
 
 .month-award-crest span {
   color: var(--award-gold);
-  font-size: 2.8rem;
+  font-size: clamp(3.8rem, 14vmin, 7.5rem);
+  font-weight: 700;
 }
 
 .month-award h3 {
-  font-size: clamp(1.3rem, 5.7vw, 1.95rem);
-  font-weight: 800;
+  margin: 0;
+  color: var(--award-ink);
+  font-family: Sora, Manrope, system-ui, sans-serif;
+  font-size: clamp(2.4rem, 10vw, 5.55rem);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -.075em;
+  overflow-wrap: anywhere;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, .55);
 }
 
 .month-award-winner:not(:only-child) h3 {
-  font-size: clamp(1.1rem, 4vw, 1.35rem);
+  font-size: clamp(1.25rem, 4.7vw, 2.5rem);
+  letter-spacing: -.055em;
 }
 
 .month-award-points {
@@ -218,32 +176,35 @@ body.month-award-open {
   align-items: baseline;
   justify-content: center;
   gap: 7px;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--award-muted);
-  font-size: .94rem;
+  font-size: 1rem;
 }
 
 .month-award-points strong {
   color: var(--award-gold);
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
 
 .month-award .month-award-continue {
-  width: min(100%, 240px);
   min-height: 48px;
-  padding: 10px 18px;
-  border: 1px solid rgba(255, 240, 206, .78);
-  border-radius: 999px;
-  background: linear-gradient(120deg, #f3dfb7, #d7b97e);
-  color: #14251b;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--award-ink);
   font: inherit;
-  font-weight: 750;
+  font-weight: 650;
   cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(238, 214, 163, .52);
+  text-underline-offset: 7px;
 }
 
 .month-award .month-award-continue:hover {
-  background: #f5e2bc;
+  background: rgba(255, 255, 255, .08);
+  text-decoration-color: var(--award-gold);
 }
 
 .month-award :is(.month-award-close, .month-award-continue):focus-visible {
@@ -284,8 +245,13 @@ body.month-award-open {
 }
 
 @keyframes month-award-enter {
-  from { opacity: 0; transform: translateY(20px) scale(.96); }
+  from { opacity: 0; transform: translateY(23px) scale(.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes month-award-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
 }
 
 @keyframes month-award-fall {
@@ -298,13 +264,16 @@ body.month-award-open {
   }
 }
 
-@media (max-height: 510px) {
-  .month-award-inner { padding-block: 22px 18px; }
-  .month-award-winners { margin-block: 14px; }
-  .month-award-crest { width: min(100%, 92px); margin-bottom: 12px; }
+@media (max-height: 530px) {
+  .month-award-stage { padding-block: max(38px, env(safe-area-inset-top)) 12px; }
+  .month-award-winners { margin-block: 15px; }
+  .month-award-crest { width: min(100%, 100px); margin-bottom: 10px; }
+  .month-award h3 { font-size: clamp(2rem, 7vw, 3rem); }
+  .month-award-points { margin-top: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .month-award[open] .month-award-inner { animation: none; }
+  .month-award[open] .month-award-content,
+  .month-award[open] .month-award-crest img { animation: none; }
   .month-award-confetti { display: none; }
 }
