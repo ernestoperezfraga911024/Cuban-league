@@ -1,7 +1,19 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-11-30",
+  "updated_on": "2026-12-02",
   "incidents": [
+    {
+      "code": "madrid-official-rudiger-profile",
+      "status": "regression-tested-awaiting-production",
+      "flow": "history",
+      "failure": "Real Sociedad–Real Madrid J23: identidad_pendiente_antonio-rudiger impide publicar el once del Madrid.",
+      "cause": "El mapa persistente conocía antonio-ruediger de Mister, pero faltaba el perfil FF antonio-rudiger.",
+      "prevention": "Guardar ambas variantes verificadas bajo a-rudiger, restringir al roster del Madrid, regenerar mapa y desplegar el lector. Conservar evidencia y regresión; no asociar por similitud.",
+      "tests": [
+        "tests/official-xi-reader.test.cjs"
+      ],
+      "production_evidence": "02/12/2026 13:47 Miami: publicación inicial del Madrid verificada visible con11 titulares y10 aciertos; pronóstico06:39 preservado. Despliegue del mapa automático pendiente al preparar este PR."
+    },
     {
       "code": "getafe-official-terrats-profile",
       "status": "regression-tested-awaiting-run",
