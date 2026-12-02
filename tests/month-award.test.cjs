@@ -9,10 +9,10 @@ const data=JSON.parse(read('data.json'));
 const KEY='cuban-month-award-seen-v1';
 const award=(month='2026-11')=>({season:'2026/27',month,label:'Noviembre de 2026',provisional:false,
   winners:[{name:'Ernesto',points:321,shield:'team-01.png'}]});
-function setup({saved=null,reduced=false,blocked=false,profile=1}={}){
+function setup({saved=null,reduced=false,blocked=false,profile=1,mobile=false}={}){
   const dom=new JSDOM(read('index.html'),{url:'https://example.test/Cuban-league/',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,d=w.document,timers=new Map();let id=0,choice={kind:'participant',participantId:profile};
-  w.matchMedia=()=>({matches:reduced});
+  w.matchMedia=query=>({matches:query.includes('reduced-motion')?reduced:mobile});
   w.setTimeout=(fn,delay)=>{timers.set(++id,{fn,delay});return id;};
   w.clearTimeout=id=>timers.delete(id);
   w.fetch=()=>assert.fail('Celebration must reuse results without network requests');
@@ -38,7 +38,11 @@ test('first confirmed award opens with crest, name, points, confetti and focus; 
     assert.equal(t.d.querySelector('#monthAwardWinners h3').textContent,'Ernesto');
     assert.equal(t.d.querySelector('#monthAwardWinners img').getAttribute('src'),'team-01.png');
     assert.match(t.d.querySelector('#monthAwardWinners').textContent,/321/);
-    assert.equal(t.d.querySelectorAll('#monthAwardConfetti i').length,56);
+    const confetti=t.d.getElementById('monthAwardConfetti');
+    assert.equal(confetti.parentElement,t.dialog);
+    assert.equal(confetti.children.length,84);
+    assert.ok(parseFloat(confetti.firstElementChild.style.getPropertyValue('--x'))<2);
+    assert.ok(parseFloat(confetti.lastElementChild.style.getPropertyValue('--x'))>98);
     assert.equal(t.d.activeElement.id,'monthAwardContinue');
     assert.equal(JSON.stringify(input),before);
     t.d.getElementById('monthAwardContinue').click();
@@ -113,11 +117,12 @@ test('blocked storage and corrupt receipts never break navigation or repeat with
   }
 });
 test('confetti is removed after its brief animation; unsupported dialogs do not consume receipt',()=>{
-  const t=setup();try{
+  const t=setup({mobile:true});try{
     t.dialog.showModal=undefined;t.api.update(award());t.run();assert.equal(t.w.localStorage.getItem(KEY),null);
     t.dialog.showModal=t.w.HTMLDialogElement.prototype.showModal;
     t.api.update(award());t.run();
-    const next=[...t.timers].find(([,value])=>value.delay===5200);next[1].fn();
+    assert.equal(t.d.querySelectorAll('#monthAwardConfetti i').length,56);
+    const next=[...t.timers].find(([,value])=>value.delay===6200);next[1].fn();
     assert.equal(t.d.querySelectorAll('#monthAwardConfetti i').length,0);
   }finally{t.close();}
 });
@@ -146,9 +151,14 @@ test('integration uses latest official group, preserves input and waits for publ
   }finally{t.close();}
 });
 test('scoped responsive CSS parses and public script/style versions match offline shell',()=>{
-  const css=read('month-award.css');assert.ok(CSSOM.parse(css).cssRules.length>20);
-  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);assert.match(css,/100dvh/);
+  const css=read('month-award.css'),rules=CSSOM.parse(css).cssRules;
+  const layer=rules.find(rule=>rule.selectorText==='.month-award-confetti').style;
+  assert.equal(layer.position,'fixed');
+  assert.equal(layer.inset,'0');
+  assert.equal(layer['pointer-events'],'none');
+  assert.match(css,/prefers-reduced-motion: reduce/);assert.match(css,/100dvh/);
   for(const file of ['month-award.js','month-award.css','viewer-profile.js','app.js']){
-    const ref=`${file}?v=259-20261202-month-award`;assert.ok(read('index.html').includes(ref));assert.ok(read('sw.js').includes(ref));
+    const version=file.startsWith('month-award.')?'260-20261202-award-glass':'259-20261202-month-award';
+    const ref=`${file}?v=${version}`;assert.ok(read('index.html').includes(ref));assert.ok(read('sw.js').includes(ref));
   }
 });
