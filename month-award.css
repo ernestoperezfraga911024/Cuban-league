@@ -5,7 +5,7 @@ body.month-award-open{overflow:hidden}
 .month-award[open]{animation:month-award-enter .42s cubic-bezier(.2,.75,.25,1) both}
 .month-award::backdrop{background:rgba(3,12,8,.82);backdrop-filter:blur(8px)}
 .month-award-inner{position:relative;padding:30px 26px 26px;background:radial-gradient(ellipse at 50% 30%,rgba(224,196,134,.09),transparent 64%)}
-.month-award-close{position:absolute;top:12px;right:12px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#a6b4aa;font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.month-award .month-award-close{position:absolute;top:12px;right:12px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#a6b4aa;font:inherit;font-size:24px;line-height:1;cursor:pointer}
 .month-award-brand{margin:0 30px 24px;color:#a6b4aa;font-size:.75rem;font-weight:700;letter-spacing:.19em;text-transform:uppercase}
 .month-award-medal{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 12px;border:1px solid rgba(224,196,134,.32);border-radius:50%;color:#e0c486;background:rgba(224,196,134,.06)}
 .month-award-medal svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -22,7 +22,7 @@ body.month-award-open{overflow:hidden}
 .month-award-points{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:7px;margin:12px 0 0;color:#a6b4aa;font-size:.875rem}
 .month-award-points strong{color:#e0c486;font-size:1.3rem;font-variant-numeric:tabular-nums}
 .month-award-description{margin:0 0 24px;color:#b9c6bd;font-size:.9rem;line-height:1.6}
-.month-award-continue{width:100%;min-height:48px;padding:12px 20px;border:1px solid #e0c486;border-radius:14px;background:#e0c486;color:#102519;font:inherit;font-size:1rem;font-weight:750;cursor:pointer;transition:background .2s,transform .2s}
+.month-award .month-award-continue{width:100%;min-height:48px;padding:12px 20px;border:1px solid #e0c486;border-radius:14px;background:#e0c486;color:#102519;font:inherit;font-size:1rem;font-weight:750;cursor:pointer;transition:background .2s,transform .2s}
 .month-award-continue:hover{background:#ead7ae;transform:translateY(-1px)}
 .month-award :is(button):focus-visible{outline:3px solid #9ed8b6;outline-offset:4px}
 .month-award-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
