@@ -1,4 +1,4 @@
-const APP_VERSION='258-20261202-news-paused';
+const APP_VERSION='259-20261202-month-award';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -2723,6 +2723,15 @@ function monthlyAchievementGroups(awards=monthlyAchievementAwards()){
 
 function latestOfficialPlayerMonthGroup(groups=monthlyAchievementGroups()){
   return groups.find(group=>!group.provisional)||null;
+}
+
+function updatePlayerMonthCelebration(){
+  const group=latestOfficialPlayerMonthGroup();
+  const shields=imageMap();
+  window.CubanMonthAward?.update(group?{
+    ...group,season:String(DATA.currentSeason),
+    winners:group.winners.map(winner=>({...winner,shield:shields[winner.name]||''}))
+  }:null);
 }
 
 function monthlyMatchdayLabel(matchdays){
@@ -7455,6 +7464,7 @@ function syncPublishedData(){
     if(previousStatus!==LIVE_STATS_STATUS){renderCompetitionCalendar();renderMatchdayGeneral();}
     if(!liveStatsResult.synced)return;
     const milestonesChanged=await syncAchievementMilestones({render:false});
+    updatePlayerMonthCelebration();
     if((liveStatsChanged||milestonesChanged)&&PROFILE_SEASON_STATE&&!$('playerModal')?.hidden){
       refreshOpenProfileCurrentSummary();
       if(liveStatsChanged)ensureProfileSeasonData({force:true});
@@ -7732,5 +7742,7 @@ async function init(){
     requestAnimationFrame(()=>go(launchSection,launchHistoryView));
   }
   window.CubanLeagueViewer?.init(activeParticipants());
+  window.CubanMonthAward?.init();
 }
 init();
+

@@ -2,6 +2,8 @@ name: Cuban League · Instalación y navegación
 on:
   pull_request:
     paths:
+      - 'month-award.*'
+      - 'tests/month-award.test.cjs'
       - 'install-*'
       - 'index.html'
       - 'app.js'
@@ -31,6 +33,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'month-award.*'
+      - 'tests/month-award.test.cjs'
       - 'install-*'
       - 'index.html'
       - 'app.js'
@@ -71,5 +75,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - run: node --test tests/install-welcome.test.cjs tests/viewer-profile.test.cjs tests/navigation-motion.test.cjs tests/public-loading.test.cjs tests/forecast-player-sheet.test.cjs tests/player-points.test.cjs tests/ideal-xi.test.cjs tests/profile-chart.test.cjs
+      - run: node --test tests/month-award.test.cjs tests/install-welcome.test.cjs tests/viewer-profile.test.cjs tests/navigation-motion.test.cjs tests/public-loading.test.cjs tests/forecast-player-sheet.test.cjs tests/player-points.test.cjs tests/ideal-xi.test.cjs tests/profile-chart.test.cjs
       - run: node --test tests/mister-pipeline.test.cjs tests/mister-transport.test.cjs tests/mister-mobile.test.cjs tests/second-division.test.cjs tests/mister-official-xi-*.test.cjs
+

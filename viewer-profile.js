@@ -34,6 +34,7 @@
     $('viewerPreferenceNote').textContent=storageAvailable
       ?'Te recordaremos en este navegador.'
       :'Tu elección se mantendrá durante esta visita.';
+    window.dispatchEvent(new Event('cuban-viewer-change'));
   }
   function saveChoice(value){
     choice=validChoice(value);
@@ -205,5 +206,6 @@
       else show();
     });
   }
-  window.CubanLeagueViewer=Object.freeze({init,renderStandings});
+  window.CubanLeagueViewer=Object.freeze({init,renderStandings,getChoice:()=>choice?{...choice}:null});
 })();
+
