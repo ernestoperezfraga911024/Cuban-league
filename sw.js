@@ -1,9 +1,7 @@
-const CACHE_NAME = 'cuban-league-v257-clause-activity';
+const CACHE_NAME = 'cuban-league-v258-news-paused';
 const APP_SHELL = [
   './',
   './index.html',
-  './news.js?v=223-20261113',
-  './news.css?v=223-20261113',
   './news-admin.js?v=210-20261112',
   './styles.css?v=195-20261102-fast-navigation',
   './league-motion.css?v=197-20261102-smooth-tabs',
@@ -12,7 +10,7 @@ const APP_SHELL = [
   './brand-f05.css?v=182-20261018-f05-2',
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
-  './app.js?v=255-20261119-clause-income',
+  './app.js?v=258-20261202-news-paused',
   './ideal-xi.js?v=246-20261118-ideal-xi',
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',

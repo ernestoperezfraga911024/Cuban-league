@@ -1,3 +1,11 @@
+## Pausa de Noticias — 02/12/2026
+
+Orden vigente de Ernesto: Noticias permanece oculta y sin actualizaciones automáticas hasta nueva autorización expresa. Omitir este flujo **antes de consultar su plan o inicializarlo**, incluidos pendientes, recuperaciones, lecturas, borradores y entregas. Se retiran los arranques exclusivos de las 08:00 y 11:00; Work mantiene 06:00, 13:00 y 14:00 para los demás flujos con sus reglas vigentes. Esta pausa prevalece sobre todas las instrucciones históricas de Noticias que siguen conservadas abajo.
+
+El control de Noticias queda en modo `manual` para impedir entregas automáticas pendientes. Se conservan las 523 noticias existentes y sus filas públicas, borradores, código y contratos; no se eliminan ni renuevan sus fechas. No cambia el estado físico directo de FutbolFantasy, las alineaciones, el historial ni el mercado.
+
+Reactivación solo con autorización: restaurar los accesos y los recursos news.js/news.css comentados en index.html, quitar data-paused/hidden/inert del panel, restituir los turnos deseados y revisar el modo de publicación. El router envía los enlaces a secciones pausadas a Inicio. Las versiones de app y caché deben actualizarse al reactivar.
+
 # Alcance de Work desde el 20/11/2026
 
 Supabase ejecuta el historial oficial por su cuenta. Work omite sus planes, lecturas y entregas en todos los turnos.
