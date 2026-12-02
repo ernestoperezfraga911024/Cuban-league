@@ -1,4 +1,4 @@
-const APP_VERSION='252-20261119-player-goals';
+const APP_VERSION='258-20261202-news-paused';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -772,6 +772,8 @@ function go(id,historyView){
     target='history';
     selectedHistoryView='records';
   }
+  // Keep paused sections out of navigation, including saved direct links.
+  if($(target)?.dataset.paused==='true')target='home';
   const next=$(target);
   if(!next)return;
   const current=document.querySelector('.page.active');
