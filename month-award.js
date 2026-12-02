@@ -2,6 +2,8 @@
 (()=>{
   'use strict';
   const KEY='cuban-month-award-seen-v1';
+  const CONFETTI_COLORS=['#eed6a3','#cda465','#f8efe2','#a6cfb4','#6ba084'];
+  const CONFETTI_END_MS=6200;
   const $=id=>document.getElementById(id);
   const visited=new Set();
   let award=null,initialized=false,timer=null,confettiTimer=null,returnFocus=null;
@@ -29,26 +31,25 @@
   function confetti(){
     stopConfetti();
     if(reducedMotion())return;
+    const count=window.matchMedia?.('(max-width: 520px)').matches?56:84;
     const fragment=document.createDocumentFragment();
-    for(let i=0;i<56;i++){
+    for(let i=0;i<count;i++){
       const piece=document.createElement('i');
-      piece.style.setProperty('--x',`${Math.random()*100}%`);
-      piece.style.setProperty('--drift',`${Math.random()*180-90}px`);
-      piece.style.setProperty('--delay',`${Math.random()*.9}s`);
-      piece.style.setProperty('--duration',`${2.8+Math.random()*1.2}s`);
-      piece.style.setProperty('--turn',`${Math.random()*720-360}deg`);
-      piece.style.setProperty('--color',['#e0c486','#9ed8b6','#f4efdc','#76b994'][i%4]);
+      // Give every horizontal band particles, including the edges on wide screens.
+      piece.style.setProperty('--x',`${(i+Math.random())/count*100}%`);
+      piece.style.setProperty('--drift',`${(Math.random()-.5)*19}vw`);
+      piece.style.setProperty('--delay',`${Math.random()*1.1}s`);
+      piece.style.setProperty('--duration',`${3.1+Math.random()*1.8}s`);
+      piece.style.setProperty('--turn',`${Math.random()*800-400}deg`);
+      piece.style.setProperty('--color',CONFETTI_COLORS[i%CONFETTI_COLORS.length]);
       fragment.append(piece);
     }
     $('monthAwardConfetti').append(fragment);
-    confettiTimer=setTimeout(stopConfetti,5200);
+    confettiTimer=setTimeout(stopConfetti,CONFETTI_END_MS);
   }
   function fill(){
     $('monthAwardMonth').textContent=award.label;
     $('monthAwardTitle').textContent=award.winners.length>1?'Jugadores del mes':'Jugador del mes';
-    $('monthAwardDescription').textContent=award.winners.length>1
-      ?'Un mes extraordinario. Un premio compartido.'
-      :'Un mes extraordinario. Un protagonista.';
     const fragment=document.createDocumentFragment();
     for(const winner of award.winners){
       const card=document.createElement('article');card.className='month-award-winner';
@@ -57,12 +58,13 @@
       crest.append(fallback);
       if(winner.shield){
         const img=document.createElement('img');img.src=winner.shield;img.alt=`Escudo de ${winner.name}`;img.width=128;img.height=128;
-        img.addEventListener('error',()=>img.remove(),{once:true});crest.append(img);
+        fallback.hidden=true;
+        img.addEventListener('error',()=>{img.remove();fallback.hidden=false;},{once:true});crest.append(img);
       }
       const name=document.createElement('h3');name.textContent=winner.name;
       const points=document.createElement('p');points.className='month-award-points';
       const value=document.createElement('strong');value.textContent=winner.points.toLocaleString('es');
-      const unit=document.createElement('span');unit.textContent='puntos en el mes';
+      const unit=document.createElement('span');unit.textContent='puntos';
       points.append(value,unit);card.append(crest,name,points);fragment.append(card);
     }
     $('monthAwardWinners').replaceChildren(fragment);

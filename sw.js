@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v259-month-award-style';
+const CACHE_NAME = 'cuban-league-v260-award-glass';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,8 +11,8 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './app.js?v=259-20261202-month-award',
-  './month-award.js?v=259-20261202-month-award',
-  './month-award.css?v=259-20261202-month-award',
+  './month-award.js?v=260-20261202-award-glass',
+  './month-award.css?v=260-20261202-award-glass',
   './ideal-xi.js?v=246-20261118-ideal-xi',
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
