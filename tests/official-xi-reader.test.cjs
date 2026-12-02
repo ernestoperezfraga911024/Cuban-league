@@ -151,3 +151,25 @@ test('Celta, Valencia and Deportivo J14 profile variants preserve unique existin
     assert.deepEqual(roster.filter(p=>p.club_id!=='getafe' && profiles[p.id]?.includes(slug)).map(p=>p.id),[]);
   }
 });
+
+test('Rudiger FF and Mister spellings persist under the same Madrid identity',()=>{
+ const profiles=require('../supabase/functions/official-xi-reader/profiles.json');
+ const catalog=require('../catalog/players.json').players;
+ for(const slug of ['antonio-rudiger','antonio-ruediger']) {
+  assert.deepEqual(catalog.filter(p=>p.club_id==='real-madrid'&&profiles[p.id]?.includes(slug)).map(p=>p.id),['a-rudiger']);
+  assert.equal(catalog.filter(p=>p.club_id==='real-sociedad'&&profiles[p.id]?.includes(slug)).length,0);
+ }
+ const {identityReference}=require('../scripts/forecast/identity-reference.cjs');
+ for(const name of ['Antonio Rüdiger','Antonio Rudiger','Antonio Ruediger','Rüdiger']) {
+  const ref=identityReference('real-madrid',[{id:'a-rudiger',team:'real-madrid',name:'A. Rüdiger'}],[name]);
+  assert.equal(ref.candidates.length,1);assert.equal(ref.candidates[0].id,'a-rudiger');assert.ok(ref.candidates[0].verified_alias);
+ }
+});
+
+test('all verified catalog profile additions have unique ownership within their clubs',()=>{
+ const profiles=require('../supabase/functions/official-xi-reader/profiles.json'),catalog=require('../catalog/players.json').players;
+ for(const id of ['alex-campos','marcos-pachon','jorge-castellanos','cheikh-thiam','ruben-montero','aitor-fraga','alex-lebarbier','ebrima-tunkara','orian-goren','javier-gil','jorge-castillo','juani','romeo-hueso']) {
+  const p=catalog.find(p=>p.id===id);assert.ok(p);assert.ok(profiles[id]?.length);
+  for(const slug of profiles[id]) assert.deepEqual(catalog.filter(x=>x.club_id===p.club_id&&profiles[x.id]?.includes(slug)).map(x=>x.id),[id]);
+ }
+});
