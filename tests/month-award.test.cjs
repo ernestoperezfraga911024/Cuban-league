@@ -9,8 +9,8 @@ const data=JSON.parse(read('data.json'));
 const KEY='cuban-month-award-seen-v1';
 const award=(month='2026-11')=>({season:'2026/27',month,label:'Noviembre de 2026',provisional:false,
   winners:[{name:'Ernesto',points:321,shield:'team-01.png'}]});
-function setup({saved=null,reduced=false,blocked=false,profile=1,mobile=false}={}){
-  const dom=new JSDOM(read('index.html'),{url:'https://example.test/Cuban-league/',runScripts:'outside-only',pretendToBeVisual:true});
+function setup({saved=null,reduced=false,blocked=false,profile=1,mobile=false,query=''}={}){
+  const dom=new JSDOM(read('index.html'),{url:'https://example.test/Cuban-league/'+query,runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,d=w.document,timers=new Map();let id=0,choice={kind:'participant',participantId:profile};
   w.matchMedia=query=>({matches:query.includes('reduced-motion')?reduced:mobile});
   w.setTimeout=(fn,delay)=>{timers.set(++id,{fn,delay});return id;};
@@ -58,6 +58,34 @@ test('refresh remembers receipt; changed points do not replay, next month and se
     t.api.update(award('2026-12'));t.run();assert.equal(t.dialog.open,true);
     t.d.getElementById('monthAwardClose').click();
     t.api.update({...award(),season:'2027/28'});t.run();assert.equal(t.dialog.open,true);
+  }finally{t.close();}
+});
+test('the replay button restarts confetti even for a saved award and preserves its receipt',()=>{
+  const saved=JSON.stringify(['participant:1|2026/27|2026-11']);
+  const t=setup({saved});try{
+    const replay=t.d.getElementById('monthAwardReplay');
+    assert.equal(replay.hidden,true);
+    t.api.update(award());t.run();assert.equal(t.dialog.open,false);
+    assert.equal(replay.hidden,false);
+    for(let i=0;i<2;i++){
+      replay.click();t.run();assert.equal(t.dialog.open,true);
+      assert.ok(t.d.querySelector('#monthAwardConfetti i'));
+      t.d.getElementById('monthAwardContinue').click();
+      t.run();assert.equal(t.dialog.open,false);
+    }
+    assert.equal(t.w.localStorage.getItem(KEY),saved);
+    t.api.update({...award(),provisional:true});assert.equal(replay.hidden,true);
+  }finally{t.close();}
+});
+test('the direct replay link waits for published data and an open welcome before playing once',()=>{
+  const saved=JSON.stringify(['participant:1|2026/27|2026-11']);
+  const t=setup({saved,query:'?celebracion=mes'});try{
+    t.run();assert.equal(t.dialog.open,false);
+    const welcome=t.d.getElementById('installWelcome');welcome.open=true;
+    t.api.update(award());t.run();assert.equal(t.dialog.open,false);
+    welcome.open=false;t.run();assert.equal(t.dialog.open,true);
+    t.d.getElementById('monthAwardClose').click();t.run();assert.equal(t.dialog.open,false);
+    assert.equal(t.w.localStorage.getItem(KEY),saved);
   }finally{t.close();}
 });
 test('each selected participant has an independent receipt on a shared browser',()=>{
@@ -158,7 +186,7 @@ test('scoped responsive CSS parses and public script/style versions match offlin
   assert.equal(layer['pointer-events'],'none');
   assert.match(css,/prefers-reduced-motion: reduce/);assert.match(css,/100dvh/);
   for(const file of ['month-award.js','month-award.css','viewer-profile.js','app.js']){
-    const version=file.startsWith('month-award.')?'260-20261202-award-glass':'259-20261202-month-award';
+    const version=file.startsWith('month-award.')?'261-20261202-award-replay':'259-20261202-month-award';
     const ref=`${file}?v=${version}`;assert.ok(read('index.html').includes(ref));assert.ok(read('sw.js').includes(ref));
   }
 });
