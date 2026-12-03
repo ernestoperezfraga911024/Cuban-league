@@ -15763,5 +15763,2021 @@
     "verified_at": "2026-12-03T12:00:57.789Z",
     "profile_sha256": "fdc948f15278116f74fb2c51b0eeb2b810b147a9f187627ab999cfe83892a1d8",
     "reason": "Perfil FF observado en la página del club: nombre completo verificado y contrastado con el catálogo y referencia primaria del mismo jugador. Se conserva el ID canónico anterior."
+  },
+  {
+    "team": "sevilla",
+    "id": "a-sangante",
+    "names": [
+      "Sangante"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70917/arouna-sangante",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.526733Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "jornadaperfecta",
+        "url": "https://www.jornadaperfecta.com/partido/13461/sevilla-malaga",
+        "fetched_at": "2026-12-03T19:15:53.023Z",
+        "body_sha256": "55c78732a5e4a0532145c223769dac9cd8bc780a0972b3ff2a981c2ab1aad932"
+      }
+    ],
+    "mister_id": "70917"
+  },
+  {
+    "team": "real-sociedad",
+    "id": "dani-diaz",
+    "names": [
+      "D. Díaz"
+    ],
+    "catalog_url": "https://www.futbolfantasy.com/jugadores/dani-diaz",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.527953Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "jornadaperfecta",
+        "url": "https://www.jornadaperfecta.com/partido/13462/villarreal-real-sociedad",
+        "fetched_at": "2026-12-03T19:23:31.872Z",
+        "body_sha256": "5e2886b6b32d2cccfba1e0d3ed5ff6aa7af5473a8ccd738765d684af1af55924"
+      }
+    ]
+  },
+  {
+    "team": "real-madrid",
+    "id": "e-camavinga",
+    "names": [
+      "Eduardo Camavinga"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/31484/eduardo-camavinga",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.528565Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "predicted11",
+        "url": "https://www.predicted11.com/es/usuario/Heitorinho?campeonato=laliga",
+        "fetched_at": "2026-12-03T19:21:59.569Z",
+        "profile_sha256": "877bcc5be2e082624904d00bb361642b7a38e1e8c93e4dad4a501d8af5faa954",
+        "ballot_fetched_at": "2026-12-03T19:22:00.602Z"
+      }
+    ],
+    "mister_id": "31484"
+  },
+  {
+    "team": "rayo-vallecano",
+    "id": "o-valentin",
+    "names": [
+      "Óscar Valentín"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/27518/oscar-valentin",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.530956Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "comuniate",
+        "url": "https://www.comuniate.com/equipos/70/rayo-vallecano-alineacion",
+        "fetched_at": "2026-12-03T19:19:25.134Z",
+        "body_sha256": "ae79d14a4573587d270eb1bce2310ce673d18eb28b12598f7e64e1d0a160b5b5"
+      }
+    ],
+    "mister_id": "27518"
+  },
+  {
+    "team": "osasuna",
+    "id": "j-dubasin",
+    "names": [
+      "Dubasin"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/48210/jonathan-dubasin",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.532729Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "jornadaperfecta",
+        "url": "https://www.jornadaperfecta.com/partido/13458/osasuna-elche",
+        "fetched_at": "2026-12-03T19:08:15.032Z",
+        "body_sha256": "542bf103bc55a2e36d1f431a027a07fde971f972c7155e26f9f3e8db59226c4e"
+      }
+    ],
+    "mister_id": "48210"
+  },
+  {
+    "team": "malaga",
+    "id": "d-lorenzo",
+    "names": [
+      "Dani Lorenzo"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70999/dani-lorenzo",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.533982Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "comuniate",
+        "url": "https://www.comuniate.com/equipos/65/malaga-alineacion",
+        "fetched_at": "2026-12-03T19:15:53.023Z",
+        "body_sha256": "c1de2eb48c2a2e77cc9f626b0e0f56d5fe8236c3edec198cf38ec7b3a5eaeee1"
+      }
+    ],
+    "mister_id": "70999"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "j-kounde",
+    "names": [
+      "Koundé",
+      "Jules Koundé"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/18186/jules-kounde",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jules-kounde/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.538146Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/partidos/22593-barcelona-celta",
+        "fetched_at": "2026-12-03T19:05:21.139Z",
+        "body_sha256": "45b248483052298dd31eec61678febabfc952322585ec3215605a52d10c4a539"
+      },
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/barcelona",
+        "fetched_at": "2026-12-03T19:03:52.222Z",
+        "body_sha256": "9ce3119424357fa878d967199cf72b2ed11cc27c986183562dda9d977dcf82dd"
+      }
+    ],
+    "mister_id": "18186"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "a-balde",
+    "names": [
+      "Balde",
+      "Alejandro Balde"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/29205/alejandro-balde",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/alejandro-balde/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.538165Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "jornadaperfecta",
+        "url": "https://www.jornadaperfecta.com/partido/13456/barcelona-celta",
+        "fetched_at": "2026-12-03T19:05:21.140Z",
+        "body_sha256": "3fb7fb5d8431e1315734451a73f7352e996a2d721dabae1c8bf9c54f6ed746aa"
+      },
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/alejandro-balde/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:52.257Z",
+        "body_sha256": "0829e90c8a4f6f0df2472ad5dfcff88a02c25c08b386c92f4d11100644004ef2"
+      }
+    ],
+    "mister_id": "29205"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "mister-70189",
+    "names": [
+      "Andrés Antañón"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70189/andres-antanon",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.542303Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "predicted11",
+        "url": "https://www.predicted11.com/es/usuario/emiliogoomez?campeonato=laliga",
+        "fetched_at": "2026-12-03T19:05:33.521Z",
+        "profile_sha256": "f168aac94cbb72a82dff193d7438b32b9111a566e78d3ca3fdccc59d64106d16",
+        "ballot_fetched_at": "2026-12-03T19:05:34.272Z"
+      }
+    ],
+    "mister_id": "70189"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "a-nunez",
+    "names": [
+      "Álvaro Núñez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/63866/alvaro-nunez",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.542445Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "predicted11",
+        "url": "https://www.predicted11.com/es/usuario/emiliogoomez?campeonato=laliga",
+        "fetched_at": "2026-12-03T19:05:33.521Z",
+        "profile_sha256": "f168aac94cbb72a82dff193d7438b32b9111a566e78d3ca3fdccc59d64106d16",
+        "ballot_fetched_at": "2026-12-03T19:05:34.272Z"
+      }
+    ],
+    "mister_id": "63866"
+  },
+  {
+    "team": "alaves",
+    "id": "c-alena",
+    "names": [
+      "Aleñá"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/5920/carles-alena",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.544923Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/partidos/22592-alaves-espanyol",
+        "fetched_at": "2026-12-03T19:00:50.654Z",
+        "body_sha256": "7140f5ebbef6d3cf52d872fb7d1ce7d0e07483ebd1f94af85837da6cea68d908"
+      }
+    ],
+    "mister_id": "5920"
+  },
+  {
+    "team": "alaves",
+    "id": "n-valentini",
+    "names": [
+      "Valentini"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/78394/nicolas-valentini",
+    "profile_url": null,
+    "verified_at": "2026-12-03T19:30:31.545029Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/partidos/22592-alaves-espanyol",
+        "fetched_at": "2026-12-03T19:00:50.654Z",
+        "body_sha256": "7140f5ebbef6d3cf52d872fb7d1ce7d0e07483ebd1f94af85837da6cea68d908"
+      }
+    ],
+    "mister_id": "78394"
+  },
+  {
+    "team": "alaves",
+    "id": "f-garces",
+    "names": [
+      "Facundo Garcés"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/60859/facundo-garces",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/facundo-garces/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.550906Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/alaves",
+        "fetched_at": "2026-12-03T19:03:36.559Z",
+        "body_sha256": "3c98566f352ceb86ae05d5d283d4ab2ba0431dae24200a1704bd6c8e6888a71f"
+      }
+    ],
+    "mister_id": "60859"
+  },
+  {
+    "team": "alaves",
+    "id": "h-novoa",
+    "names": [
+      "Hugo Novoa"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/59126/hugo-novoa",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/hugo-novoa/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.553550Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/alaves",
+        "fetched_at": "2026-12-03T19:03:36.559Z",
+        "body_sha256": "3c98566f352ceb86ae05d5d283d4ab2ba0431dae24200a1704bd6c8e6888a71f"
+      }
+    ],
+    "mister_id": "59126"
+  },
+  {
+    "team": "alaves",
+    "id": "m-rodriguez-alaves-2",
+    "names": [
+      "Mikel Rodriguez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71503/mikel-rodriguez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/mikel-rodriguez/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.555218Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/alaves",
+        "fetched_at": "2026-12-03T19:03:36.559Z",
+        "body_sha256": "3c98566f352ceb86ae05d5d283d4ab2ba0431dae24200a1704bd6c8e6888a71f"
+      }
+    ],
+    "mister_id": "71503"
+  },
+  {
+    "team": "alaves",
+    "id": "a-guevara",
+    "names": [
+      "Ander Guevara"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/16868/ander-guevara",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ander-guevara/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.556940Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/alaves",
+        "fetched_at": "2026-12-03T19:03:36.559Z",
+        "body_sha256": "3c98566f352ceb86ae05d5d283d4ab2ba0431dae24200a1704bd6c8e6888a71f"
+      }
+    ],
+    "mister_id": "16868"
+  },
+  {
+    "team": "alaves",
+    "id": "c-benavidez",
+    "names": [
+      "Carlos Benavidez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/53144/carlos-benavidez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/carlos-benavidez/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.558859Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/alaves",
+        "fetched_at": "2026-12-03T19:03:36.559Z",
+        "body_sha256": "3c98566f352ceb86ae05d5d283d4ab2ba0431dae24200a1704bd6c8e6888a71f"
+      }
+    ],
+    "mister_id": "53144"
+  },
+  {
+    "team": "athletic-club",
+    "id": "g-guruzeta",
+    "names": [
+      "Gorka Guruzeta"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/14791/gorka-guruzeta",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/gorka-guruzeta/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.562455Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/athletic",
+        "fetched_at": "2026-12-03T19:03:42.995Z",
+        "body_sha256": "222d8c474f3e87ba4725ca621956e4af471f85208a9d84894dbdad0a49ca39d2"
+      }
+    ],
+    "mister_id": "14791"
+  },
+  {
+    "team": "athletic-club",
+    "id": "u-egiluz",
+    "names": [
+      "Unai Egiluz"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/64199/unai-egiluz",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/unai-egiluz/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.564577Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/athletic",
+        "fetched_at": "2026-12-03T19:03:42.995Z",
+        "body_sha256": "222d8c474f3e87ba4725ca621956e4af471f85208a9d84894dbdad0a49ca39d2"
+      }
+    ],
+    "mister_id": "64199"
+  },
+  {
+    "team": "athletic-club",
+    "id": "d-vivian",
+    "names": [
+      "Dani Vivian"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/27852/daniel-vivian",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/dani-vivian/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.566518Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/athletic",
+        "fetched_at": "2026-12-03T19:03:42.995Z",
+        "body_sha256": "222d8c474f3e87ba4725ca621956e4af471f85208a9d84894dbdad0a49ca39d2"
+      }
+    ],
+    "mister_id": "27852"
+  },
+  {
+    "team": "athletic-club",
+    "id": "m-sannadi",
+    "names": [
+      "Maroan Sannadi"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/61093/maroan-sannadi",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/maroan-sannadi/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.568629Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/athletic",
+        "fetched_at": "2026-12-03T19:03:42.995Z",
+        "body_sha256": "222d8c474f3e87ba4725ca621956e4af471f85208a9d84894dbdad0a49ca39d2"
+      }
+    ],
+    "mister_id": "61093"
+  },
+  {
+    "team": "atletico-madrid",
+    "id": "a-sorloth",
+    "names": [
+      "Alexander Sorloth"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/31355/alexander-sorloth",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/alexander-sorloth/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.570637Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/atletico",
+        "fetched_at": "2026-12-03T19:03:44.815Z",
+        "body_sha256": "a32e1aa8573f80f3f05dea56a0c95971d50d1f858e7d78b6fd04ea351223dcde"
+      }
+    ],
+    "mister_id": "31355"
+  },
+  {
+    "team": "atletico-madrid",
+    "id": "a-lookman",
+    "names": [
+      "Ademola Lookman"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/68676/ademola-lookman",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ademola-lookman/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.572467Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/atletico",
+        "fetched_at": "2026-12-03T19:03:44.815Z",
+        "body_sha256": "a32e1aa8573f80f3f05dea56a0c95971d50d1f858e7d78b6fd04ea351223dcde"
+      }
+    ],
+    "mister_id": "68676"
+  },
+  {
+    "team": "atletico-madrid",
+    "id": "c-romero-atletico",
+    "names": [
+      "Cristian Romero"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/1385821/cristian-romero",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/cristian-romero/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.574526Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/atletico",
+        "fetched_at": "2026-12-03T19:03:44.815Z",
+        "body_sha256": "a32e1aa8573f80f3f05dea56a0c95971d50d1f858e7d78b6fd04ea351223dcde"
+      }
+    ],
+    "mister_id": "1385821"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "m-roman",
+    "names": [
+      "Miguel Román"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/65674/miguel-roman",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/miguel-roman/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.576984Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/celta",
+        "fetched_at": "2026-12-03T19:03:46.226Z",
+        "body_sha256": "b0d72f20bad5eebc57ebb8404a4d40edfb9bb81b16419c0db6a6d1afe0a5d0e0"
+      }
+    ],
+    "mister_id": "65674"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "h-gonzalez",
+    "names": [
+      "Hugo González"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/55439/hugo-gonzalez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/hugo-gonzalez/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.579049Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/celta",
+        "fetched_at": "2026-12-03T19:03:46.226Z",
+        "body_sha256": "b0d72f20bad5eebc57ebb8404a4d40edfb9bb81b16419c0db6a6d1afe0a5d0e0"
+      }
+    ],
+    "mister_id": "55439"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "a-faye",
+    "names": [
+      "Abdoulaye Faye"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71642/abdoulaye-faye",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/abdoulaye-faye/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.581001Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/celta",
+        "fetched_at": "2026-12-03T19:03:46.226Z",
+        "body_sha256": "b0d72f20bad5eebc57ebb8404a4d40edfb9bb81b16419c0db6a6d1afe0a5d0e0"
+      }
+    ],
+    "mister_id": "71642"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "b-iglesias",
+    "names": [
+      "Borja Iglesias"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/128/borja-iglesias",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/borja-iglesias/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.582920Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/celta",
+        "fetched_at": "2026-12-03T19:03:46.226Z",
+        "body_sha256": "b0d72f20bad5eebc57ebb8404a4d40edfb9bb81b16419c0db6a6d1afe0a5d0e0"
+      }
+    ],
+    "mister_id": "128"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "i-aspas",
+    "names": [
+      "Iago Aspas"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/130/iago-aspas",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/iago-aspas/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.584800Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/celta",
+        "fetched_at": "2026-12-03T19:03:46.226Z",
+        "body_sha256": "b0d72f20bad5eebc57ebb8404a4d40edfb9bb81b16419c0db6a6d1afe0a5d0e0"
+      }
+    ],
+    "mister_id": "130"
+  },
+  {
+    "team": "deportivo-la-coruna",
+    "id": "n-carrillo",
+    "names": [
+      "Noé Carrillo"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70947/noe-carrillo",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/noe-carrillo/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.587042Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/deportivo",
+        "fetched_at": "2026-12-03T19:03:47.657Z",
+        "body_sha256": "df8f7963762eaa9349d3bac712b0266d187e8c4ce4a8aaed5892aaf3ba858719"
+      }
+    ],
+    "mister_id": "70947"
+  },
+  {
+    "team": "deportivo-la-coruna",
+    "id": "b-ede",
+    "names": [
+      "Bright Ede"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71139/bright-ede",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/bright-ede/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.588938Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/deportivo",
+        "fetched_at": "2026-12-03T19:03:47.657Z",
+        "body_sha256": "df8f7963762eaa9349d3bac712b0266d187e8c4ce4a8aaed5892aaf3ba858719"
+      }
+    ],
+    "mister_id": "71139"
+  },
+  {
+    "team": "elche",
+    "id": "r-sanchez",
+    "names": [
+      "Rubén Sánchez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/33717/ruben-sanchez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ruben-sanchez-1/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.591148Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/elche",
+        "fetched_at": "2026-12-03T19:03:49.164Z",
+        "body_sha256": "4c92ad491efc6165cafc25505da01cad176f1891f3af976cecc1196a06899ca7"
+      }
+    ],
+    "mister_id": "33717"
+  },
+  {
+    "team": "elche",
+    "id": "y-santiago",
+    "names": [
+      "Yago Santiago"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/63867/yago-santiago",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/yago-santiago/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.593049Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/elche",
+        "fetched_at": "2026-12-03T19:03:49.164Z",
+        "body_sha256": "4c92ad491efc6165cafc25505da01cad176f1891f3af976cecc1196a06899ca7"
+      }
+    ],
+    "mister_id": "63867"
+  },
+  {
+    "team": "elche",
+    "id": "t-lemar",
+    "names": [
+      "Thomas Lemar"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/12949/thomas-lemar",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/thomas-lemar/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.594824Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/elche",
+        "fetched_at": "2026-12-03T19:03:49.164Z",
+        "body_sha256": "4c92ad491efc6165cafc25505da01cad176f1891f3af976cecc1196a06899ca7"
+      }
+    ],
+    "mister_id": "12949"
+  },
+  {
+    "team": "elche",
+    "id": "a-boayar",
+    "names": [
+      "Adam Boayar"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/67870/adam-boayar",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/adam-boayar/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.596563Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/elche",
+        "fetched_at": "2026-12-03T19:03:49.164Z",
+        "body_sha256": "4c92ad491efc6165cafc25505da01cad176f1891f3af976cecc1196a06899ca7"
+      }
+    ],
+    "mister_id": "67870"
+  },
+  {
+    "team": "espanyol",
+    "id": "a-calatrava",
+    "names": [
+      "Álex Calatrava"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71061/alex-calatrava",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/lex-calatrava/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.598825Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/espanyol",
+        "fetched_at": "2026-12-03T19:03:50.697Z",
+        "body_sha256": "153df44e509538cd7e2ee613e2256d12f0021f01ef5d79798e07c84c374c4b02"
+      }
+    ],
+    "mister_id": "71061"
+  },
+  {
+    "team": "espanyol",
+    "id": "u-gonzalez",
+    "names": [
+      "Urko González de Zarate"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/23172/urko-gonzalez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/urko-gonzalez-de-zarate/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.600915Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/espanyol",
+        "fetched_at": "2026-12-03T19:03:50.697Z",
+        "body_sha256": "153df44e509538cd7e2ee613e2256d12f0021f01ef5d79798e07c84c374c4b02"
+      }
+    ],
+    "mister_id": "23172"
+  },
+  {
+    "team": "espanyol",
+    "id": "k-garcia",
+    "names": [
+      "Kike García"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/1684/kike-garcia",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/kike-garcia/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.603290Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/espanyol",
+        "fetched_at": "2026-12-03T19:03:50.697Z",
+        "body_sha256": "153df44e509538cd7e2ee613e2256d12f0021f01ef5d79798e07c84c374c4b02"
+      }
+    ],
+    "mister_id": "1684"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "x-espart",
+    "names": [
+      "Xavi Espart"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/69889/xavi-espart",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/xavi-espart/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.607648Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/barcelona",
+        "fetched_at": "2026-12-03T19:03:52.222Z",
+        "body_sha256": "9ce3119424357fa878d967199cf72b2ed11cc27c986183562dda9d977dcf82dd"
+      }
+    ],
+    "mister_id": "69889"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "r-bardghji",
+    "names": [
+      "Roony Bardghji"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/64496/roony-bardghji",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/roony-bardghji/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.609333Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/barcelona",
+        "fetched_at": "2026-12-03T19:03:52.222Z",
+        "body_sha256": "9ce3119424357fa878d967199cf72b2ed11cc27c986183562dda9d977dcf82dd"
+      }
+    ],
+    "mister_id": "64496"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "f-de-jong",
+    "names": [
+      "Frenkie de Jong"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/17453/frenkie-de-jong",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/frenkie-de-jong/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.611019Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/barcelona",
+        "fetched_at": "2026-12-03T19:03:52.222Z",
+        "body_sha256": "9ce3119424357fa878d967199cf72b2ed11cc27c986183562dda9d977dcf82dd"
+      }
+    ],
+    "mister_id": "17453"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "h-abdelkarim",
+    "names": [
+      "Hamza Abdelkarim"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71179/hamza-abdelkarim",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/hamza-abdelkarim/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.612690Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/barcelona",
+        "fetched_at": "2026-12-03T19:03:52.222Z",
+        "body_sha256": "9ce3119424357fa878d967199cf72b2ed11cc27c986183562dda9d977dcf82dd"
+      }
+    ],
+    "mister_id": "71179"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "a-christensen",
+    "names": [
+      "Andreas Christensen"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/48556/andreas-christensen",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/andreas-christensen/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.614469Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/barcelona",
+        "fetched_at": "2026-12-03T19:03:52.222Z",
+        "body_sha256": "9ce3119424357fa878d967199cf72b2ed11cc27c986183562dda9d977dcf82dd"
+      }
+    ],
+    "mister_id": "48556"
+  },
+  {
+    "team": "fc-barcelona",
+    "id": "m-bernal",
+    "names": [
+      "Marc Bernal"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/59484/marc-bernal",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/marc-bernal/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.616176Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/barcelona",
+        "fetched_at": "2026-12-03T19:03:52.222Z",
+        "body_sha256": "9ce3119424357fa878d967199cf72b2ed11cc27c986183562dda9d977dcf82dd"
+      }
+    ],
+    "mister_id": "59484"
+  },
+  {
+    "team": "getafe",
+    "id": "j-jimenez-getafe",
+    "names": [
+      "Juanmi Jiménez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/1034/juanmi-jimenez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/juanmi-jimenez/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.621498Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/getafe",
+        "fetched_at": "2026-12-03T19:03:54.058Z",
+        "body_sha256": "c2f25d9a4e23f737520aa8c0bc94a19cfc9d2dddd3a553e5d331f1fb34adbcbe"
+      }
+    ],
+    "mister_id": "1034"
+  },
+  {
+    "team": "getafe",
+    "id": "c-uche",
+    "names": [
+      "Christantus Uche"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/58383/christantus-uche",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/chrisantus-uche/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.623127Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/getafe",
+        "fetched_at": "2026-12-03T19:03:54.058Z",
+        "body_sha256": "c2f25d9a4e23f737520aa8c0bc94a19cfc9d2dddd3a553e5d331f1fb34adbcbe"
+      }
+    ],
+    "mister_id": "58383"
+  },
+  {
+    "team": "levante",
+    "id": "j-toljan",
+    "names": [
+      "Jeremy Toljan"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/64200/jeremy-toljan",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jeremy-toljan/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.626945Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/levante",
+        "fetched_at": "2026-12-03T19:03:55.543Z",
+        "body_sha256": "2a5f5473feb368dc6b9bcbf6682e0d83bccba9bac69b47a938487f2df7b37a94"
+      }
+    ],
+    "mister_id": "64200"
+  },
+  {
+    "team": "levante",
+    "id": "m-sanchez",
+    "names": [
+      "Manu Sánchez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/20131/manu-sanchez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/manu-sanchez/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.628833Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/levante",
+        "fetched_at": "2026-12-03T19:03:55.543Z",
+        "body_sha256": "2a5f5473feb368dc6b9bcbf6682e0d83bccba9bac69b47a938487f2df7b37a94"
+      }
+    ],
+    "mister_id": "20131"
+  },
+  {
+    "team": "malaga",
+    "id": "j-lobete",
+    "names": [
+      "Julen Lobete"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/31128/julen-lobete",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/julen-lobete/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.632840Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/malaga",
+        "fetched_at": "2026-12-03T19:03:56.954Z",
+        "body_sha256": "ccfbbcbe49e5c626ac792794bffc75c9039e5d5d44dae6918921210d912fcea5"
+      }
+    ],
+    "mister_id": "31128"
+  },
+  {
+    "team": "malaga",
+    "id": "a-ochoa",
+    "names": [
+      "Aarón Ochoa"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70997/aaron-ochoa",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/aaron-ochoa/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.637276Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/malaga",
+        "fetched_at": "2026-12-03T19:03:56.954Z",
+        "body_sha256": "ccfbbcbe49e5c626ac792794bffc75c9039e5d5d44dae6918921210d912fcea5"
+      }
+    ],
+    "mister_id": "70997"
+  },
+  {
+    "team": "osasuna",
+    "id": "a-fernandez-osasuna",
+    "names": [
+      "Aitor Fernández"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/14379/aitor-fernandez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/aitor-fernandez/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.639935Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/osasuna",
+        "fetched_at": "2026-12-03T19:03:58.427Z",
+        "body_sha256": "5aa42a07bfe099f469465e8e1e71f0c28bb8e9c0537488b38226a1b34b31b462"
+      }
+    ],
+    "mister_id": "14379"
+  },
+  {
+    "team": "osasuna",
+    "id": "a-bretones",
+    "names": [
+      "Abel Bretones"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/58986/abel-bretones",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/abel-bretones/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.641949Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/osasuna",
+        "fetched_at": "2026-12-03T19:03:58.427Z",
+        "body_sha256": "5aa42a07bfe099f469465e8e1e71f0c28bb8e9c0537488b38226a1b34b31b462"
+      }
+    ],
+    "mister_id": "58986"
+  },
+  {
+    "team": "racing-santander",
+    "id": "a-mantilla",
+    "names": [
+      "Álvaro Mantilla"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70938/alvaro-mantilla",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/lvaro-mantilla/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.646096Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/racing",
+        "fetched_at": "2026-12-03T19:04:00.063Z",
+        "body_sha256": "919153fffff483ea53c64e5a37abdd20e7bffdb767855a9264ef7f0ff098b0bd"
+      }
+    ],
+    "mister_id": "70938"
+  },
+  {
+    "team": "racing-santander",
+    "id": "m-gueye",
+    "names": [
+      "Maguette Gueye"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70931/maguette-gueye",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/maguette-gueye/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.648131Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/racing",
+        "fetched_at": "2026-12-03T19:04:00.063Z",
+        "body_sha256": "919153fffff483ea53c64e5a37abdd20e7bffdb767855a9264ef7f0ff098b0bd"
+      }
+    ],
+    "mister_id": "70931"
+  },
+  {
+    "team": "racing-santander",
+    "id": "p-garcia",
+    "names": [
+      "Pablo García"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/61012/pablo-garcia",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/pablo-garcia-1/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.649964Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/racing",
+        "fetched_at": "2026-12-03T19:04:00.063Z",
+        "body_sha256": "919153fffff483ea53c64e5a37abdd20e7bffdb767855a9264ef7f0ff098b0bd"
+      }
+    ],
+    "mister_id": "61012"
+  },
+  {
+    "team": "racing-santander",
+    "id": "a-martin",
+    "names": [
+      "Andrés Martín"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/27516/andres-martin",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/andres-martin/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.651754Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/racing",
+        "fetched_at": "2026-12-03T19:04:00.063Z",
+        "body_sha256": "919153fffff483ea53c64e5a37abdd20e7bffdb767855a9264ef7f0ff098b0bd"
+      }
+    ],
+    "mister_id": "27516"
+  },
+  {
+    "team": "rayo-vallecano",
+    "id": "l-felipe",
+    "names": [
+      "Luiz Felipe"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/48554/luiz-felipe",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/luiz-felipe/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.654104Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/rayo-vallecano",
+        "fetched_at": "2026-12-03T19:04:01.511Z",
+        "body_sha256": "df5a5d2974dfd1eb32b469a2631739c6db97d17f4b71b5d1a5938633fd8240ea"
+      }
+    ],
+    "mister_id": "48554"
+  },
+  {
+    "team": "rayo-vallecano",
+    "id": "a-batalla",
+    "names": [
+      "Augusto Batalla"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/56583/augusto-batalla",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/augusto-batalla/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.655871Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/rayo-vallecano",
+        "fetched_at": "2026-12-03T19:04:01.511Z",
+        "body_sha256": "df5a5d2974dfd1eb32b469a2631739c6db97d17f4b71b5d1a5938633fd8240ea"
+      }
+    ],
+    "mister_id": "56583"
+  },
+  {
+    "team": "real-betis",
+    "id": "g-lo-celso",
+    "names": [
+      "Giovani Lo Celso"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/15109/giovani-lo-celso",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/giovani-lo-celso/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.660846Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/betis",
+        "fetched_at": "2026-12-03T19:04:03.175Z",
+        "body_sha256": "fdbb6a28a48f0d360b2ab6cd745f2a691ae3535f5922bedb4533e2a8bea2f12b"
+      }
+    ],
+    "mister_id": "15109"
+  },
+  {
+    "team": "real-betis",
+    "id": "j-firpo",
+    "names": [
+      "Junior Firpo"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/11761/junior-firpo",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/junior-firpo/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.666269Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/betis",
+        "fetched_at": "2026-12-03T19:04:03.175Z",
+        "body_sha256": "fdbb6a28a48f0d360b2ab6cd745f2a691ae3535f5922bedb4533e2a8bea2f12b"
+      }
+    ],
+    "mister_id": "11761"
+  },
+  {
+    "team": "real-madrid",
+    "id": "r-asencio",
+    "names": [
+      "Raúl Asencio"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/60290/raul-asencio",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/raul-asencio-1/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.668609Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/real-madrid",
+        "fetched_at": "2026-12-03T19:04:04.857Z",
+        "body_sha256": "179fa25677e0e87b888aa52bf5e59cc44670f5b5b1412a7ce0d816e1a8908d09"
+      }
+    ],
+    "mister_id": "60290"
+  },
+  {
+    "team": "real-sociedad",
+    "id": "a-barrenetxea",
+    "names": [
+      "Ander Barrenetxea"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/15342/ander-barrenetxea",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ander-barrenetxea/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.677775Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/real-sociedad",
+        "fetched_at": "2026-12-03T19:04:06.300Z",
+        "body_sha256": "9cf554ca2cb1770c9e9246d1c6e1404dd4cd23c4fb934a9eb7879a04a55a40ab"
+      }
+    ],
+    "mister_id": "15342"
+  },
+  {
+    "team": "real-sociedad",
+    "id": "a-odriozola",
+    "names": [
+      "Álvaro Odriozola"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/5691/alvaro-odriozola",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/alvaro-odriozola/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.680395Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/real-sociedad",
+        "fetched_at": "2026-12-03T19:04:06.300Z",
+        "body_sha256": "9cf554ca2cb1770c9e9246d1c6e1404dd4cd23c4fb934a9eb7879a04a55a40ab"
+      }
+    ],
+    "mister_id": "5691"
+  },
+  {
+    "team": "real-sociedad",
+    "id": "y-herrera",
+    "names": [
+      "Yangel Herrera"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/15566/yangel-herrera",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/yangel-herrera/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.683690Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/real-sociedad",
+        "fetched_at": "2026-12-03T19:04:06.300Z",
+        "body_sha256": "9cf554ca2cb1770c9e9246d1c6e1404dd4cd23c4fb934a9eb7879a04a55a40ab"
+      }
+    ],
+    "mister_id": "15566"
+  },
+  {
+    "team": "real-sociedad",
+    "id": "h-fort",
+    "names": [
+      "Héctor Fort"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/56971/hector-fort",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/hector-fort/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.687675Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/real-sociedad",
+        "fetched_at": "2026-12-03T19:04:06.300Z",
+        "body_sha256": "9cf554ca2cb1770c9e9246d1c6e1404dd4cd23c4fb934a9eb7879a04a55a40ab"
+      }
+    ],
+    "mister_id": "56971"
+  },
+  {
+    "team": "sevilla",
+    "id": "j-angel-carmona",
+    "names": [
+      "José Ángel Carmona"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/28784/jose-angel-carmona",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jose-ngel-carmona/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.692043Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/sevilla",
+        "fetched_at": "2026-12-03T19:04:08.037Z",
+        "body_sha256": "c954b773fcca2abc0777abafb8cdbab76466cffd9388d27025ff904b6c0a8349"
+      }
+    ],
+    "mister_id": "28784"
+  },
+  {
+    "team": "sevilla",
+    "id": "m-sierra",
+    "names": [
+      "Miguel Sierra"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71640/miguel-sierra",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/miguel-sierra/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.694745Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/sevilla",
+        "fetched_at": "2026-12-03T19:04:08.037Z",
+        "body_sha256": "c954b773fcca2abc0777abafb8cdbab76466cffd9388d27025ff904b6c0a8349"
+      }
+    ],
+    "mister_id": "71640"
+  },
+  {
+    "team": "sevilla",
+    "id": "marcao",
+    "names": [
+      "Marcão"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/48620/marcao",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/marcao/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.700040Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/sevilla",
+        "fetched_at": "2026-12-03T19:04:08.037Z",
+        "body_sha256": "c954b773fcca2abc0777abafb8cdbab76466cffd9388d27025ff904b6c0a8349"
+      }
+    ],
+    "mister_id": "48620"
+  },
+  {
+    "team": "valencia",
+    "id": "s-canos",
+    "names": [
+      "Sergi Canós"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/55452/sergi-canos",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/sergi-canos/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.706600Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/valencia",
+        "fetched_at": "2026-12-03T19:04:09.644Z",
+        "body_sha256": "abff568865b8b1fe3c6d6964282ac70e6f613e9004c2c224bae5c00799e15567"
+      }
+    ],
+    "mister_id": "55452"
+  },
+  {
+    "team": "valencia",
+    "id": "d-lopez",
+    "names": [
+      "Diego López"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/28787/diego-lopez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/diego-lopez-1/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.708818Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/valencia",
+        "fetched_at": "2026-12-03T19:04:09.644Z",
+        "body_sha256": "abff568865b8b1fe3c6d6964282ac70e6f613e9004c2c224bae5c00799e15567"
+      }
+    ],
+    "mister_id": "28787"
+  },
+  {
+    "team": "valencia",
+    "id": "j-vazquez",
+    "names": [
+      "Jesús Vázquez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/28791/jesus-vazquez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jesus-vazquez-1/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.710946Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/valencia",
+        "fetched_at": "2026-12-03T19:04:09.644Z",
+        "body_sha256": "abff568865b8b1fe3c6d6964282ac70e6f613e9004c2c224bae5c00799e15567"
+      }
+    ],
+    "mister_id": "28791"
+  },
+  {
+    "team": "valencia",
+    "id": "g-rodriguez",
+    "names": [
+      "Guido Rodríguez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/20346/guido-rodriguez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/guido-rodriguez/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.714027Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/valencia",
+        "fetched_at": "2026-12-03T19:04:09.644Z",
+        "body_sha256": "abff568865b8b1fe3c6d6964282ac70e6f613e9004c2c224bae5c00799e15567"
+      }
+    ],
+    "mister_id": "20346"
+  },
+  {
+    "team": "villarreal",
+    "id": "a-diatta",
+    "names": [
+      "Alassane Diatta"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70496/alassane-diatta",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/alassane-diatta/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.716957Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/villarreal",
+        "fetched_at": "2026-12-03T19:04:11.314Z",
+        "body_sha256": "97ffda84bb23392d443422596f2119e329668b639b552dcd71edcf871311d4a7"
+      }
+    ],
+    "mister_id": "70496"
+  },
+  {
+    "team": "villarreal",
+    "id": "j-foyth",
+    "names": [
+      "Juan Foyth"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/23369/juan-foyth",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/juan-foyth/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.720793Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/villarreal",
+        "fetched_at": "2026-12-03T19:04:11.314Z",
+        "body_sha256": "97ffda84bb23392d443422596f2119e329668b639b552dcd71edcf871311d4a7"
+      }
+    ],
+    "mister_id": "23369"
+  },
+  {
+    "team": "villarreal",
+    "id": "i-akhomach",
+    "names": [
+      "Ilias Akhomach"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/33896/ilias-akhomach",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ilias-akhomach/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.722717Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/laliga/equipos/villarreal",
+        "fetched_at": "2026-12-03T19:04:11.314Z",
+        "body_sha256": "97ffda84bb23392d443422596f2119e329668b639b552dcd71edcf871311d4a7"
+      }
+    ],
+    "mister_id": "33896"
+  },
+  {
+    "team": "atletico-madrid",
+    "id": "m-hjulmand",
+    "names": [
+      "Morten Hjulmand"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71176/morten-hjulmand",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/morten-hjulmand/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.759171Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/morten-hjulmand/laliga-26-27",
+        "fetched_at": "2026-12-03T19:06:15.727Z",
+        "body_sha256": "9243401ffab3b726d99740b371b4fa6f6293934631cfa05fa49a72a2cb48f4f3"
+      }
+    ],
+    "mister_id": "71176"
+  },
+  {
+    "team": "osasuna",
+    "id": "j-herrando",
+    "names": [
+      "Jorge Herrando"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/52377/jorge-herrando",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jorge-herrando/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.789090Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/jorge-herrando/laliga-26-27",
+        "fetched_at": "2026-12-03T19:06:50.554Z",
+        "body_sha256": "bd5699804c29313ce235d05a9dd1a68a2950e76c46f5521a7df1e937e60c91bb"
+      }
+    ],
+    "mister_id": "52377"
+  },
+  {
+    "team": "sevilla",
+    "id": "i-romero-sevilla",
+    "names": [
+      "Isaac Romero"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/56632/isaac-romero",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/isaac-romero/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.804446Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/isaac-romero/laliga-26-27",
+        "fetched_at": "2026-12-03T19:07:09.632Z",
+        "body_sha256": "e43560f6e812cd81208130daf6d8d24cea63ace0baafa463117dad196f41c43f"
+      }
+    ],
+    "mister_id": "56632"
+  },
+  {
+    "team": "athletic-club",
+    "id": "n-serrano",
+    "names": [
+      "Nico Serrano"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/28772/nico-serrano",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/nico-serrano/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.808556Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/nico-serrano/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:42.835Z",
+        "body_sha256": "9d2ce8639b6b669d32e8afcd8354aa0657c310bf68d95e1ffdcafa39571e73c5"
+      }
+    ],
+    "mister_id": "28772"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "j-el-abdellaoui",
+    "names": [
+      "Jones El-Abdellaoui"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/60861/jones-el-abdellaoui",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jones-el-abdellaoui/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.809214Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/jones-el-abdellaoui/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:47.633Z",
+        "body_sha256": "d0e3fcfff3b87de0ad848bf5266e4ec095f710c62a8f036a243e2837e74df3a6"
+      }
+    ],
+    "mister_id": "60861"
+  },
+  {
+    "team": "celta-vigo",
+    "id": "c-starfelt",
+    "names": [
+      "Carl Starfelt"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/55088/carl-starfelt",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/carl-starfelt/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.809932Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/carl-starfelt/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:49.204Z",
+        "body_sha256": "4eaf0ff396dca0f6ee7cecc8c0c0cc36e85d231a25471835775b53e046b3ab5a"
+      }
+    ],
+    "mister_id": "55088"
+  },
+  {
+    "team": "deportivo-la-coruna",
+    "id": "z-eddahchouri",
+    "names": [
+      "Zakaria Eddahchouri"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70940/zakaria-eddahchouri",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/zakaria-eddahchouri/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.810600Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/zakaria-eddahchouri/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:49.997Z",
+        "body_sha256": "b158a8f025441a3291cfc1efc4da358a96e7ed2d452d3b56094eea4e11d0bb47"
+      }
+    ],
+    "mister_id": "70940"
+  },
+  {
+    "team": "elche",
+    "id": "m-aguado",
+    "names": [
+      "Marc Aguado"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/63871/marc-aguado",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/marc-aguado/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.811254Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/marc-aguado/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:50.825Z",
+        "body_sha256": "ac843d34720952b111ba7cf1a14d627f8b44886fac917438d7f08862b0886945"
+      }
+    ],
+    "mister_id": "63871"
+  },
+  {
+    "team": "espanyol",
+    "id": "j-carreras",
+    "names": [
+      "Jofre Carreras"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/35922/jofre-carreras",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jofre-carreras/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.811897Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/jofre-carreras/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:51.585Z",
+        "body_sha256": "1828710066a9eddee93010c8d0af66b1293d250d1c07146384884480b451d226"
+      }
+    ],
+    "mister_id": "35922"
+  },
+  {
+    "team": "getafe",
+    "id": "a-abqar",
+    "names": [
+      "Abdel Abqar"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/28621/abdel-abqar",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/abdel-abqar/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.813292Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/abdel-abqar/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:52.968Z",
+        "body_sha256": "b1cd235cd65862f4d7126570377d1b4f4113edc14ebb45ceedf6a1c51bfc0645"
+      }
+    ],
+    "mister_id": "28621"
+  },
+  {
+    "team": "malaga",
+    "id": "f-calero",
+    "names": [
+      "Fernando Calero"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/13011/fernando-calero",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/fernando-calero/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.814034Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/fernando-calero/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:53.663Z",
+        "body_sha256": "4a4ad3a3612d569f5721c480233753a1839e913cb0e54f77420aecc1dd290c29"
+      }
+    ],
+    "mister_id": "13011"
+  },
+  {
+    "team": "racing-santander",
+    "id": "j-carlos-arana",
+    "names": [
+      "Juan Carlos Arana"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70929/juan-carlos-arana",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/juan-carlos-arana/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.814660Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/juan-carlos-arana/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:54.351Z",
+        "body_sha256": "b004cf0cb76cc77dcd019fb0a9fdff06f06304e558beec150b933e413d8866c6"
+      }
+    ],
+    "mister_id": "70929"
+  },
+  {
+    "team": "racing-santander",
+    "id": "g-guliashvili",
+    "names": [
+      "Giorgi Guliashvili"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70927/giorgi-guliashvili",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/giorgi-guliashvili/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.815634Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/giorgi-guliashvili/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:54.957Z",
+        "body_sha256": "510bdeb38ea9bcc97c475430e2fb40641d6f9e750a8f117317484154409ea701"
+      }
+    ],
+    "mister_id": "70927"
+  },
+  {
+    "team": "rayo-vallecano",
+    "id": "m-kumbulla",
+    "names": [
+      "Marash Kumbulla"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/59532/marash-kumbulla",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/marash-kumbulla/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.816346Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/marash-kumbulla/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:55.733Z",
+        "body_sha256": "7efbebff60dac6a5779d2458159c6d97bace36108bef6e30418990cb71100d92"
+      }
+    ],
+    "mister_id": "59532"
+  },
+  {
+    "team": "rayo-vallecano",
+    "id": "j-vertrouwd",
+    "names": [
+      "Jozhua Vertrouwd"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/65104/jozhua-vertrouwd",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/jozhua-vertrouwd/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.817196Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/jozhua-vertrouwd/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:56.372Z",
+        "body_sha256": "a2f61037d6b69680d3a7a45de119774d79eb72a1c251a5b01ef322d098e1a2c8"
+      }
+    ],
+    "mister_id": "65104"
+  },
+  {
+    "team": "real-betis",
+    "id": "r-riquelme",
+    "names": [
+      "Rodrigo Riquelme"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/19727/rodrigo-riquelme",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/rodrigo-riquelme/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.818213Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/rodrigo-riquelme/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:57.139Z",
+        "body_sha256": "3f77729ae6aeef42deb8a7b99be15c2886447d4325e403907742aa777fa14d4e"
+      }
+    ],
+    "mister_id": "19727"
+  },
+  {
+    "team": "real-betis",
+    "id": "mister-96",
+    "names": [
+      "Dani Ceballos"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/96/dani-ceballos",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/dani-ceballos/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.819127Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/dani-ceballos/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:57.987Z",
+        "body_sha256": "a7f759256b8ef8a4fb3c45976d9f176d4e1e732503a656949569e2971ba620b0"
+      }
+    ],
+    "mister_id": "96"
+  },
+  {
+    "team": "real-madrid",
+    "id": "d-dumfries",
+    "names": [
+      "Denzel Dumfries"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71124/denzel-dumfries",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/denzel-dumfries/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.819880Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/denzel-dumfries/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:58.762Z",
+        "body_sha256": "1b720e19c8d6045ebff08b132b6bcd079627ee3cecd4294b5efa89593b3acdcd"
+      }
+    ],
+    "mister_id": "71124"
+  },
+  {
+    "team": "real-madrid",
+    "id": "f-mendy",
+    "names": [
+      "Ferland Mendy"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/17623/ferland-mendy",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ferland-mendy/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.820486Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/ferland-mendy/laliga-26-27",
+        "fetched_at": "2026-12-03T19:11:59.508Z",
+        "body_sha256": "0c11ddb34901f32bf5ab348c87af2a2cb8eaedc848ed5177975d616cf5313840"
+      }
+    ],
+    "mister_id": "17623"
+  },
+  {
+    "team": "real-madrid",
+    "id": "t-alexander-arnold",
+    "names": [
+      "Trent Alexander-Arnold"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/63406/trent-alexander-arnold",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/trent-alexander-arnold/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.821311Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/trent-alexander-arnold/laliga-26-27",
+        "fetched_at": "2026-12-03T19:12:00.147Z",
+        "body_sha256": "3423707c389430801456c447af26a8404f36007588d3be1a8153981dafeb8f86"
+      }
+    ],
+    "mister_id": "63406"
+  },
+  {
+    "team": "sevilla",
+    "id": "c-ejuke",
+    "names": [
+      "Chidera Ejuke"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/58467/chidera-ejuke",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/chidera-ejuke/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.822247Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/chidera-ejuke/laliga-26-27",
+        "fetched_at": "2026-12-03T19:12:00.892Z",
+        "body_sha256": "7780dae9ad8b52a5d3a0d2ce5d5b06555a99705a4ec3c8ff9c6970413b89572e"
+      }
+    ],
+    "mister_id": "58467"
+  },
+  {
+    "team": "valencia",
+    "id": "d-foulquier",
+    "names": [
+      "Dimitri Foulquier"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/217/dimitri-foulquier",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/dimitri-foulquier/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.822849Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/dimitri-foulquier/laliga-26-27",
+        "fetched_at": "2026-12-03T19:12:01.624Z",
+        "body_sha256": "19b204260c183554c8d0a09cacf58b3393b02d8f7a1a62d65ab25f57dfd42f71"
+      }
+    ],
+    "mister_id": "217"
+  },
+  {
+    "team": "elche",
+    "id": "a-houary",
+    "names": [
+      "Ali Houary"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/65269/ali-houary",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/-ali-houary/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.823528Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/-ali-houary/laliga-26-27",
+        "fetched_at": "2026-12-03T19:12:02.281Z",
+        "body_sha256": "175fdf81c03c8343cd59f0e2d3b4523dfefbc038ad3bf385c6fccc694291a77a"
+      }
+    ],
+    "mister_id": "65269"
+  },
+  {
+    "team": "malaga",
+    "id": "j-cruz",
+    "names": [
+      "Juan Cruz"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/51060/juan-cruz",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/juan-cruz-2/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.824258Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/juan-cruz-2/laliga-26-27",
+        "fetched_at": "2026-12-03T19:12:02.918Z",
+        "body_sha256": "f7c4f4f4f06083d9aff4640fdcb17524fa267cf2aff4749e8ffaa8160b5bfff3"
+      }
+    ],
+    "mister_id": "51060"
+  },
+  {
+    "team": "racing-santander",
+    "id": "i-sainz-maza",
+    "names": [
+      "Íñigo Sainz-Maza"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/70934/inigo-sainz-maza",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/nigo-sainz-maza/laliga-26-27",
+    "verified_at": "2026-12-03T19:30:31.824917Z",
+    "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/nigo-sainz-maza/laliga-26-27",
+        "fetched_at": "2026-12-03T19:12:03.655Z",
+        "body_sha256": "896ededb0421e16e7140a37e08fe153d0bc62266c927d5cacfb5c51d140ed797"
+      }
+    ],
+    "mister_id": "70934"
   }
 ]
