@@ -42,10 +42,21 @@ function transport() {
   const schedule = w.setTimeout.bind(w);
   w.setTimeout = (fn, ms, ...args) => schedule(fn, ms === 8000 ? 100 : ms, ...args);
   w.eval(read('mister-import-core.js'));
-  w.eval(read('admin.js').replace('  boot();', '  window.testTransport = {extensionCall, requireMisterExtension, resolveMisterParticipant, state};'));
+  w.eval(read('admin.js').replace('  boot();', '  window.testTransport = {extensionCall, requireMisterExtension, resolveMisterParticipant, misterCaptureError, state};'));
   w.eval(read('mister-extension/admin-bridge.js'));
   return {dom, api: w.testTransport, sendWorker, storage, opened, envelopes};
 }
+
+test('only the retired-roster timeout points to the Chrome reader update', () => {
+  const t = transport();
+  try {
+    const old = 'Mister no ha mostrado los 20 participantes. Si hay un anuncio, ciérralo y repite la importación.';
+    assert.equal(t.api.misterCaptureError(old), old);
+    t.api.state.withdrawal = {participantId:20};
+    assert.ok(t.api.misterCaptureError(old).includes('1.2.1'));
+    assert.equal(t.api.misterCaptureError('Otra liga'), 'Otra liga');
+  } finally { t.dom.window.close(); }
+});
 
 test('panel → puente → worker: START conserva la correlación y devuelve la captura de J6', async () => {
   const t = transport();
