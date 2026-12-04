@@ -9,11 +9,11 @@ const core=read('mister-import-core.js');
 const league=JSON.parse(read('data.json'));
 const roster=league.participants.filter(p=>p.active!==false);
 function escape(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
-async function captureFixture({mobile=false,officialView=null,pending=false,missingStats=false,negative=false,sourceLineup=null,matchday=3,gameweekId=4044}={}) {
-  const ids=roster.map((p,i)=>String(100+i));
+async function captureFixture({retired=false,mobile=false,officialView=null,pending=false,missingStats=false,negative=false,sourceLineup=null,matchday=3,gameweekId=4044}={}) {
+  const ids=roster.map((p,i)=>retired && p.id===20?'15362531':String(100+i));
   const html=`<a class="active" href="https://mister.mundodeportivo.com/action/change?id_community=649733">1ra div Cubanleague</a>
     <button data-tab="gameweek" class="active">Jornada</button><a data-partial class="selected" href="/standings?gw=${gameweekId}">J${matchday}</a>
-    ${roster.map((p,i)=>`<a class="btn btn-sw-link user" href="users/${ids[i]}/manager"><div class="info"><div class="name">${escape(p.name)}</div><div class="played">${negative&&i===0?'Saldo negativo, no puntúa':'11 / 11'}</div></div><div class="points">${negative&&i===0?0:sourceLineup&&p.name===sourceLineup.name?sourceLineup.points:pending?10:11}<span> Pts</span></div></a>`).join('')}`;
+    ${roster.map((p,i)=>retired==='absent'&&p.id===20?'':`<a class="btn btn-sw-link user" href="users/${ids[i]}/manager"><div class="info"><div class="name">${escape(p.name)}</div><div class="played">${negative&&i===0?'Saldo negativo, no puntúa':'11 / 11'}</div></div><div class="points">${negative&&i===0?0:sourceLineup&&p.name===sourceLineup.name?sourceLineup.points:pending?10:11}<span> Pts</span></div></a>`).join('')}`;
   const dom=new JSDOM(html,{url:'https://mister.mundodeportivo.com/standings',runScripts:'outside-only'});
   const w=dom.window;
   Object.defineProperty(w.HTMLElement.prototype,'offsetWidth',{get(){return 10;}});
@@ -79,14 +79,23 @@ async function captureFixture({mobile=false,officialView=null,pending=false,miss
   const result=await completed;clearTimeout(timer);dom.window.close();
   assert.equal(result.error,undefined);return result.payload;
 }
-async function adminFor(payload) {
+test('Primera: desktop excludes the retired ID and mobile reads the remaining 19',async()=>{
+  for(const fixture of [{retired:'present'},{retired:'absent',mobile:true,pending:true}]){
+    const payload=await captureFixture(fixture);
+    assert.equal(payload.managers.length,19);
+    assert.ok(!payload.managers.some(m=>m.misterManagerId==='15362531'));
+    const {dom,rows}=await adminFor(payload,roster.filter(p=>p.id!==20));
+    try { assert.equal(rows.length,19); } finally { dom.window.close(); }
+  }
+});
+async function adminFor(payload,participants=roster) {
   const dom=new JSDOM(read('admin.html'),{url:'https://ernestoperezfraga911024.github.io/Cuban-league/admin.html',runScripts:'outside-only'});
   const w=dom.window;
   w.CUBAN_LEAGUE_SUPABASE={season:'2026/27'};
   w.fetch=async()=>({ok:true,json:async()=>JSON.parse(read('catalog/players.json'))});
   w.eval(core);w.eval(read('player-catalog.js'));
   w.eval(read('admin.js').replace('  boot();','  window.testImport = {state, normalizeMisterPayload, lineupMetrics, displayMisterReview, importedRowData, officialXiForDraft, playerGoalsForDraft};'));
-  const api=w.testImport;api.state.participants=roster;api.state.matchday=payload.matchday;api.state.catalog=await w.CubanLeaguePlayerCatalog.load();
+  const api=w.testImport;api.state.participants=participants;api.state.matchday=payload.matchday;api.state.catalog=await w.CubanLeaguePlayerCatalog.load();
   return {dom,api,rows:api.normalizeMisterPayload(payload,payload.gameweekId)};
 }
 test('J5: el icono real de G. Jesus permite terminar los 20 participantes y conserva los 74 de Yovany',async()=>{

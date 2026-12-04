@@ -71,13 +71,15 @@
     await wait(() => dayLinks().some(link => link.classList.contains('selected')
       && Number(new URL(link.href).searchParams.get('gw')) === requested.gameweekId), 'No se seleccionó la jornada solicitada.');
     const reduced = selectedLeague.id === '649733' && job.season === '2026/27';
-    const expected = reduced ? 19 : 20;
+    // Older matchdays may still show the complete table. The panel validates
+    // every identity against the active roster before accepting a draft.
+    const validCount = count => count === 20 || (reduced && count === 19);
     const readManagers = () => managerLinks().map(identity)
       .filter(m => !reduced || m.id !== '15362531');
-    await wait(() => readManagers().length === expected, 'Mister no ha mostrado todos los participantes activos.');
+    await wait(() => validCount(readManagers().length), 'Mister no ha mostrado todos los participantes activos.');
     if (league().id !== selectedLeague.id) throw new Error('La liga cambió durante la lectura.');
     const managers = readManagers();
-    if (new Set(managers.map(m => m.id)).size !== expected || managers.length !== expected || managers.some(m => !m.id || !m.name)) throw new Error('No se identificaron todos los participantes activos.');
+    if (new Set(managers.map(m => m.id)).size !== managers.length || !validCount(managers.length) || managers.some(m => !m.id || !m.name)) throw new Error('No se identificaron todos los participantes activos.');
     await send('DISCOVERED', { id: job.id, discovery: { league: selectedLeague, calendar, managers, gameweekId: requested.gameweekId } });
     show('Liga y jornada identificadas. El panel está preparando la captura.');
   }
