@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v263-primera';
+const CACHE_NAME = 'cuban-league-v264-import';
 const APP_SHELL = [
   './',
   './index.html',
@@ -63,7 +63,7 @@ const APP_SHELL = [
   './mister-mobile.js?v=256-20261125-mobile',
   './mister-mobile-bookmarklet.txt',
   './admin.css?v=256-20261125-mobile',
-  './admin.js?v=263-20261204-primera',
+  './admin.js?v=264-20261204-import',
   './mister-import-core.js?v=249-20261119-official-xi',
   './admin-manifest.json',
   './supabase.js',

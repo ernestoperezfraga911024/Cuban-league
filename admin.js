@@ -228,6 +228,13 @@
     });
   }
 
+  function misterCaptureError(message) {
+    if (state.withdrawal && /Mister no ha mostrado los 20 participantes/i.test(message)) {
+      return 'Este lector todavía espera 20 participantes. Primera tiene 19. Abre «Instalar extensión · guía» y actualiza Cuban League a la versión 1.2.1 o posterior. Si ya la tienes, recarga Mister y este panel y empieza otra importación. El borrador se conserva.';
+    }
+    return message;
+  }
+
   async function requireMisterExtension() {
     const hello = await extensionCall('HELLO');
     if (hello.bridgeProtocol !== 2 || hello.notPlayedIcon !== true) {
@@ -692,7 +699,7 @@
         await finishMisterImport(job.payload,request);
         return;
       } else if (['failed','cancelled','consumed'].includes(job.status)) {
-        throw new Error(job.error || 'La lectura terminó. Puedes iniciar otra importación.');
+        throw new Error(misterCaptureError(job.error) || 'La lectura terminó. Puedes iniciar otra importación.');
       }
       setMisterImportStatus(job.progress || 'Esperando a Mister…');
       state.misterImportPollTimer = setTimeout(() => pollMisterImport(request),2000);
