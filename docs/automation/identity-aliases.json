@@ -17779,5 +17779,152 @@
       }
     ],
     "mister_id": "70934"
+  },
+  {
+    "team": "osasuna",
+    "id": "r-yeboah",
+    "mister_id": "822248",
+    "names": [
+      "Rockson Yeboah"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/822248/rockson-yeboah",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/rockson-yeboah/laliga-26-27",
+    "verified_at": "2026-12-04T11:08:40.127Z",
+    "profile_sha256": "54768848d886642a9dc5d82a4c96036e7f5000177c086208b34922933936c7c4",
+    "reason": "Perfil FF actual con nombre literal y club, contrastado con el catálogo existente del mismo club y su ID Mister. Asociación de identidad; no modifica pronósticos ni históricos.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/rockson-yeboah/laliga-26-27",
+        "fetched_at": "2026-12-04T11:08:40.127Z",
+        "body_sha256": "54768848d886642a9dc5d82a4c96036e7f5000177c086208b34922933936c7c4"
+      }
+    ]
+  },
+  {
+    "team": "real-madrid",
+    "id": "endrick",
+    "mister_id": "58951",
+    "names": [
+      "Endrick"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/58951/endrick",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/endrick/laliga-26-27",
+    "verified_at": "2026-12-04T11:08:40.453Z",
+    "profile_sha256": "244021d9c0e34fc8e934d016965b1f254e1a2df46573c91f3786c8ce208c953a",
+    "reason": "Perfil FF actual con nombre literal y club, contrastado con el catálogo existente del mismo club y su ID Mister. Asociación de identidad; no modifica pronósticos ni históricos.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/endrick/laliga-26-27",
+        "fetched_at": "2026-12-04T11:08:40.453Z",
+        "body_sha256": "244021d9c0e34fc8e934d016965b1f254e1a2df46573c91f3786c8ce208c953a"
+      }
+    ]
+  },
+  {
+    "team": "valencia",
+    "id": "a-dieng",
+    "mister_id": "71142",
+    "names": [
+      "Aliou Dieng"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/71142/aliou-dieng",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/aliou-dieng/laliga-26-27",
+    "verified_at": "2026-12-04T11:08:40.786Z",
+    "profile_sha256": "39f81f71ab55174d7f883fb36f1fd57c29586195dcdfa1d961a9ea84913b3bcd",
+    "reason": "Perfil FF actual con nombre literal y club, contrastado con el catálogo existente del mismo club y su ID Mister. Asociación de identidad; no modifica pronósticos ni históricos.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/aliou-dieng/laliga-26-27",
+        "fetched_at": "2026-12-04T11:08:40.786Z",
+        "body_sha256": "39f81f71ab55174d7f883fb36f1fd57c29586195dcdfa1d961a9ea84913b3bcd"
+      }
+    ]
+  },
+  {
+    "team": "osasuna",
+    "id": "romain-del-castillo",
+    "mister_id": "4733614",
+    "names": [
+      "Romain Del Castillo"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/4733614/romain-del-castillo",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/romain-del-castillo/laliga-26-27",
+    "verified_at": "2026-12-04T11:08:27.090Z",
+    "profile_sha256": "035d49d4edc5fde662e053e8a895c7de437d7a036338d0b38d9f423c7c46ac7c",
+    "reason": "Perfil FF actual con nombre literal y club, contrastado con el catálogo existente del mismo club y su ID Mister. Asociación de identidad; no modifica pronósticos ni históricos.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/romain-del-castillo/laliga-26-27",
+        "fetched_at": "2026-12-04T11:08:27.090Z",
+        "body_sha256": "035d49d4edc5fde662e053e8a895c7de437d7a036338d0b38d9f423c7c46ac7c"
+      }
+    ]
+  },
+  {
+    "team": "racing-santander",
+    "id": "aaron-martin",
+    "mister_id": "4775",
+    "names": [
+      "Aarón Martín"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/4775/aaron-martin",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/aaron-martin/laliga-26-27",
+    "verified_at": "2026-12-04T11:08:27.752Z",
+    "profile_sha256": "616b2bb9442f2ba9f906eee741b059219b61d3307d97f4dd60fbd7260ac0660c",
+    "reason": "Perfil FF actual con nombre literal y club, contrastado con el catálogo existente del mismo club y su ID Mister. Asociación de identidad; no modifica pronósticos ni históricos.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/aaron-martin/laliga-26-27",
+        "fetched_at": "2026-12-04T11:08:27.752Z",
+        "body_sha256": "616b2bb9442f2ba9f906eee741b059219b61d3307d97f4dd60fbd7260ac0660c"
+      }
+    ]
+  },
+  {
+    "team": "rayo-vallecano",
+    "id": "o-valentin",
+    "mister_id": "27518",
+    "names": [
+      "Óscar Valentín"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/27518/oscar-valentin",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/scar-valentin/laliga-26-27",
+    "verified_at": "2026-12-04T11:08:29.413Z",
+    "profile_sha256": "146a72f913d6879167065a7a6c62fc3238893258a004e555ba2dd75663a455a5",
+    "reason": "Perfil FF actual con nombre literal y club, contrastado con el catálogo existente del mismo club y su ID Mister. Asociación de identidad; no modifica pronósticos ni históricos.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/scar-valentin/laliga-26-27",
+        "fetched_at": "2026-12-04T11:08:29.413Z",
+        "body_sha256": "146a72f913d6879167065a7a6c62fc3238893258a004e555ba2dd75663a455a5"
+      }
+    ]
+  },
+  {
+    "team": "villarreal",
+    "id": "g-moreno",
+    "mister_id": "476",
+    "names": [
+      "Gerard Moreno"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/476/gerard-moreno",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/gerard-moreno/laliga-26-27",
+    "verified_at": "2026-12-04T11:08:39.805Z",
+    "profile_sha256": "ac9ce874de9a0217a5edfb1292767e0e66ab5245bcd953d396d46457c893da7a",
+    "reason": "Perfil FF actual con nombre literal y club, contrastado con el catálogo existente del mismo club y su ID Mister. Asociación de identidad; no modifica pronósticos ni históricos.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/gerard-moreno/laliga-26-27",
+        "fetched_at": "2026-12-04T11:08:39.805Z",
+        "body_sha256": "ac9ce874de9a0217a5edfb1292767e0e66ab5245bcd953d396d46457c893da7a"
+      }
+    ]
   }
 ]
