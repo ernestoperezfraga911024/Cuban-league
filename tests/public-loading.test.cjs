@@ -23,6 +23,7 @@ function setup(){
   w.HTMLCanvasElement.prototype.getContext=()=>null;
   w.CUBAN_LEAGUE_SUPABASE={url:'https://league.test',publishableKey:'test-public',season:'2026/27'};
   w.fetch=async()=>{throw new Error('Unexpected network request');};
+  w.eval(read('league-roster.js'));
   w.eval(read('app.js').replace(/init\(\);\s*$/,`window.loadingTest={
     init,syncPublishedData,syncAchievementMilestones,renderHomeLive,matchdayLineupPlayerMarkup,
     fetchPublishedMatchdayLineup,fetchPublishedProfileSeasonRows,fetchPublishedLeagueStatsRows,
