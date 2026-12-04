@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v262-award-floating';
+const CACHE_NAME = 'cuban-league-v263-primera';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,7 +10,8 @@ const APP_SHELL = [
   './brand-f05.css?v=182-20261018-f05-2',
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
-  './app.js?v=259-20261202-month-award',
+  './league-roster.js?v=263-20261204-primera',
+  './app.js?v=263-20261204-primera',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -19,7 +20,7 @@ const APP_SHELL = [
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
   './market-core.js?v=257-20261128-clause-activity',
-  './market.js?v=257-20261128-clause-activity',
+  './market.js?v=263-20261204-primera',
   './market.css?v=257-20261128-clause-activity',
   './install-welcome.js?v=229-20261114',
   './install-welcome.css?v=229-20261114',
@@ -62,7 +63,7 @@ const APP_SHELL = [
   './mister-mobile.js?v=256-20261125-mobile',
   './mister-mobile-bookmarklet.txt',
   './admin.css?v=256-20261125-mobile',
-  './admin.js?v=256-20261125-mobile',
+  './admin.js?v=263-20261204-primera',
   './mister-import-core.js?v=249-20261119-official-xi',
   './admin-manifest.json',
   './supabase.js',

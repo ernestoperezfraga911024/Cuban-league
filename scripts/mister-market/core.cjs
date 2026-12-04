@@ -24,6 +24,13 @@ function unique(rows, key, code) {
 function context(meta, config = DEFAULTS) {
   if (meta.leagueId !== config.leagueId) fail('wrong_league');
   const managers = meta.managers.map(m => ({ id: id(m.id), name: clean(m.name) }));
+  // Keep the ledger identity only for the exact remaining roster. A partial
+  // or unrelated capture must still fail the normal completeness checks.
+  const {withdrawal:w,isRemaining}=require('../../league-roster.js');
+  if(config.leagueId===w.leagueId && config.season==='2026-27'
+    && config.expectedManagers===20 && isRemaining(managers)){
+    managers.push({id:w.misterId,name:w.name,archived:true});
+  }
   const clubs = meta.clubs.map(c => ({ id: id(c.id), name: clean(c.name) }));
   if (managers.length !== config.expectedManagers || clubs.length !== config.expectedClubs
     || [...managers, ...clubs].some(x => !x.name)) fail('incomplete_context');

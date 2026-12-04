@@ -186,7 +186,7 @@
 <script src="second-division.js?v=190-20261022" defer></script>
 <script src="editorial-ui.js?v=176-20261015" defer></script><!-- Noticias pausadas por Ernesto (2026-12-02). Conservar recursos para reactivar.
 <link rel="stylesheet" href="news.css?v=223-20261113"><script src="news.js?v=223-20261113" defer></script>
---><link rel="stylesheet" href="market.css?v=257-20261128-clause-activity"><script src="market-core.js?v=257-20261128-clause-activity" defer></script><script src="market.js?v=257-20261128-clause-activity" defer></script><style id="paused-sections">.page[data-paused="true"]{display:none!important}</style></head><body class="classic-mobile-nav f05-theme" data-section="home">
+--><link rel="stylesheet" href="market.css?v=257-20261128-clause-activity"><script src="market-core.js?v=257-20261128-clause-activity" defer></script><script src="market.js?v=263-20261204-primera" defer></script><style id="paused-sections">.page[data-paused="true"]{display:none!important}</style></head><body class="classic-mobile-nav f05-theme" data-section="home">
 <a class="skip-link" href="#mainContent">Saltar al contenido</a>
 <svg class="icon-sprite" aria-hidden="true" focusable="false">
   <symbol id="icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></symbol>
@@ -303,7 +303,7 @@
 </section>
 
 <section id="current" class="page">
-<div class="section-head current-classification-head"><div><span class="eyebrow">TEMPORADA 2026/27</span><h2>Clasificación actual</h2></div><div class="current-standings-meta"><small>Actualizado: <b id="updated"></b></small><span class="relegation-legend"><span class="relegation-dot" aria-hidden="true"></span><b>16–20</b> Descenso</span></div></div>
+<div class="section-head current-classification-head"><div><span class="eyebrow">TEMPORADA 2026/27</span><h2>Clasificación actual</h2></div><div class="current-standings-meta"><small>Actualizado: <b id="updated"></b></small><span class="relegation-legend"><span class="relegation-dot" aria-hidden="true"></span><b>16–19</b> Descenso</span></div></div>
 
 <div class="classification-switcher" role="tablist" aria-label="Seleccionar clasificación">
   <div class="standings-switcher-primary" role="presentation">
@@ -684,9 +684,9 @@
   </div>
   <div id="championsDefendingChampion"></div>
   <div class="champions-format-strip" role="group" aria-label="Formato de la fase de grupos">
-    <article><span>Grupos</span><b>4</b><small>Cinco competidores</small></article>
-    <article><span>Formato</span><b>Ida y vuelta</b><small>Contra cuatro rivales</small></article>
-    <article><span>Partidos</span><b>8</b><small>Por participante</small></article>
+    <article><span>Grupos</span><b>4</b><small>Grupo 1 con 4 · resto con 5</small></article>
+    <article><span>Formato</span><b>Ida y vuelta</b><small>Clasifican los dos primeros</small></article>
+    <article><span>Jornadas</span><b>8</b><small>Por participante</small></article>
   </div>
   <div id="championsCalendarReturn" class="competition-calendar-context" hidden tabindex="-1"></div>
   <section id="championsCalendar" class="champions-calendar" aria-labelledby="championsCalendarTitle">
@@ -807,7 +807,7 @@
 
   <div class="cup-dashboard">
     <div class="cup-summary-bar" role="group" aria-label="Resumen de la Copa">
-      <div><span>En competición</span><b id="cupAliveCount">20</b></div>
+      <div><span>En competición</span><b id="cupAliveCount">19</b></div>
       <div><span>Eliminados</span><b id="cupEliminatedCount">0</b></div>
       <div><span>Próxima</span><b id="cupNextMatchday">J4</b></div>
     </div>
@@ -841,7 +841,7 @@
     <details class="cup-method">
       <summary>Cómo funciona la Copa</summary>
       <ol>
-        <li>Comienza en la Jornada 4 con los 20 equipos activos de la Liga.</li>
+        <li>Comenzó en la Jornada 4 con 20 equipos. La baja posterior no altera las eliminaciones.</li>
         <li>Cada ronda usa los puntos de esa jornada; el desempate sigue el orden de la tabla de Mister.</li>
         <li>Los equipos que siguen en Copa y tienen «saldo negativo, no puntúa» quedan eliminados automáticamente, aunque haya partidos aplazados. Si hay varios, salen todos ellos.</li>
         <li>Si no hay saldo negativo, el último queda eliminado cuando se completa la jornada. Los supervivientes pasan a la siguiente ronda con todo a cero.</li>
@@ -928,7 +928,7 @@
 
     <section class="champions-protection" aria-labelledby="championsProtectionTitle">
       <span class="champions-protection-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span>
-      <div><span class="eyebrow">PRIVILEGIO DEL CAMPEÓN</span><h4 id="championsProtectionTitle">El campeón no desciende</h4><p>Si termina entre los puestos 16.º y 20.º, conservará la categoría. En ese caso descenderá el participante situado en el <b>puesto 15.º</b>, manteniéndose un total de cinco descensos.</p></div>
+      <div><span class="eyebrow">PRIVILEGIO DEL CAMPEÓN</span><h4 id="championsProtectionTitle">El campeón no desciende</h4><p>Si termina entre los puestos 16.º y 19.º, conservará la categoría. En ese caso descenderá el participante situado en el <b>puesto 15.º</b>. La retirada deja una plaza vacante.</p></div>
     </section>
 
     <section class="champions-prizes" aria-labelledby="championsPrizesTitle">
@@ -1145,6 +1145,6 @@
   </div>
 </div>
 <footer><p>Cuban League · Registro histórico oficial</p><small>Fotografías: Bernabéu por Badefa (CC0); Kylian Mbappé por Kirill Venediktov (CC BY-SA 3.0); Lamine Yamal por Biso (CC BY 4.0). Imágenes adaptadas para diseño.</small></footer>
-<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=240-20261117-summary-charts"></script><script src="club-stats.js?v=200-20261104-club-contributions"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="app.js?v=259-20261202-month-award"></script></body></html>
+<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=240-20261117-summary-charts"></script><script src="club-stats.js?v=200-20261104-club-contributions"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="league-roster.js?v=263-20261204-primera"></script><script src="app.js?v=263-20261204-primera"></script></body></html>
 
 

@@ -70,10 +70,14 @@
     if (!day.classList.contains('selected')) day.click();
     await wait(() => dayLinks().some(link => link.classList.contains('selected')
       && Number(new URL(link.href).searchParams.get('gw')) === requested.gameweekId), 'No se seleccionó la jornada solicitada.');
-    await wait(() => managerLinks().length === 20, 'Mister no ha mostrado los 20 participantes.');
+    const reduced = selectedLeague.id === '649733' && job.season === '2026/27';
+    const expected = reduced ? 19 : 20;
+    const readManagers = () => managerLinks().map(identity)
+      .filter(m => !reduced || m.id !== '15362531');
+    await wait(() => readManagers().length === expected, 'Mister no ha mostrado todos los participantes activos.');
     if (league().id !== selectedLeague.id) throw new Error('La liga cambió durante la lectura.');
-    const managers = managerLinks().map(identity);
-    if (new Set(managers.map(m => m.id)).size !== 20 || managers.some(m => !m.id || !m.name)) throw new Error('No se identificaron los 20 participantes.');
+    const managers = readManagers();
+    if (new Set(managers.map(m => m.id)).size !== expected || managers.length !== expected || managers.some(m => !m.id || !m.name)) throw new Error('No se identificaron todos los participantes activos.');
     await send('DISCOVERED', { id: job.id, discovery: { league: selectedLeague, calendar, managers, gameweekId: requested.gameweekId } });
     show('Liga y jornada identificadas. El panel está preparando la captura.');
   }
@@ -141,7 +145,7 @@
       for (let index = 0; index < job.discovery.managers.length; index++) {
         assertContext(job);
         const manager = job.discovery.managers[index];
-        const progress = `Leyendo ${manager.name} (${index + 1}/20). Mantén abierta esta pestaña.`;
+        const progress = `Leyendo ${manager.name} (${index + 1}/${job.discovery.managers.length}). Mantén abierta esta pestaña.`;
         show(progress);
         await send('PROGRESS', { id: job.id, progress });
         const link = managerLinks().find(link => identity(link).id === manager.id);

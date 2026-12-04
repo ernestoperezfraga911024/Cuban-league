@@ -168,8 +168,8 @@
 
     const managerLinks = [...document.querySelectorAll('a.btn.btn-sw-link.user[href^="users/"]')]
       .filter(isVisible);
-    if (managerLinks.length !== 20) {
-      throw new Error('Se esperaban 20 participantes y Mister mostró ' + managerLinks.length + '.');
+    if (![19,20].includes(managerLinks.length)) {
+      throw new Error('Se esperaban 19 o 20 participantes y Mister mostró ' + managerLinks.length + '.');
     }
 
     const managers = managerLinks.map(link => {
@@ -194,7 +194,7 @@
 
     for (let managerIndex = 0; managerIndex < managers.length; managerIndex += 1) {
       const manager = managers[managerIndex];
-      setProgress('Leyendo ' + manager.name + ' (' + (managerIndex + 1) + '/20)…', 7 + (managerIndex / managers.length) * 84);
+      setProgress('Leyendo ' + manager.name + ' (' + (managerIndex + 1) + '/' + managers.length + ')…', 7 + (managerIndex / managers.length) * 84);
       await closePlayerPopup();
 
       if (manager.negativeBalanceNoScore) {
