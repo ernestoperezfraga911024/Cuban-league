@@ -1,4 +1,4 @@
-CUBAN LEAGUE · IMPORTAR DESDE MISTER · 1.2.0
+CUBAN LEAGUE · IMPORTAR DESDE MISTER · 1.2.1
 
 INSTALAR (CHROME EN COMPUTADORA)
 1. Extrae el ZIP en una carpeta permanente, por ejemplo Documentos/Cuban-League-Mister.
@@ -14,7 +14,7 @@ Publicar es siempre una acción tuya desde administración.
 
 ACTUALIZAR DESDE CUALQUIER VERSIÓN ANTERIOR
 1. Extrae el nuevo ZIP en la misma carpeta instalada y acepta reemplazar los archivos.
-2. En chrome://extensions, pulsa la flecha circular de Cuban League. Debe indicar 1.2.0.
+2. En chrome://extensions, pulsa la flecha circular de Cuban League. Debe indicar 1.2.1.
 3. Recarga las pestañas de Mister y administración, y vuelve a importar. Conserva el borrador existente.
 
 SEGUNDA DIVISIÓN
@@ -31,7 +31,7 @@ SEGUNDA DIVISIÓN
 11. Una sola lectura de Mister a la vez: termina o cancela antes de cambiar de división.
 
 LECTURA Y LÍMITES DE PRIMERA
-- Liga configurada: 1ra div Cubanleague, código Mister 649733; 20 participantes.
+- Liga configurada: 1ra div Cubanleague, código Mister 649733; 19 participantes activos en 2026/27.
 - Solo se importan jornadas que aparecen en el calendario de Mister.
 - Lee las alineaciones de esa jornada, no la plantilla actual ni los suplentes.
 - Copia puntos ya multiplicados del capitán. No multiplica goles ni tarjetas.

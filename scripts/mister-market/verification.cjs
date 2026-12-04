@@ -3,6 +3,15 @@ const { ORIGIN, DEFAULTS, fail, clean, money, hash, validateSnapshot } = require
 const { readFeedDocument, readManagerDocument, readTeamDocument, readPlayerMovementsDocument } = require('./dom.cjs');
 const { waitStable, assertLeague } = require('./collector.cjs');
 
+// An absent former manager is corroborated by both independent lists and
+// an empty ownership partition. Never skip a missing active team.
+function archivedAbsence(state, snapshot) {
+  const {withdrawal:w,isRemaining}=require('../../league-roster.js');
+  return state.leagueId===w.leagueId && snapshot.leagueId===w.leagueId && snapshot.season==='2026-27'
+    && snapshot.managers.length===20 && isRemaining(state.managers)
+    && snapshot.managers.some(m=>m.archived===true && m.id===w.misterId && m.name===w.name)
+    && !snapshot.players.some(p=>p.ownerId===w.misterId);
+}
 function managerLinks(state, snapshot) {
   assertLeague(state, snapshot);
   const ids = new Set();
@@ -14,7 +23,7 @@ function managerLinks(state, snapshot) {
     ids.add(row.id);
     return { ...manager, url: url.href };
   });
-  if (ids.size !== snapshot.managers.length) fail('roster_manager_mismatch');
+  if (ids.size !== snapshot.managers.length && !archivedAbsence(state,snapshot)) fail('roster_manager_mismatch');
   return links;
 }
 function verifyTeam(state, manager, snapshot) {
@@ -104,7 +113,7 @@ async function verifySnapshot(page, snapshot, { wait = waitStable, progress = ()
   const before = await feed();
   await go('/standings');
   const standings = await wait(() => page.evaluate(readManagerDocument),
-    s => s.leagueId === snapshot.leagueId && s.managers.length === snapshot.managers.length, { label: 'verification_managers' });
+    s => s.leagueId === snapshot.leagueId && (s.managers.length === snapshot.managers.length || archivedAbsence(s,snapshot)), { label: 'verification_managers' });
   const managers = managerLinks(standings, snapshot), teams = [];
   for (const manager of managers) {
     await go(manager.url);
@@ -113,6 +122,10 @@ async function verifySnapshot(page, snapshot, { wait = waitStable, progress = ()
       { stableFor: 500, label: 'verification_team' });
     teams.push(verifyTeam(state, manager, snapshot));
     progress({ phase: 'teams', completed: teams.length, expected: managers.length });
+  }
+  if(archivedAbsence(standings,snapshot)){
+    teams.push({managerId:require('../../league-roster.js').withdrawal.misterId,
+      playerCount:0,verified:true,evidence:'absent_from_filters_and_standings_no_owned_players'});
   }
   if(teamsOnly){const after=await feed();if(hash(before.events)!==hash(after.events))fail('feed_changed_during_verification');return {schemaVersion:1,leagueId:snapshot.leagueId,snapshotHash:snapshot.snapshotHash,startedAt,completedAt:new Date().toISOString(),teams,feedStable:true,aiCalls:0};}
   const feedHash = hash(before.events);

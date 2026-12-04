@@ -12,8 +12,8 @@ const options={catalog,participants,season:'2026/27',captainAdjustment:context.l
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('the shared points module loads before app initialization and every changed asset is available offline',()=>{
  const html=read('index.html'),sw=read('sw.js');
- for(const name of ['app.js','player-points.js','market.js','market.css','market-core.js']){
-  const version=name.startsWith('market')?'257-20261128-clause-activity':name==='app.js'?'259-20261202-month-award':'255-20261119-clause-income';
+ for(const name of ['app.js','league-roster.js','player-points.js','market.js','market.css','market-core.js']){
+  const version=['app.js','market.js','league-roster.js'].includes(name)?'263-20261204-primera':name.startsWith('market')?'257-20261128-clause-activity':'255-20261119-clause-income';
   const asset=name+'?v='+version;assert.ok(html.includes(asset));assert.ok(sw.includes(asset));
  }
  assert.ok(html.indexOf('<script src="player-points.js')<html.indexOf('<script src="app.js'));

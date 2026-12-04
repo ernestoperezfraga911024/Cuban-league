@@ -1,4 +1,4 @@
-const APP_VERSION='259-20261202-month-award';
+const APP_VERSION='263-20261204-primera';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -126,7 +126,7 @@ function championsConfiguration(){
     !group
     ||typeof group.name!=='string'
     ||!Array.isArray(group.teams)
-    ||group.teams.length!==5
+    ||group.teams.length!==(DATA.withdrawal&&group.name==='Grupo 1'?4:5)
   ))return null;
 
   const groupNames=groups.flatMap(group=>group.teams.map(name=>String(name||'').trim()));
@@ -298,7 +298,7 @@ function cupRoundStandings(matchday,eligibleNames,{includeStats=true}={}){
     &&rowMap.size===snapshot.rows.length
     &&[...rowMap.values()].every(row=>row.misterRank==null)
     &&snapshot.rows.every(row=>rowMap.get(row.name)?.points===row.points);
-  const sourceRanks=new Map(useSnapshot?snapshot.rows.map((row,index)=>[row.name,index+1]):[]);
+  const sourceRanks=new Map(useSnapshot?snapshot.rows.map((row,index)=>[row.name,row.sourceRank??index+1]):[]);
   return activeParticipants()
     .filter(participant=>eligibleNames.has(participant.name))
     .map(participant=>{
@@ -377,13 +377,15 @@ function buildCupTournament(){
 
     const rows=cupRoundStandings(matchday,projectedSurvivors,{includeStats:true,leagueMatchday:matchday});
     const disqualified=rows.filter(row=>row.negativeBalanceNoScore);
-    const candidate=rows.at(-1)||null;
+    // Preserve the projected J11 exit without confirming postponed rounds.
+    const archivedExit=matchday===DATA.withdrawal?.cupExit;
+    const candidate=archivedExit?null:rows.at(-1)||null;
     const candidates=disqualified.length?disqualified:candidate?[candidate]:[];
     const tied=!disqualified.length&&candidate?rows.filter(row=>row.points===candidate.points):[];
     const rankCounts=new Map();
     matchdayRows.forEach(row=>{if(row.misterRank!=null)rankCounts.set(row.misterRank,(rankCounts.get(row.misterRank)||0)+1);});
     const missingMisterOrder=tied.length>1&&tied.some(row=>
-      !Number.isInteger(row.misterRank)||row.misterRank<1||row.misterRank>roster.length
+      !Number.isInteger(row.misterRank)||row.misterRank<1||row.misterRank>roster.length+(matchday<=DATA.withdrawal?.lastMatchday?1:0)
       ||(rankCounts.get(row.misterRank)||0)>1
     );
     if(missingMisterOrder){
@@ -413,6 +415,7 @@ function buildCupTournament(){
       incomplete,
       blockedBy:confirmed?null:blockedBy,
       rows,
+      archivedExit,
       eliminationReason:disqualified.length?'negative-balance':'points',
       eliminated:eliminatedTeams[0]||null,
       provisionalEliminated:provisionalEliminatedTeams[0]||null,
@@ -5962,7 +5965,7 @@ function renderChampions(){
     return `<article class="group champions-group">
       <header class="champions-group-head">
         <span class="champions-group-icon">${uiIcon('shield')}</span>
-        <div><h3>${group.name}</h3><small>5 competidores · ida y vuelta</small></div>
+        <div><h3>${group.name}</h3><small>${group.teams.length} competidores · ida y vuelta</small></div>
         <span class="champions-round-count">${publishedCount}/${CHAMPIONS_MATCHDAY_COUNT}</span>
       </header>
       <div class="champions-scroll-cue"><span>J1–J8 · PTS · GOL · CS · TR</span><b>Desliza para ver todo →</b></div>
@@ -6073,7 +6076,9 @@ function renderCup(){
   roundState.className=`cup-round-state ${selectedRound.status==='confirmed'?'is-closed':['provisional','blocked','invalid'].includes(selectedRound.status)?'is-provisional':'is-pending'}`;
 
   const dangerHost=$('cupDanger');
-  if(selectedRound.status==='confirmed'&&selectedRound.eliminated){
+  if(selectedRound.archivedExit&&!selectedRound.eliminated&&!selectedRound.provisionalEliminated){
+    dangerHost.innerHTML='<article class="cup-danger-card"><div><span>J11</span><h3>Baja por retirada. No se elimina a otro equipo.</h3></div></article>';
+  }else if(selectedRound.status==='confirmed'&&selectedRound.eliminated){
     dangerHost.innerHTML=selectedRound.eliminatedTeams.map(eliminated=>`<article class="cup-danger-card is-eliminated team-profile-link" ${profileTriggerAttrs(eliminated.name)}>
       <span class="cup-danger-icon">${uiIcon('red-card')}</span>
       <img src="${imageMap()[eliminated.name]||''}" alt="Foto de ${profileAttr(eliminated.name)}">
@@ -7493,7 +7498,7 @@ async function init(){
     DATA=await withPublicRequestTimeout(async signal=>{
       const response=await fetch(`data.json?v=${DATA_VERSION}`,{cache:'no-store',signal});
       if(!response.ok)throw new Error('No se pudieron cargar los datos de la liga');
-      return response.json();
+      return window.CubanRoster.project(await response.json());
     });
   }catch{
     $('heroKpis').setAttribute('aria-busy','false');
@@ -7507,7 +7512,7 @@ async function init(){
   }
   window.CubanLeaguePlayerPoints?.store.configure({
     load:()=>withPublicRequestTimeout(signal=>fetchPublishedLeagueStatsRows(signal)),
-    options:()=>({catalog:PLAYER_CATALOG,participants:DATA.participants,
+    options:()=>({catalog:PLAYER_CATALOG,participants:DATA.marketParticipants||DATA.participants,
       season:window.CUBAN_LEAGUE_SUPABASE?.season||DATA.currentSeason,
       captainAdjustment:leagueNoBonusCaptainAdjustment,isEmpty:isPublishedEmptyLineupPlayer})
   });

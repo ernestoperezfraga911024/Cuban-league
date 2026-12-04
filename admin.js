@@ -235,6 +235,10 @@
     }
   }
 
+  function rankLimit() {
+    return state.participants.length + (state.matchday <= state.withdrawal?.lastMatchday ? 1 : 0);
+  }
+
   function misterManagerKey(value) { return importCore.key(value); }
   function resolveMisterParticipant(manager, bindings = {}) {
     const linkedName = bindings[manager.id] || MISTER_KNOWN_BINDINGS[manager.id];
@@ -565,7 +569,7 @@
     $('misterImportDetails').textContent += officialXi
       ? '\nOnce ideal oficial · ' + officialXi.players.map(p => p.playerName + ' (' + p.points + ')').join(' · ')
       : payload.provisional ? '\nOnce ideal pendiente del cierre de Mister.'
-        : '\nSin once ideal verificado en esta captura. Si usas una extensión anterior, actualiza a 1.2.0.';
+        : '\nSin once ideal verificado en esta captura. Si usas una extensión anterior, actualiza a 1.2.1.';
     state.misterImportPending = {payload,rows,request,officialXi,fingerprint:importFingerprint()};
     const list = $('misterImportConflicts');
     list.replaceChildren();
@@ -599,6 +603,7 @@
     try {
       if (!(await flushAutoSave())) throw new Error('Primero guarda los cambios actuales. La captura sigue disponible para volver a cargarla.');
       if (!isCurrentImport(request)) return;
+      if (state.withdrawal && payload) payload = {...payload, managers:window.CubanRoster.activeCapture(payload.managers, payload.season)};
       const rows = normalizeMisterPayload(payload, request.gameweekId);
       if (!decisions && !displayMisterReview(payload,rows,request)) return;
       const pending = state.misterImportPending;
@@ -670,7 +675,8 @@
         const bindings = readImportJSON(misterBindingKey()) || {};
         const next = {};
         const seen = new Set();
-        discovery.managers.forEach(manager => {
+        const managers = state.withdrawal ? window.CubanRoster.activeCapture(discovery.managers, request.season) : discovery.managers;
+        managers.forEach(manager => {
           const participant = resolveMisterParticipant(manager, bindings);
           if (!participant || seen.has(participant.name)) throw new Error('No se pudo relacionar a ' + manager.name + ' con un participante único.');
           seen.add(participant.name);
@@ -2538,7 +2544,7 @@
               <span>Saldo negativo · no puntúa</span>
             </label>
             ${champions ? '' : `<label class="mister-rank-option">Puesto en Mister · Copa
-              <input data-mister-rank type="number" inputmode="numeric" min="1" max="${state.participants.length}" step="1" value="${fieldValue(row, 'mister_rank')}" placeholder="—" aria-label="Puesto en la tabla de Mister de ${name}">
+              <input data-mister-rank type="number" inputmode="numeric" min="1" max="${rankLimit()}" step="1" value="${fieldValue(row, 'mister_rank')}" placeholder="—" aria-label="Puesto en la tabla de Mister de ${name}">
             </label>`}
           </span>
         </div>
@@ -2600,8 +2606,8 @@
       const negativeBalanceNoScore = node.querySelector('[data-negative-balance-no-score]')?.checked === true;
       const rankInput = node.querySelector('[data-mister-rank]');
       const misterRank = rankInput?.value.trim() ? Number(rankInput.value) : null;
-      if (misterRank !== null && (!Number.isInteger(misterRank) || misterRank < 1 || misterRank > state.participants.length)) {
-        throw new Error('El puesto en Mister debe estar entre 1 y ' + state.participants.length + '.');
+      if (misterRank !== null && (!Number.isInteger(misterRank) || misterRank < 1 || misterRank > rankLimit())) {
+        throw new Error('El puesto en Mister debe estar entre 1 y ' + rankLimit() + '.');
       }
       const points = negativeBalanceNoScore ? 0 : inputNumberOrNull(node.querySelector('[data-stat="points"]'));
       const goals = negativeBalanceNoScore ? 0 : inputNumberOrNull(node.querySelector('[data-stat="goals"]'));
@@ -3337,7 +3343,10 @@
       flashMessage('Activa la actualización V65 de Supabase para guardar y publicar tarjetas rojas.', 'error');
     }
 
-    const allStats = Array.isArray(statsResult.data) ? statsResult.data : [];
+    const stored = Array.isArray(statsResult.data) ? statsResult.data : [];
+    const archived = state.withdrawal && stored.find(row => row.published && row.participant_name === state.withdrawal.name);
+    state.archivedPublication = archived ? {season, matchday, row:archived} : null;
+    const allStats = stored.filter(row => row.participant_name !== state.withdrawal?.name);
     const publishedRows = allStats.filter(row => row.published === true);
     const legacyDraftRows = allStats.filter(row => row.published !== true);
     const cloudDraftRows = !draftResult.error && Array.isArray(draftResult.data) ? draftResult.data : [];
@@ -3719,7 +3728,10 @@
       const publishParams = {
         p_season: season,
         p_matchday: matchday,
-        p_rows: previewRows
+        // The RPC replaces the entire day. Preserve the archived market lineup on corrections.
+        p_rows: state.archivedPublication?.season === season && state.archivedPublication.matchday === matchday
+          ? [...previewRows, {...state.archivedPublication.row, has_postponed_matches:previewRows[0].has_postponed_matches}]
+          : previewRows
       };
       let functionName = 'publish_matchday_revision';
       if (state.restoreStateAvailable) {
@@ -4723,7 +4735,8 @@
         catalogPromise
       ]);
       if (!response.ok) throw new Error('No se pudo cargar la lista de participantes.');
-      const league = await response.json();
+      const league = window.CubanRoster.project(await response.json());
+      state.withdrawal = league.withdrawal;
       state.catalog = loadedCatalog
         && loadedCatalog.declaredRecordCount > 0
         && loadedCatalog.recordCount === loadedCatalog.declaredRecordCount
@@ -4754,7 +4767,7 @@
           group
           && typeof group.name === 'string'
           && Array.isArray(group.teams)
-          && group.teams.length === 5
+          && group.teams.length === (state.withdrawal && group.name === 'Grupo 1' ? 4 : 5)
         );
       const championsNames = validChampionsGroups
         ? state.championsGroups.flatMap(group => group.teams.map(name => String(name || '').trim()))
@@ -4762,12 +4775,12 @@
       const uniqueChampionsNames = new Set(championsNames);
       const activeLeagueNames = new Set(state.leagueParticipants.map(participant => participant.name));
       if (!validChampionsGroups
-        || uniqueChampionsNames.size !== 20
+        || uniqueChampionsNames.size !== state.leagueParticipants.length
         || uniqueChampionsNames.size !== championsNames.length
         || championsNames.some(name => !name || !activeLeagueNames.has(name))
         || activeLeagueNames.size !== uniqueChampionsNames.size
         || [...activeLeagueNames].some(name => !uniqueChampionsNames.has(name))) {
-        throw new Error('Los cuatro grupos de Champions deben contener exactamente una vez a los 20 participantes activos.');
+        throw new Error('Los cuatro grupos de Champions deben contener exactamente una vez a cada participante activo.');
       }
       state.participants = [...state.leagueParticipants];
       updateCompetitionUI();
