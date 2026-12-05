@@ -25,6 +25,25 @@ test('only confirmed starting shirts from the registered match can enter history
   assert.equal(parse(html.replace('osasuna-10/laliga','osasuna-1/laliga')).teams.osasuna.reason,'titular_duplicado');
   assert.equal(parse(html.replace('osasuna-10/laliga','desconocido/laliga')).teams.osasuna.reason,'identidad_pendiente_desconocido');
   assert.throws(()=>parse(html.replace('18:30h','19:00h')),/calendario_distinto/);
+  // FF now renders the competition and round in sibling elements.
+  const split=html.replace('<div class="fecha"><strong>LaLiga 2026/27 - Jornada 12</strong></div>',
+    '<div class="fecha partido-competicion"><strong>LaLiga 2026/27</strong><span class="partido-fase">Jornada 12</span></div>');
+  assert.deepEqual(parse(split),r);
+  for(const [before,after] of [
+    ['LaLiga 2026/27','LaLiga 2025/26'],['LaLiga 2026/27','Copa 2026/27'],
+    ['Jornada 12','Jornada 13'],['07 de noviembre','08 de noviembre'],
+    ['del 2026 a las','del 2027 a las'],['18:30h','19:00h'],
+    ['<span class="partido-fase">Jornada 12</span>',''],
+    ['<span class="partido-fase">Jornada 12</span>','<span class="partido-fase">Jornada 12</span><span class="partido-fase">Jornada 13</span>'],
+    ['<strong>LaLiga 2026/27</strong>','<strong>LaLiga 2026/27 - Jornada 13</strong>']
+  ]) assert.throws(()=>parse(split.replace(before,after)),/calendario_distinto/);
+  assert.throws(()=>parse(split.replace('equipos/osasuna','equipos/alaves')),/rivales_distintos/);
+  assert.throws(()=>parse(split.replace('<span class="partido-fase">Jornada 12</span></div>',
+    '</div><div class="partido-fase">Jornada 12</div>')),/calendario_distinto/);
+  assert.equal(parse(split.replace('parte = 4','parte = 0')).reason,'pendiente_de_confirmacion');
+  assert.equal(parse(split.replace('Alineaciones confirmadas','Posibles alineaciones')).reason,'pendiente_de_confirmacion');
+  assert.equal(parse(split.replace('osasuna-10/laliga','osasuna-1/laliga')).teams.osasuna.reason,'titular_duplicado');
+  assert.equal(parse(split.replace('osasuna-10/laliga','desconocido/laliga')).teams.osasuna.reason,'identidad_pendiente_desconocido');
 });
 
 test('the confirmed Espanyol keeper profile resolves only to Ángel Fortuño',()=>{

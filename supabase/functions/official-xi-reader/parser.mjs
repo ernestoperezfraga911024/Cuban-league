@@ -13,11 +13,20 @@ function one(node, selector) {
 }
 export function readMatch(document, fixture, roster, profiles) {
   const head=one(document,'.encabezado-partido');
-  const league=clean(one(head,'.fecha strong').textContent);
+  const leagueNode=one(head,'.fecha strong');
+  const league=clean(leagueNode.textContent);
+  const rounds=leagueNode.closest('.fecha').querySelectorAll('.partido-fase');
+  const expectedLeague='LaLiga '+fixture.season.replace(/-(\d\d)$/,'/$1');
+  const expectedRound='Jornada '+fixture.matchday;
+  // Accept both observed layouts, while keeping league and round exact and
+  // requiring the separate round to belong to the same competition heading.
+  const competitionMatches=rounds.length===0
+    ? league===expectedLeague+' - '+expectedRound
+    : rounds.length===1 && league===expectedLeague && clean(rounds[0].textContent)===expectedRound;
   const date=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(fixture.kickoff_at));
   const p=Object.fromEntries(date.map(x=>[x.type,x.value]));
   const dates=[...head.querySelectorAll('.fecha')].map(x=>clean(x.textContent));
-  if(league!=='LaLiga '+fixture.season.replace(/-(\d\d)$/,'/$1')+' - Jornada '+fixture.matchday ||
+  if(!competitionMatches ||
      !dates.some(x=>x.includes(p.day+' de '+p.month+' del '+p.year+' a las '+p.hour+':'+p.minute+'h'))) throw Error('calendario_distinto');
   const sides=[['local',fixture.home],['visitante',fixture.away]];
   for(const [side,team] of sides){

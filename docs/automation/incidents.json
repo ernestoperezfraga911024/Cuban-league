@@ -3,6 +3,15 @@
   "updated_on": "2026-12-05",
   "incidents": [
     {
+      "code": "official-xi-split-competition-heading",
+      "status": "guarded",
+      "flow": "history",
+      "failure": "FutbolFantasy separó LaLiga 2026/27 en strong y Jornada 15 en span.partido-fase; el lector exigía ambos textos juntos y devolvía calendario_distinto para seis onces confirmados.",
+      "prevention": "Admitir los dos encabezados observados y exigir competición, temporada y jornada exactas en el mismo bloque. Rechazar jornadas ausentes, duplicadas o contradictorias; conservar los controles de horario, rivales, inicio, confirmación e identidad.",
+      "tests": ["tests/official-xi-reader.test.cjs", "tests/forecast-history.test.cjs", "tests/forecast-history-db.test.cjs"],
+      "production_evidence": "05/12/2026 13:41 Miami: recuperación interactiva autorizada de Racing, Deportivo, Rayo y Levante con verificación final, y Villarreal y Real Sociedad con verificación inicial. Los seis onces públicos contienen 11 titulares y conservan íntegros sus pronósticos de cierre. Lector v17 desplegado y sus tres archivos cotejados. Próxima lectura automática y final del Villarreal–Real Sociedad pendientes."
+    },
+    {
       "code": "runner-dependency-approval-rejected",
       "status": "regression-tested-awaiting-production",
       "flow": "forecasts",
