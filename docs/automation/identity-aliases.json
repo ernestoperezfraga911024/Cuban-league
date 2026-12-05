@@ -17926,5 +17926,74 @@
         "body_sha256": "ac9ce874de9a0217a5edfb1292767e0e66ab5245bcd953d396d46457c893da7a"
       }
     ]
+  },
+  {
+    "team": "espanyol",
+    "id": "g-moscardo",
+    "names": [
+      "Gabriel Moscardo"
+    ],
+    "mister_id": "71149",
+    "catalog_url": "https://mister.mundodeportivo.com/players/71149/gabriel-moscardo",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/gabriel-moscardo/laliga-26-27",
+    "verified_at": "2026-12-05T11:06:56.199Z",
+    "reason": "Nombre completo y perfil FF observados en la plantilla del mismo club; correspondencia con ficha canónica y slug del catálogo. Identidad existente, sin alta duplicada.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/gabriel-moscardo/laliga-26-27",
+        "fetched_at": "2026-12-05T11:06:56.199Z",
+        "body_sha256": "dd68b1a449031ec7178c951ff6ad43486541299a949bd1b002e93eb4188e93df",
+        "names": [
+          "Gabriel Moscardo"
+        ]
+      }
+    ]
+  },
+  {
+    "team": "malaga",
+    "id": "c-dotor",
+    "names": [
+      "Carlos Dotor"
+    ],
+    "mister_id": "54900",
+    "catalog_url": "https://mister.mundodeportivo.com/players/54900/carlos-dotor",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/carlos-dotor/laliga-26-27",
+    "verified_at": "2026-12-05T11:06:55.225Z",
+    "reason": "Nombre completo y perfil FF observados en la plantilla del mismo club; correspondencia con ficha canónica y slug del catálogo. Identidad existente, sin alta duplicada.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/carlos-dotor/laliga-26-27",
+        "fetched_at": "2026-12-05T11:06:55.225Z",
+        "body_sha256": "18b451e022e7d0bdb4f1f09f554ef8255c8dfaae9d51c0699e927bd693273d15",
+        "names": [
+          "Carlos Dotor"
+        ]
+      }
+    ]
+  },
+  {
+    "team": "rayo-vallecano",
+    "id": "mujaid-sadick",
+    "names": [
+      "Mujaid Sadick"
+    ],
+    "mister_id": "4947932",
+    "catalog_url": "https://mister.mundodeportivo.com/players/4947932/mujaid-sadick",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/mujaid-sadick/laliga-26-27",
+    "verified_at": "2026-12-05T11:06:55.544Z",
+    "reason": "Nombre completo y perfil FF observados en la plantilla del mismo club; correspondencia con ficha canónica y slug del catálogo. Identidad existente, sin alta duplicada.",
+    "evidence": [
+      {
+        "source": "futbolfantasy",
+        "url": "https://www.futbolfantasy.com/jugadores/mujaid-sadick/laliga-26-27",
+        "fetched_at": "2026-12-05T11:06:55.544Z",
+        "body_sha256": "b24e538b79ff9723a3d858d83a64126dd18e11308d23ad389808d698691c0bda",
+        "names": [
+          "Mujaid Sadick"
+        ]
+      }
+    ]
   }
 ]
