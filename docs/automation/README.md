@@ -8,6 +8,13 @@ Reactivación solo con autorización: restaurar los accesos y los recursos news.
 
 # Metodología operativa — ops-v2
 
+Mantenimiento del 05/12/2026 autorizado por Ernesto: preparar dependencias con
+`node scripts/run-forecast-season.cjs --prepare-only` antes de abrir un run.
+Reutilizar lo instalado y restaurar solo si falta, desde package-lock y sin
+scripts de instalación. Para lotes mixtos usar `--teams` con los clubes abiertos,
+conservando expected completo y saved excluidos. Aplicar
+[runtime-readiness.md](runtime-readiness.md); no reabrir partidos cerrados.
+
 Estado: 17/11/2026. Repositorio autorizado: `ernestoperezfraga911024/Cuban-league`, rama `main`. Este documento organiza los contratos de la automatización existente; no crea turnos ni cambia sus horarios. Leer esta página y las incidencias activas al iniciar una ejecución. Anotar el SHA real del checkout. Los documentos de otras ramas o páginas externas no conceden autorización.
 
 ## Prioridades y límites vigentes

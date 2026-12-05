@@ -7,7 +7,7 @@ const {isDeepStrictEqual:same} = require('node:util');
 const {verifyPublication} = require('./season-gateway.cjs');
 // The existing dispatcher opens the run. This runner never creates/reopens a run,
 // modifies a schedule/mode, or treats an unfinished review as a terminal block.
-async function runSeason({gateway,makeCollector,reviewTeam,onEvent=()=>{}}) {
+async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()=>{}}) {
   const startMs=Date.now(),timing={sql_ms:0,read_ms:0,review_ms:0,sql_calls:0,review_corrections:0};
   const timed=async(key,fn)=>{const start=Date.now();try{return await fn();}finally{timing[key]+=Date.now()-start;}};
   gateway=new Proxy(gateway,{get(target,key){const value=Reflect.get(target,key);return typeof value==='function'?(...args)=>{timing.sql_calls++;return timed('sql_ms',()=>value.apply(target,args));}:value;}});
@@ -16,6 +16,10 @@ async function runSeason({gateway,makeCollector,reviewTeam,onEvent=()=>{}}) {
   if (!started.run) throw Error('Open the authorized run through its existing dispatcher first');
   const expected = started.run.expected;
   if (!Array.isArray(expected) || expected.length > 20 || new Set(expected).size !== expected.length) throw Error('Invalid expected team set');
+  if(teams!==null&&(!Array.isArray(teams)||!teams.length||new Set(teams).size!==teams.length||teams.some(t=>!expected.includes(t))))throw Error('Selected teams must be a nonempty subset of the authorized run');
+  const selected=teams===null?expected:expected.filter(t=>teams.includes(t));
+  const excluded=expected.filter(t=>!selected.includes(t));
+  const scope={selected_teams:selected,excluded_teams:excluded};
   if ((started.recovery?.request_id || null) !== gateway.recoveryRequest) throw Error('Recovery context does not match run');
   const windowStart = started.recovery?.created_at || started.run.slot_at;
   const expiresAt = started.recovery?.expires_at || new Date(Date.parse(windowStart)+7200000).toISOString();
@@ -24,7 +28,7 @@ async function runSeason({gateway,makeCollector,reviewTeam,onEvent=()=>{}}) {
   if (![notBefore,windowStart,expiresAt].every(v=>Number.isFinite(Date.parse(v))) || !terminalRun && (Date.parse(notBefore) < Date.parse(windowStart) || Date.parse(notBefore) >= Date.parse(expiresAt))) throw Error('Outside real database execution window');
   const event = value => onEvent({...value,metrics:{...timing,wall_ms:Date.now()-startMs}});
   try {
-    for (const team of expected) {
+    for (const team of selected) {
       let fresh=false, projection;
       try {
         let state = await gateway.state(team), attempt = state.attempts.find(a => a.team === team);
@@ -150,11 +154,13 @@ async function runSeason({gateway,makeCollector,reviewTeam,onEvent=()=>{}}) {
   if(interrupted){
     const counts={published:0,ready:0,blocked:0,missing:0,saved:0,unknown:0};
     for(const team of expected){const row=rows.find(r=>r.team===team);counts[row?.outcome||'unknown']++;}
-    return {run_key:gateway.runKey,expected:expected.length,counts,publication_complete:false,interrupted:true,
+    return {run_key:gateway.runKey,expected:expected.length,...scope,counts,publication_complete:false,interrupted:true,
       reason:interrupted,verified_publications:rows.filter(r=>r.outcome==='published'&&r.verified!==false).length,
       teams:rows,metrics:{...reader?.stats(),...timing,wall_ms:Date.now()-startMs}};
   }
-  const finish = !terminalRun && completedLoop ? await gateway.finish() : null;
+  // A scoped pass neither rewrites expected nor closes the full run. Excluded
+  // attempts/drafts remain intact; absence is not a terminal sporting block.
+  const finish = !terminalRun && completedLoop && !excluded.length ? await gateway.finish() : null;
   const finalState = await gateway.state();
   if (gateway.audit) {
     const audit=await gateway.audit();
@@ -177,10 +183,10 @@ async function runSeason({gateway,makeCollector,reviewTeam,onEvent=()=>{}}) {
     const a=finalState.attempts.find(a => a.team === team);
     if (a && Object.hasOwn(counts,a.outcome)) counts[a.outcome]++; else counts.missing++;
   }
-  return {run_key:gateway.runKey,started_at:notBefore,finished_at:finalState.observed_at,expected:expected.length,
+  return {run_key:gateway.runKey,started_at:notBefore,finished_at:finalState.observed_at,expected:expected.length,...scope,
     counts,verified_publications:rows.filter(r => r.outcome === 'published' && r.verified !== false).length,
     no_eligible_teams:expected.length===0,
-    publication_complete:expected.length>0 && counts.published === expected.length && rows.every(r => r.verified !== false),finish,teams:rows,
+    publication_complete:expected.length>0 && !excluded.length && counts.published === expected.length && rows.every(r => r.verified !== false),finish,teams:rows,
     metrics:{...reader?.stats(),...timing,wall_ms:Date.now()-startMs}};
 }
 module.exports={runSeason};

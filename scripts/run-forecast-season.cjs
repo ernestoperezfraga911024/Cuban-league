@@ -7,19 +7,23 @@ const {createRuntimeBridge}=require('./forecast/runtime-bridge.cjs');
 const {SeasonGateway}=require('./forecast/season-gateway.cjs');
 const {runSeason}=require('./forecast/season-workflow.cjs');
 const {ReadSession}=require('./forecast/read-session.cjs');
-const {TeamCollector}=require('./forecast/collect-team.cjs');
 const {evidenceStore}=require('./forecast/evidence-store.cjs');
 const {acquireRunnerLock}=require('./forecast/runner-lock.cjs');
+const {ensureRuntime}=require('./forecast/runtime-setup.cjs');
+const {runnerOptions}=require('./forecast/runner-options.cjs');
 async function main() {
-  const args=process.argv.slice(2),fileMode=args.includes('--file-bridge');
-  if(args.filter(a=>a==='--file-bridge').length>1)throw Error('Repeated --file-bridge');
-  const [flag,runKey,recoveryRequest,...extra]=args.filter(a=>a!=='--file-bridge');
-  if(flag!=='--existing-run'||!runKey||extra.length)throw Error('Usage: node scripts/run-forecast-season.cjs --existing-run RUN_KEY [RECOVERY_UUID]');
+  const {fileMode,prepareOnly,runKey,recoveryRequest,teams}=runnerOptions(process.argv.slice(2));
   if(fileMode&&(!process.env.FORECAST_EXECUTION_KEY||!process.env.FORECAST_CODE_SHA))throw Error('File bridge requires FORECAST_EXECUTION_KEY and FORECAST_CODE_SHA for durable traces');
   const lock=await acquireRunnerLock();
-  try {await runLocked(runKey,recoveryRequest,lock,fileMode);} finally {await lock.release();}
+  try {
+    const runtime=await ensureRuntime(path.resolve(__dirname,'..'));
+    if(prepareOnly){process.stdout.write(JSON.stringify(runtime)+'\n');return;}
+    process.stderr.write('Forecast runtime: '+runtime.status+'\n');
+    await runLocked(runKey,recoveryRequest,lock,fileMode,teams,runtime);
+  } finally {await lock.release();}
 }
-async function runLocked(runKey,recoveryRequest,lock,fileMode) {
+async function runLocked(runKey,recoveryRequest,lock,fileMode,teams,runtime) {
+  const {TeamCollector}=require('./forecast/collect-team.cjs');
   const directory=await fs.mkdtemp(path.join(tmpdir(),'forecast-season-'));
   let trace=null;
   if(process.env.FORECAST_EXECUTION_KEY||process.env.FORECAST_CODE_SHA){
@@ -28,13 +32,13 @@ async function runLocked(runKey,recoveryRequest,lock,fileMode) {
     trace=new TraceJournal({directory,executionKey:process.env.FORECAST_EXECUTION_KEY,codeSha:process.env.FORECAST_CODE_SHA,runKey});
   }
   const bridge=await createRuntimeBridge({directory,lock,fileMode,trace});
-  const checkpoint={run_key:runKey,teams:[],status:'running',started_at:new Date().toISOString(),pid:process.pid,transport:fileMode?'file':'stdin',event_log:bridge.eventLog,trace:trace?.manifest||null};
+  const checkpoint={run_key:runKey,teams:[],selected_teams:teams,runtime,status:'running',started_at:new Date().toISOString(),pid:process.pid,transport:fileMode?'file':'stdin',event_log:bridge.eventLog,trace:trace?.manifest||null};
   const saveCheckpoint=async()=>{checkpoint.trace=trace?.manifest||null;const file=path.join(directory,'checkpoint.json');await fs.writeFile(file+'.tmp',JSON.stringify(checkpoint),{mode:0o600});await fs.rename(file+'.tmp',file);};
   await saveCheckpoint();
   if(trace)await trace.record({phase:'runner',status:'started'});
   const gateway=new SeasonGateway({runKey,recoveryRequest:recoveryRequest||null,execute:(args,options)=>bridge.request('sql',args,options),trace});
   try {
-    const result=await runSeason({gateway,makeCollector:async window=>{
+    const result=await runSeason({gateway,teams,makeCollector:async window=>{
       const reader=new ReadSession({...window,trace}),collector=new TeamCollector(reader,evidenceStore(directory));
       return {reader,collector};
     },reviewTeam:async body=>{

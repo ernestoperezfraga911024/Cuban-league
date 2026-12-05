@@ -1,5 +1,12 @@
 # Conexión del lector con el cálculo de alineaciones
 
+**Preparación vigente, 05/12/2026:** ejecutar el mismo CLI con `--prepare-only`
+antes de abrir el run. Reutiliza dependencias completas y restaura automáticamente
+las fijadas si faltan, bajo el lock existente. Para lotes mixtos admite
+`--teams CLUB,CLUB` con los partidos abiertos del plan real. No modifica expected
+ni saved excluidos y no cierra el run completo. Ver
+[preparación y alcance](../automation/runtime-readiness.md).
+
 **Nueva regla del17/11/2026:** ante un jugador ausente, investigar identidad y
 club, comprobar duplicados y añadir la ficha verificada al catálogo y roster.
 Está autorizado persistir esa alta y sus alias; la falta de catálogo por sí sola
