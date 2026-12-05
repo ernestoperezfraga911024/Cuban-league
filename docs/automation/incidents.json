@@ -1,7 +1,30 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-02",
+  "updated_on": "2026-12-05",
   "incidents": [
+    {
+      "code": "runner-dependency-approval-rejected",
+      "status": "regression-tested-awaiting-production",
+      "flow": "forecasts",
+      "failure": "Un entorno temporal sin jsdom impidió arrancar. La preparación npm se rechazó por interpretar una prohibición genérica como falta de autorización.",
+      "prevention": "Preparación bajo el lock antes de abrir run, reutilización de dependencias completas y restauración fijada sin scripts si faltan. Autorización específica persistida para siguientes turnos.",
+      "tests": [
+        "tests/automation-runtime-preparation.test.cjs",
+        "tests/automation-runtime.test.cjs"
+      ],
+      "production_evidence": "Mantenimiento 05/12: npm ci completado con40 paquetes. Publicación deportiva posterior pendiente; entorno temporal no garantiza conservación de node_modules."
+    },
+    {
+      "code": "forecast-closed-fixture-no-cli-filter",
+      "status": "regression-tested-awaiting-production",
+      "flow": "forecasts",
+      "failure": "El lote mixto del04/12 14:00 quedó sin lectura por no poder excluir los dos clubes con partido cerrado desde el CLI obligatorio.",
+      "prevention": "--teams restringe el pase al subconjunto abierto determinado por el plan y las reglas de cierre. No altera expected, saved excluidos ni terminales; no finaliza el lote completo.",
+      "tests": [
+        "tests/automation-team-scope.test.cjs"
+      ],
+      "production_evidence": "Regresión local de lote mixto y saved preservados. No se reabren partidos para probar la corrección."
+    },
     {
       "code": "madrid-official-rudiger-profile",
       "status": "regression-tested-awaiting-production",
