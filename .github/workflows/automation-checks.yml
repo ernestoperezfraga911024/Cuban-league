@@ -10,6 +10,8 @@ on:
       - 'scripts/*forecast*.cjs'
       - 'scripts/*forecast*.py'
       - 'forecast-*.js'
+      - 'supabase/functions/official-xi-reader/**'
+      - 'tests/official-xi-reader.test.cjs'
       - 'tests/automation-*.test.cjs'
       - 'tests/news*.test.cjs'
       - 'tests/forecast-*.test.cjs'
@@ -26,6 +28,8 @@ on:
       - 'scripts/*forecast*.cjs'
       - 'scripts/*forecast*.py'
       - 'forecast-*.js'
+      - 'supabase/functions/official-xi-reader/**'
+      - 'tests/official-xi-reader.test.cjs'
       - 'tests/automation-*.test.cjs'
       - 'tests/news*.test.cjs'
       - 'tests/forecast-*.test.cjs'
@@ -52,5 +56,7 @@ jobs:
         run: node --test tests/automation-*.test.cjs tests/forecast-file-bridge.test.cjs tests/forecast-collector.test.cjs tests/forecast-producer.test.cjs tests/forecast-producer-db.test.cjs tests/forecast-read-session.test.cjs tests/forecast-layout.test.cjs tests/forecast-review-preflight.test.cjs tests/forecast-inspect-review.test.cjs tests/forecast-source-summary.test.cjs tests/forecast-editorial-v5-db.test.cjs tests/forecast-editorial-v6-db.test.cjs tests/forecast-resume-incomplete-db.test.cjs tests/dispatch-clock-db.test.cjs tests/news-coverage-db.test.cjs
       - name: Verificar ficha, contexto y vista previa de alineaciones
         run: node --test tests/forecast-player-sheet.test.cjs tests/forecast-publish.test.cjs tests/forecast-context.test.cjs tests/forecast-context-loader.test.cjs tests/forecast-candidates.test.cjs tests/forecast-round.test.cjs tests/forecast-predicted11.test.cjs tests/forecast-comuniate-default.test.cjs tests/forecast-v6-presentation.test.cjs
+      - name: Verificar lector oficial e historial
+        run: node --test tests/official-xi-reader.test.cjs tests/forecast-history.test.cjs tests/forecast-history-db.test.cjs
       - name: Verificar noticias y prevención de duplicados
         run: node --test tests/news*.test.cjs
