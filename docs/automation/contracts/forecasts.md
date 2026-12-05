@@ -1,5 +1,13 @@
 LECTOR COMPARTIDO Y ENTREGA POR CÓDIGO — ACTIVACIÓN AUTORIZADA POR ERNESTO 13/11/2026 (PR 108)
 
+**Preparación y alcance, 05/12/2026:** antes de abrir un run, ejecutar
+`node scripts/run-forecast-season.cjs --prepare-only`. Está autorizada la
+restauración automática de las dependencias fijadas si faltan, sin scripts ni
+paquetes nuevos. Para un lote mixto, el CLI obligatorio admite `--teams` con solo
+los clubes abiertos del plan real; los excluidos y sus saved quedan intactos.
+Mantener cierres, file-bridge, trazas y expected original. Ver
+[runtime-readiness.md](../runtime-readiness.md), que prevalece en este alcance.
+
 **Nueva regla del17/11/2026:** ante un jugador ausente, investigar identidad y
 club, comprobar duplicados y añadir la ficha verificada al catálogo y roster.
 Está autorizado persistir esa alta y sus alias; la falta de catálogo por sí sola
