@@ -52,6 +52,15 @@ test('the confirmed Espanyol keeper profile resolves only to Ángel Fortuño',()
   assert.deepEqual(owners,['a-fortuno']);
 });
 
+test('both Gavi profile slugs resolve uniquely to the existing Barcelona player',()=>{
+  const profiles=require('../supabase/functions/official-xi-reader/profiles.json');
+  const roster=require('../catalog/players.json').players;
+  for(const slug of ['gavi','pablo-gavi']){
+    const matches=roster.filter(player=>profiles[player.id]?.includes(slug));
+    assert.deepEqual(matches.map(({id,club_id})=>({id,club_id})),[{id:'gavi',club_id:'fc-barcelona'}]);
+  }
+});
+
 test('both Barcelona profiles for Pedri resolve to the existing player',()=>{
   const profiles=require('../supabase/functions/official-xi-reader/profiles.json');
   const roster=require('../catalog/players.json').players.filter(p=>p.club_id==='fc-barcelona');
