@@ -1,7 +1,16 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-05",
+  "updated_on": "2026-12-07",
   "incidents": [
+    {
+      "code": "barcelona-official-j15-gavi-profile",
+      "status": "regression-tested-awaiting-production",
+      "flow": "history",
+      "failure": "El Barça–Celta de J15 queda sin once oficial del Barça por identidad_pendiente_pablo-gavi.",
+      "cause": "La ficha directa de FutbolFantasy usa pablo-gavi para Pablo Martín Páez Gavira, cuyo ID de catálogo es gavi.",
+      "prevention": "Conservar ambos slugs exactos en el mapa generado y comprobar que resuelven únicamente al jugador existente del Barça.",
+      "tests": ["tests/official-xi-reader.test.cjs"]
+    },
     {
       "code": "official-xi-split-competition-heading",
       "status": "guarded",
