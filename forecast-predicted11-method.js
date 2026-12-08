@@ -6,6 +6,7 @@
   const METHOD='editorial-v6';
   const SELECTION_POLICY='club-leader-v1';
   const WEIGHTS={futbolfantasy:30,jornadaperfecta:20,comuniate:20,predicted11:30};
+  const SIGNAL_POLICY='base-signals-90-40-25';
   const SIGNALS={starter:90,alternative:40,not_listed:25};
   const ADJUSTMENTS={availability:{clear:0,concern:-8,unknown:-4},rotation:{low:0,possible:-3,high:-8},horizon:{near:0,medium:-1,distant:-2}};
   const validRef=(s,id)=>{try{const u=new URL(s);return u.origin==='https://www.'+id+'.com'&&!u.username&&!u.password;}catch{return false;}};
@@ -32,8 +33,9 @@
     }
     return {ballots,counts};
   }
-  function evaluate(e,weights=WEIGHTS){
+  function evaluate(e,weights=WEIGHTS,signalPolicy=null){
     const sourceOnly=e?.method==='editorial-v6';
+    if(signalPolicy!==null && (signalPolicy!==SIGNAL_POLICY || !sourceOnly || weights===WEIGHTS))throw Error('Política de señales incompatible.');
     if(weights!==WEIGHTS && !sourceOnly)throw Error('Los pesos por club requieren editorial-v6.');
     if(![METHOD,'editorial-v5','editorial-v4','editorial-v3'].includes(e?.method)||!sourceOnly&&(e.confirmed_out!==false||Object.hasOwn(e,'role')))throw Error('Método editorial sin rol o baja confirmada.');
     if(!Array.isArray(e.sources)||e.sources.length!==4||new Set(e.sources.map(s=>s.id)).size!==4)throw Error('Se requieren cuatro comprobaciones de fuentes.');
@@ -51,8 +53,9 @@
         }
       }else{
         if(!Object.hasOwn(SIGNALS,s.prediction)||(s.probability!==null&&!integer(s.probability,100)))throw Error('Observación inválida.');
-        // v3/v4 retain their original calculations; a published percentage, including zero, always wins.
-        signal=s.probability??(['editorial-v5','editorial-v6'].includes(e.method)&&s.id==='comuniate'&&s.prediction==='starter'?50:SIGNALS[s.prediction]);
+        const legacyStarter=signalPolicy===null && ['editorial-v5','editorial-v6'].includes(e.method) &&
+          s.id==='comuniate' && s.prediction==='starter';
+        signal=s.probability??(legacyStarter?50:SIGNALS[s.prediction]);
       }
       if(signal!==null){numerator+=weights[s.id]*signal;denominator+=weights[s.id];}
       trace.push({id:s.id,signal,nominal_weight:weights[s.id]});
@@ -69,6 +72,6 @@
     for(const t of trace)t.effective_weight=t.signal===null?0:100*t.nominal_weight/denominator;
     return {method:e.method,probability:Math.max(5,Math.min(e.method==='editorial-v3'&&e.horizon.value==='distant'?90:95,Math.round(score))),probability_kind:'editorial_uncalibrated',trace};
   }
-  return {METHOD,WEIGHTS,SELECTION_POLICY,selectAuthors,aggregate,evaluate};
+  return {METHOD,WEIGHTS,SELECTION_POLICY,SIGNAL_POLICY,selectAuthors,aggregate,evaluate};
 });
 

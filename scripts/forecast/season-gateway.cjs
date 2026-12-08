@@ -5,6 +5,7 @@ const {isDeepStrictEqual:same} = require('node:util');
 const {createHash}=require('node:crypto');
 const {errorCode}=require('./trace-journal.cjs');
 const {clubWeights,WEIGHT_POLICY}=require('./source-weights.cjs');
+const {SIGNAL_POLICY}=require('../../forecast-predicted11-method.js');
 const DESTINATION = Object.freeze({link_id:'link_6aad67ea13208191b8315f9bb7f2cce7',project_id:'pyahosamoisqcbpvzwka'});
 const literal = value => {
   const body = typeof value === 'string' ? value : JSON.stringify(value);
@@ -105,7 +106,7 @@ class SeasonGateway {
           WHERE t->>'team'=${literal(team)} AND t->'fixture'->>'key'=${literal(fixture.key)})
         THEN RAISE EXCEPTION 'Discovered fixture is not next in the server plan' USING ERRCODE='40001'; END IF;
       END $after$;` : ''}
-      SELECT jsonb_build_object('scores',(SELECT jsonb_agg(jsonb_build_object('id',x->>'id','probability',forecast_publish.assess_club_v1(x->'assessment',${literal(team)}))) FROM jsonb_array_elements(${literal(assessments)}::jsonb) x),
+      SELECT jsonb_build_object('scores',(SELECT jsonb_agg(jsonb_build_object('id',x->>'id','probability',forecast_publish.assess_club_v1(x->'assessment',${literal(team)},${literal(SIGNAL_POLICY)}))) FROM jsonb_array_elements(${literal(assessments)}::jsonb) x),
       'projection',forecast_season.build_team(${literal(payload)}::jsonb,interval '2 hours')) AS result;`,{phase:'validate',team});
   }
   save(team,payload) { return this.query(`${this.guard(team)} SELECT forecast_season.save_draft(${literal(this.runKey)},${literal(payload)}::jsonb) AS result;`,{phase:'save',team}); }
@@ -132,7 +133,7 @@ function verifyPublication(state,team,projection,{fresh=false,notBefore}={}) {
     Date.parse(p.published_at) !== Date.parse(a.published_at) ||
     !Number.isFinite(Date.parse(p.published_at)) || Date.parse(p.published_at) < Date.parse(state.run.started_at) ||
     p.payload.players?.length !== 11 || new Set(p.payload.players.map(x => x.id)).size !== 11) throw Error(team + ': la fila pública no coincide con la entrega');
-  if (fresh && (p.payload.method_version !== 'editorial-v6' || p.payload.weight_policy !== WEIGHT_POLICY ||
+  if (fresh && (p.payload.method_version !== 'editorial-v6' || p.payload.weight_policy !== WEIGHT_POLICY || p.payload.signal_policy !== SIGNAL_POLICY ||
     !same(p.payload.source_weights,clubWeights(team)) || !Array.isArray(p.payload.candidates) ||
     new Set(p.payload.candidates.map(x => x.id)).size !== p.payload.candidates.length ||
     p.payload.candidates.some(x => p.payload.players.some(y => y.id === x.id)) ||

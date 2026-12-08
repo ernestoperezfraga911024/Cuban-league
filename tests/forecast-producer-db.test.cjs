@@ -40,6 +40,7 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
 `+updateDraft));
  await db.exec(read('docs/forecast-publish/predicted11-club-leader.sql'));
  await db.exec(read('docs/forecast-publish/club-weights-v1.sql'));
+ await db.exec(read('docs/forecast-publish/base-signals.sql'));
  const x=example(),f=x.review.fixture,urls=Object.fromEntries(Object.entries(x.packet.docs).filter(([k])=>k!=='comuniate_team').map(([id,d])=>[id,d.url]));
  await db.query('insert into forecast_league.teams values($1,$2)',[x.packet.team,JSON.stringify(urls)]);
  await db.query('insert into forecast_season.fixtures values($1,$2,$3,$4,$5,$6)',[f.key,f.matchday,f.home,f.away,f.kickoff_at,JSON.stringify(urls)]);
@@ -91,12 +92,34 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
    assert.equal(row.score,evaluate(assessment,weights).probability,club+' '+id+' '+ballots);
   }
  }
+ const barca=structuredClone(prioritized.payload.proposal.players[0].assessment);
+ for(const src of barca.sources){
+  if(src.id==='predicted11')Object.assign(src,{prediction:'not_available',probability:null,ballots:0,votes:null});
+  else Object.assign(src,{prediction:'starter',probability:src.id==='futbolfantasy'?70:null});
+ }
+ for(const [prediction,observed,score] of [['starter',null,82],['starter',0,47],['starter',70,74],['alternative',null,63],['not_listed',null,57]]){
+  Object.assign(barca.sources.find(s=>s.id==='comuniate'),{prediction,probability:observed});
+  const policy=prioritized.payload.signal_policy;
+  const {rows:[row]}=await db.query('select forecast_publish.assess_club_v1($1,$2,$3) score,forecast_publish.assess_club_v1($1,$2) legacy',[JSON.stringify(barca),'fc-barcelona',policy]);
+  assert.equal(row.score,score);assert.equal(evaluate(barca,profiles['fc-barcelona'],policy).probability,score);
+  if(prediction==='starter' && observed===null)assert.equal(row.legacy,67);
+ }
  assert.deepEqual(proof.projection.source_weights,profiles.alaves);
  assert.equal(proof.projection.weight_policy,'club-weights-v1');
  for(const change of [p=>p.source_weights=profiles['real-madrid'],p=>delete p.source_weights,p=>delete p.weight_policy,p=>p.weight_policy='unapproved']){
   const bad=structuredClone(prioritized.payload);change(bad);await assert.rejects(build(bad),e=>e.code==='22023');
  }
- const oldWeights=structuredClone(prioritized.payload);
+ const priorClub=structuredClone(prioritized.payload);
+ delete priorClub.signal_policy;
+ for(const player of [...priorClub.proposal.players,...priorClub.proposal.candidates])
+  player.probability=evaluate(player.assessment,profiles.alaves).probability;
+ const priorProjection=await build(priorClub);
+ assert.equal(priorProjection.signal_policy,undefined);
+ assert.notEqual(priorProjection.players[0].probability,proof.projection.players[0].probability);
+ assert.equal(proof.projection.signal_policy,'base-signals-90-40-25');
+ const badSignals=structuredClone(prioritized.payload);badSignals.signal_policy='unknown';
+ await assert.rejects(build(badSignals),e=>e.code==='22023');
+ const oldWeights=structuredClone(priorClub);
  delete oldWeights.weight_policy;delete oldWeights.source_weights;
  for(const player of [...oldWeights.proposal.players,...oldWeights.proposal.candidates])
   player.probability=require('../forecast-predicted11-method.js').evaluate(player.assessment).probability;
@@ -123,10 +146,15 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  await assert.rejects(build(wrongPolicy),/ranking del club/);
  await db.exec('alter table forecast_season.attempts add column input_hash text;');
  await assert.rejects(db.query('select forecast_season.save_draft($1,$2::jsonb)',['season-test',JSON.stringify(oldWeights)]),/requieren pesos por club/);
+ await assert.rejects(db.query('select forecast_season.save_draft($1,$2::jsonb)',['season-test',JSON.stringify(priorClub)]),/requieren señales base/);
  for(const old of [legacy,top3])await assert.rejects(db.query('select forecast_season.save_draft($1,$2::jsonb)',['season-test',JSON.stringify(old)]),/requieren el líder/);
  await db.query("insert into forecast_season.attempts(key,run_key,team,outcome,input_hash) values('season-test-alaves','season-test','alaves','saved',md5($1::jsonb::text))",[JSON.stringify(legacy)]);
  const saved=(await db.query('select forecast_season.save_draft($1,$2::jsonb) result',['season-test',JSON.stringify(legacy)])).rows[0].result;
  assert.equal(saved.already_saved,true);assert.deepEqual(await build(legacy),oldProjection);
+ await db.query('update forecast_season.attempts set input_hash=md5($1::jsonb::text)',[JSON.stringify(priorClub)]);
+ const replay=await db.query('select forecast_season.save_draft($1,$2::jsonb) result',['season-test',JSON.stringify(priorClub)]);
+ assert.equal(replay.rows[0].result.already_saved,true);
+ assert.deepEqual(await build(priorClub),priorProjection);
  await db.exec('delete from forecast_season.attempts');
  await db.exec(`alter table forecast_season.fixtures add column verified_at timestamptz default now();
  alter table forecast_season.control add column version int default 0;
