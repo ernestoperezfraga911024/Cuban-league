@@ -1,3 +1,7 @@
+## Pesos por club desde el 08/12/2026
+
+En cada lectura nueva de probables, editorial-v6 usa el perfil `club-weights-v1` del equipo para titulares y candidatos. [Tabla aprobada de los 20 clubes](../../data/forecast-club-weights-v1.json). Predicted11 aporta solo el once completo del líder de ese club. Si falta, se reparte su peso en proporción a los pesos de las tres fuentes disponibles. La proyección guarda los pesos nominales y la ficha muestra los efectivos. Las entregas ya guardadas conservan su versión original.
+
 ## Pausa de Noticias — 02/12/2026
 
 Orden vigente de Ernesto: Noticias permanece oculta y sin actualizaciones automáticas hasta nueva autorización expresa. Omitir este flujo **antes de consultar su plan o inicializarlo**, incluidos pendientes, recuperaciones, lecturas, borradores y entregas. Se retiran los arranques exclusivos de las 08:00 y 11:00; Work mantiene 06:00, 13:00 y 14:00 para los demás flujos con sus reglas vigentes. Esta pausa prevalece sobre todas las instrucciones históricas de Noticias que siguen conservadas abajo.
@@ -53,7 +57,7 @@ No consultar partes médicos para corregir, excluir o sustituir una señal de
 alineación. `confirmed_out`, `availability_reviewed` y `facts` médicos ya no son
 entradas necesarias ni filtros del productor v6.
 
-El cálculo mantiene pesos FF30 / JP20 / Comuniate20 / P1130, las señales por
+El cálculo usa los pesos aprobados para ese equipo y mantiene las señales por
 defecto de v5, la renormalización cuando no hay papeletas P11 útiles, el redondeo
 y los límites existentes. No introduce ajustes por disponibilidad, horizonte,
 rotación o contexto. Ver `../forecast-publish/editorial-v6.md` y comprobar que el

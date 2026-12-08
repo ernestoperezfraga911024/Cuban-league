@@ -7,6 +7,11 @@
   function label(formation,slot){return {GK:'Portería',DF:'Defensa',MF:'Centro del campo',FW:'Ataque'}[position(formation,slot)];}
   function validate(p){
     if([3,4].includes(p?.schema_version)){
+      if(Object.hasOwn(p,'weight_policy') || Object.hasOwn(p,'source_weights')){
+        const ids=['futbolfantasy','comuniate','jornadaperfecta','predicted11'],w=p.source_weights;
+        if(p.weight_policy!=='club-weights-v1'||p.method_version!=='editorial-v6'||!w||Object.keys(w).length!==4||
+          ids.some(id=>!Number.isInteger(w[id])||w[id]<=0)||ids.reduce((sum,id)=>sum+w[id],0)!==100)throw Error('Pesos por club inválidos.');
+      }
       if(p.schema_version===4&&!['editorial-v3','editorial-v4','editorial-v5','editorial-v6'].includes(p.method_version))throw Error('Método editorial incompleto.');
       const ids=new Set(config.teams.map(t=>t.id));
       if(p.season!=='2026-27'||!Number.isInteger(p.matchday)||p.matchday<13||p.matchday>38||!ids.has(p.home)||!ids.has(p.away)||p.home===p.away||![p.home,p.away].includes(p.team)||p.opponent!==(p.team===p.home?p.away:p.home)||!new RegExp('^laliga-2026-27-j'+p.matchday+'-[a-z0-9-]{3,100}$').test(p.fixture_key)||!Number.isFinite(Date.parse(p.kickoff_at))||Date.parse(p.kickoff_at)<Date.parse('2026-07-01T00:00:00Z')||Date.parse(p.kickoff_at)>=Date.parse('2027-07-01T04:00:00Z'))throw Error('Partido de temporada incompleto.');
@@ -25,7 +30,7 @@
     if(p.probability_kind!=='editorial_uncalibrated'||typeof p.note!=='string'||p.note.length<10||p.note.length>1200)throw Error('Contexto incompleto.');
     lines(p.formation);
     if(!Array.isArray(p.sources)||p.sources.length!==sourceIds.length||new Set(p.sources.map(s=>s.id)).size!==sourceIds.length||p.sources.some(s=>!sourceIds.includes(s.id)||!sourceUrl(s)||!Number.isFinite(Date.parse(s.fetched_at))||(s.source_updated_at!==null&&!Number.isFinite(Date.parse(s.source_updated_at)))))throw Error('Fuentes incompletas.');
-    if(v3){const s=p.sources.find(s=>s.id==='predicted11');if(!['read','pending','unavailable'].includes(s.status)||!Number.isInteger(s.ballots)||s.ballots<0||s.ballots>14||(s.status==='read')!==(s.ballots>0))throw Error('Recuento Predicted11 incompleto.');}
+    if(v3){const s=p.sources.find(s=>s.id==='predicted11');if(!['read','pending','unavailable'].includes(s.status)||!Number.isInteger(s.ballots)||s.ballots<0||s.ballots>(p.weight_policy==='club-weights-v1'?1:14)||(s.status==='read')!==(s.ballots>0))throw Error('Recuento Predicted11 incompleto.');}
     if(Date.parse(p.evidence_at)!==Math.min(...p.sources.map(s=>Date.parse(s.fetched_at))))throw Error('Fechas inconsistentes.');
     const roster=new Set();
     for(const x of p.players||[]){

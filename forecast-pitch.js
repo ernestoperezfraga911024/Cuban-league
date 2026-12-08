@@ -16,6 +16,15 @@
     }
     return frame;
   }
+  function clubWeightLabel(p) {
+    const labels={futbolfantasy:'FutbolFantasy',comuniate:'Comuniate',jornadaperfecta:'Jornada Perfecta',predicted11:'Predicted11'};
+    const ballot=p.sources.some(s=>s.id==='predicted11' && s.ballots===1);
+    const entries=Object.entries(labels).filter(([id])=>id!=='predicted11'||ballot);
+    const total=entries.reduce((sum,[id])=>sum+p.source_weights[id],0);
+    const format=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2});
+    return entries.map(([id,label])=>label+' '+format.format(p.source_weights[id]*100/total)+'%').join(' · ')+
+      (ballot?'.':'. El líder de Predicted11 no aportó un once completo.');
+  }
   function sourceSummary(player,sources){
     if(!Array.isArray(player.source_summary)||player.source_summary.length>4||new Set(player.source_summary.map(s=>s?.id)).size!==player.source_summary.length)return null;
     const names={futbolfantasy:'FutbolFantasy',comuniate:'Comuniate',jornadaperfecta:'Jornada Perfecta',predicted11:'Predicted11'};
@@ -144,7 +153,7 @@
       }
       if(Number.isInteger(player.probability)){
         const method=el('details',null,'fp-detail-method');method.append(el('summary','Cómo se calcula'));
-        method.append(el('p','Peso en el cálculo: '+(['editorial-v3','editorial-v4','editorial-v5','editorial-v6'].includes(player.method)?(p.sources.find(s=>s.id==='predicted11')?.ballots>0?'Predicted11 30% · FutbolFantasy 30% · Jornada Perfecta 20% · Comuniate 20%.':'Sin onces completos de Predicted11: FutbolFantasy 42,86% · Jornada Perfecta 28,57% · Comuniate 28,57%.'):player.method==='editorial-v2'?'Fuentes 80% · Rol 20% · Ajustes por contexto.':player.method==='editorial-v1'?'Método editorial v1.':'Revisión editorial manual.'),'fp-meta'));
+        method.append(el('p','Peso en el cálculo: '+(p.weight_policy==='club-weights-v1'?clubWeightLabel(p):['editorial-v3','editorial-v4','editorial-v5','editorial-v6'].includes(player.method)?(p.sources.find(s=>s.id==='predicted11')?.ballots>0?'Predicted11 30% · FutbolFantasy 30% · Jornada Perfecta 20% · Comuniate 20%.':'Sin onces completos de Predicted11: FutbolFantasy 42,86% · Jornada Perfecta 28,57% · Comuniate 28,57%.'):player.method==='editorial-v2'?'Fuentes 80% · Rol 20% · Ajustes por contexto.':player.method==='editorial-v1'?'Método editorial v1.':'Revisión editorial manual.'),'fp-meta'));
         if(player.method==='editorial-v6')method.append(el('p','Calculado solo con las fuentes. El estado físico de FutbolFantasy se muestra como aviso y no modifica el porcentaje ni el once.','fp-meta'));
         method.append(el('p','Lectura más antigua: '+date(p.evidence_at),'fp-meta'));detail.append(method,el('small','Estimación editorial provisional.','fp-detail-note'));
       }

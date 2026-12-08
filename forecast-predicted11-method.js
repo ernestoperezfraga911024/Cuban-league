@@ -32,8 +32,9 @@
     }
     return {ballots,counts};
   }
-  function evaluate(e){
+  function evaluate(e,weights=WEIGHTS){
     const sourceOnly=e?.method==='editorial-v6';
+    if(weights!==WEIGHTS && !sourceOnly)throw Error('Los pesos por club requieren editorial-v6.');
     if(![METHOD,'editorial-v5','editorial-v4','editorial-v3'].includes(e?.method)||!sourceOnly&&(e.confirmed_out!==false||Object.hasOwn(e,'role')))throw Error('Método editorial sin rol o baja confirmada.');
     if(!Array.isArray(e.sources)||e.sources.length!==4||new Set(e.sources.map(s=>s.id)).size!==4)throw Error('Se requieren cuatro comprobaciones de fuentes.');
     let numerator=0,denominator=0;const trace=[];
@@ -41,7 +42,7 @@
       if(!Object.hasOwn(WEIGHTS,s.id)||!referenced(s)||!s.refs.some(r=>validRef(r,s.id)))throw Error('Fuente o referencias inválidas.');
       let signal=null;
       if(s.id==='predicted11'){
-        if(s.probability!==null||!integer(s.ballots,14))throw Error('No atribuyas un porcentaje editorial a Predicted11.');
+        if(s.probability!==null||!integer(s.ballots,weights===WEIGHTS?14:1))throw Error('No atribuyas un porcentaje editorial a Predicted11.');
         if(s.ballots===0){
           if(s.prediction!=='not_available'||s.votes!==null)throw Error('Sin pronósticos no existe una señal negativa.');
         }else{
@@ -53,8 +54,8 @@
         // v3/v4 retain their original calculations; a published percentage, including zero, always wins.
         signal=s.probability??(['editorial-v5','editorial-v6'].includes(e.method)&&s.id==='comuniate'&&s.prediction==='starter'?50:SIGNALS[s.prediction]);
       }
-      if(signal!==null){numerator+=WEIGHTS[s.id]*signal;denominator+=WEIGHTS[s.id];}
-      trace.push({id:s.id,signal,nominal_weight:WEIGHTS[s.id]});
+      if(signal!==null){numerator+=weights[s.id]*signal;denominator+=weights[s.id];}
+      trace.push({id:s.id,signal,nominal_weight:weights[s.id]});
     }
     let score=numerator/denominator;
     if(!sourceOnly)for(const [key,values] of Object.entries(ADJUSTMENTS)){

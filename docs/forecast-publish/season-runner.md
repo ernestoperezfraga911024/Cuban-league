@@ -200,8 +200,7 @@ por trabajo pendiente. No fabricar coordenadas. `compile` devuelve un informe
 Los `saved` se entregan intactos; esta comprobación solo actúa en lecturas nuevas.
 
 Cada assessment v6 contiene únicamente `{method:"editorial-v6",sources:[...]}`.
-`facts` heredados no intervienen en la salida. El cálculo mantiene pesos
-FF30/JP20/Comuniate20/P1130, señales por defecto de v5, renormalización sin P11
+`facts` heredados no intervienen en la salida. El cálculo usa el perfil `club-weights-v1` del equipo, señales por defecto de v5, renormalización sin P11
 útil, redondeo y límites; no añade ajustes de salud, horizonte, rotación o contexto.
 `limitations` documenta contradicciones de pronóstico, identidad y colocación;
 el código añade fecha más antigua, horizonte, desacuerdos y votos útiles/faltantes.

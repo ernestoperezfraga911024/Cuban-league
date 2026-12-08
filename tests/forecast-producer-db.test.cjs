@@ -25,6 +25,21 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  const hashes=(await db.query("select md5(pg_get_functiondef('forecast_publish.assess(jsonb)'::regprocedure)) assess,md5(pg_get_functiondef('forecast_season.build_team(jsonb,interval)'::regprocedure)) builder")).rows[0];
  assert.deepEqual(hashes,{assess:'1e3dae90e7f37624d6b5ca686835cefe',builder:'f30f730355203b835804b2f6c08b7188'});
  await db.exec(read('docs/forecast-publish/editorial-v6.sql'));
+ await db.exec(read('docs/forecast-publish/starter-alternatives.sql'));
+ await db.exec(read('docs/forecast-publish/selection-priority.sql'));
+ const season=read('docs/forecast-publish/season.sql'),saveStart=season.indexOf('create function forecast_season.save_draft');
+ await db.exec(season.slice(saveStart,season.indexOf('$body$;',saveStart)+8));
+ await db.exec(read('docs/forecast-publish/predicted11-top3.sql'));
+ // Reproduce the installed freshness guard before applying the production-pinned migration.
+ const saver=(await db.query("select pg_get_functiondef('forecast_season.save_draft(text,jsonb)'::regprocedure) def")).rows[0].def;
+ const updateDraft=' update forecast_season.drafts set run_key=k';
+ await db.exec(saver.replace(updateDraft,` if (
+   exists(select 1 from public.forecast_season_public old where old.team=p->>'team' and (old.payload->>'evidence_at')::timestamptz>(v_projection->>'evidence_at')::timestamptz)
+   or exists(select 1 from forecast_season.drafts old where old.team=p->>'team' and (old.projection->>'evidence_at')::timestamptz>(v_projection->>'evidence_at')::timestamptz))
+  then raise exception 'Ya existe evidencia más reciente para este equipo' using errcode='40001';end if;
+`+updateDraft));
+ await db.exec(read('docs/forecast-publish/predicted11-club-leader.sql'));
+ await db.exec(read('docs/forecast-publish/club-weights-v1.sql'));
  const x=example(),f=x.review.fixture,urls=Object.fromEntries(Object.entries(x.packet.docs).filter(([k])=>k!=='comuniate_team').map(([id,d])=>[id,d.url]));
  await db.query('insert into forecast_league.teams values($1,$2)',[x.packet.team,JSON.stringify(urls)]);
  await db.query('insert into forecast_season.fixtures values($1,$2,$3,$4,$5,$6)',[f.key,f.matchday,f.home,f.away,f.kickoff_at,JSON.stringify(urls)]);
@@ -41,7 +56,6 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
   assert.equal(r.projection.players[0].probability,payload.proposal.players[0].probability);
  }
  assert.match(captured,/set_config/);
- await db.exec(read('docs/forecast-publish/starter-alternatives.sql'));
  x.packet.observations.comuniate[1].probability=0;
  x.packet.observations.comuniate[2].probability=0;
  x.review.selection.players[1].alternative_id=x.roster[2].id;
@@ -49,20 +63,7 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  x.packet.comuniate_alternatives.players.push({...x.packet.observations.comuniate[2],probability:0});
  const roles=compile(x.packet,x.review,x.roster,x.window),verified=await gateway.validate(x.packet.team,roles.fixture,roles.payload);
  assert.equal(roles.source_roles.length,1);assert.equal(verified.projection.players[1].alternative.id,x.roster[2].id);
- assert.equal(verified.projection.players[2].probability,64);assert.equal(verified.projection.candidates.length,1);
- await db.exec(read('docs/forecast-publish/selection-priority.sql'));
- const season=read('docs/forecast-publish/season.sql'),saveStart=season.indexOf('create function forecast_season.save_draft');
- await db.exec(season.slice(saveStart,season.indexOf('$body$;',saveStart)+8));
- await db.exec(read('docs/forecast-publish/predicted11-top3.sql'));
- // Reproduce the installed freshness guard before applying the production-pinned migration.
- const saver=(await db.query("select pg_get_functiondef('forecast_season.save_draft(text,jsonb)'::regprocedure) def")).rows[0].def;
- const updateDraft=' update forecast_season.drafts set run_key=k';
- await db.exec(saver.replace(updateDraft,` if (
-   exists(select 1 from public.forecast_season_public old where old.team=p->>'team' and (old.payload->>'evidence_at')::timestamptz>(v_projection->>'evidence_at')::timestamptz)
-   or exists(select 1 from forecast_season.drafts old where old.team=p->>'team' and (old.projection->>'evidence_at')::timestamptz>(v_projection->>'evidence_at')::timestamptz))
-  then raise exception 'Ya existe evidencia más reciente para este equipo' using errcode='40001';end if;
-`+updateDraft));
- await db.exec(read('docs/forecast-publish/predicted11-club-leader.sql'));
+ assert.equal(verified.projection.players[2].probability,68);assert.equal(verified.projection.candidates.length,1);
  const regression=require('./fixtures/forecast-producer.cjs').priorityExample();
  // Use the already registered fixture with the same instant (test creation can cross a second).
  regression.review.fixture=structuredClone(x.review.fixture);
@@ -71,11 +72,39 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  regression.review.predicted11.observed_fixture=structuredClone(x.review.sources.futbolfantasy.observed_fixture);
  const prioritized=compile(regression.packet,regression.review,regression.roster,regression.window);
  const proof=await gateway.validate(regression.packet.team,prioritized.fixture,prioritized.payload);
- assert.equal(proof.projection.players[6].probability,61);assert.equal(proof.projection.players[6].alternative.id,x.roster[6].id);
+ assert.equal(proof.projection.players[6].probability,55);assert.equal(proof.projection.players[6].alternative.id,x.roster[6].id);
  // Earlier evidence is readable and retryable after saving. Only the club leader can enter a new save.
  const build=async p=>(await db.query('select forecast_season.build_team($1::jsonb) p',[JSON.stringify(p)])).rows[0].p;
+ const profiles=require('../data/forecast-club-weights-v1.json');
+ const evaluate=require('../forecast-predicted11-method.js').evaluate;
+ assert.equal(Object.keys(profiles).length,20);
+ for(const [club,weights] of Object.entries(profiles)){
+  assert.equal(Object.values(weights).reduce((sum,w)=>sum+w,0),100);
+  for(const ballots of [0,1])for(const id of Object.keys(weights)){
+   const assessment=structuredClone(prioritized.payload.proposal.players[0].assessment);
+   for(const s of assessment.sources){
+    if(s.id==='predicted11')Object.assign(s,{ballots,prediction:ballots?'consensus':'not_available',votes:ballots?Number(id===s.id):null});
+    else s.probability=id===s.id?100:0;
+   }
+   const {rows:[row]}=await db.query('select forecast_publish.club_weights_v1($1) profile,forecast_publish.assess_club_v1($2,$1) score',[club,JSON.stringify(assessment)]);
+   assert.deepEqual(row.profile,weights);
+   assert.equal(row.score,evaluate(assessment,weights).probability,club+' '+id+' '+ballots);
+  }
+ }
+ assert.deepEqual(proof.projection.source_weights,profiles.alaves);
+ assert.equal(proof.projection.weight_policy,'club-weights-v1');
+ for(const change of [p=>p.source_weights=profiles['real-madrid'],p=>delete p.source_weights,p=>delete p.weight_policy,p=>p.weight_policy='unapproved']){
+  const bad=structuredClone(prioritized.payload);change(bad);await assert.rejects(build(bad),e=>e.code==='22023');
+ }
+ const oldWeights=structuredClone(prioritized.payload);
+ delete oldWeights.weight_policy;delete oldWeights.source_weights;
+ for(const player of [...oldWeights.proposal.players,...oldWeights.proposal.candidates])
+  player.probability=require('../forecast-predicted11-method.js').evaluate(player.assessment).probability;
+ const oldProjection=await build(oldWeights);
+ assert.equal(oldProjection.players[6].probability,61);
+ assert.equal(Object.hasOwn(oldProjection,'source_weights'),false);
  function historical(size){
-  const old=structuredClone(prioritized.payload),source=old.sources[3],club=source.rankings[0];
+  const old=structuredClone(oldWeights),source=old.sources[3],club=source.rankings[0];
   if(size===7)delete source.selection_policy;else source.selection_policy='top3-global-top3-club-v1';
   for(let rank=2;rank<=size;rank++){
    const id=String(rank+1),url='https://www.predicted11.com/es/usuario/author'+id;
@@ -86,24 +115,25 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
   return old;
  }
  const legacy=historical(7),top3=historical(3);
- for(const old of [legacy,top3])assert.deepEqual(await build(old),proof.projection);
+ for(const old of [legacy,top3])assert.deepEqual(await build(old),oldProjection);
  for(const change of [s=>s.selection_policy='unknown',s=>s.rankings[0].authors[0].rank=2,s=>s.rankings[0].authors.push(top3.sources[3].rankings[0].authors[1]),s=>s.rankings.push(top3.sources[3].rankings[1]),s=>s.rankings=[top3.sources[3].rankings[1]],s=>s.predictions.push(s.predictions[0]),s=>s.predictions[0].author_id='77']){
   const bad=structuredClone(prioritized.payload);change(bad.sources[3]);await assert.rejects(build(bad),e=>e.code==='22023');
  }
  const wrongPolicy=structuredClone(legacy);wrongPolicy.sources[3].selection_policy='club-leader-v1';
  await assert.rejects(build(wrongPolicy),/ranking del club/);
  await db.exec('alter table forecast_season.attempts add column input_hash text;');
+ await assert.rejects(db.query('select forecast_season.save_draft($1,$2::jsonb)',['season-test',JSON.stringify(oldWeights)]),/requieren pesos por club/);
  for(const old of [legacy,top3])await assert.rejects(db.query('select forecast_season.save_draft($1,$2::jsonb)',['season-test',JSON.stringify(old)]),/requieren el líder/);
- await db.query("insert into forecast_season.attempts(key,run_key,team,outcome,input_hash) values('season-test-test-home','season-test','test-home','saved',md5($1::jsonb::text))",[JSON.stringify(legacy)]);
+ await db.query("insert into forecast_season.attempts(key,run_key,team,outcome,input_hash) values('season-test-alaves','season-test','alaves','saved',md5($1::jsonb::text))",[JSON.stringify(legacy)]);
  const saved=(await db.query('select forecast_season.save_draft($1,$2::jsonb) result',['season-test',JSON.stringify(legacy)])).rows[0].result;
- assert.equal(saved.already_saved,true);assert.deepEqual(await build(legacy),proof.projection);
+ assert.equal(saved.already_saved,true);assert.deepEqual(await build(legacy),oldProjection);
  await db.exec('delete from forecast_season.attempts');
  await db.exec(`alter table forecast_season.fixtures add column verified_at timestamptz default now();
  alter table forecast_season.control add column version int default 0;
  alter table forecast_season.attempts add column fixture_key text;
  create table forecast_season.drafts(team text primary key,run_key text,fixture_key text,payload jsonb,projection jsonb,checked_at timestamptz,outcome text,reason text);
  create table public.forecast_season_public(team text primary key,payload jsonb,checked_at timestamptz,status text,attempted_fixture_key text);
- insert into forecast_season.drafts(team) values('test-home');insert into public.forecast_season_public(team,status) values('test-home','pending');`);
+ insert into forecast_season.drafts(team) values('alaves');insert into public.forecast_season_public(team,status) values('alaves','pending');`);
  const newSaved=(await db.query('select forecast_season.save_draft($1,$2::jsonb) result',['season-test',JSON.stringify(prioritized.payload)])).rows[0].result;
  assert.equal(newSaved.outcome,'saved');assert.deepEqual((await db.query('select payload from forecast_season.drafts')).rows[0].payload,prioritized.payload);
  await db.exec('delete from forecast_season.attempts');
@@ -133,7 +163,7 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  await assert.rejects(gateway.validate(f.home,prioritized.fixture,prioritized.payload,{discovering:true}),/Calendar plan changed/);
  await db.exec('delete from forecast_season.fixtures');
  await db.exec(`create or replace function forecast_season.plan() returns jsonb language sql as $$
-  select jsonb_build_object('teams',jsonb_build_array(jsonb_build_object('team','test-home','paused',false,'needs_fixture',true,'fixture',null)))
+  select jsonb_build_object('teams',jsonb_build_array(jsonb_build_object('team','alaves','paused',false,'needs_fixture',true,'fixture',null)))
  $$`);
  await assert.rejects(gateway.validate(f.home,prioritized.fixture,prioritized.payload,{discovering:true}),/not next in the server plan/);
  assert.equal((await db.query('select count(*)::int n from forecast_season.fixtures')).rows[0].n,0);
@@ -143,7 +173,7 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  inverted.proposal.players[6]={...loser,slot:7,position:'MF',alternative:{id:winner.id,name:winner.name}};
  const {slot,position,alternative,...candidate}=winner;inverted.proposal.candidates=[candidate];
  await assert.rejects(gateway.validate(x.packet.team,prioritized.fixture,inverted),/alternativa supera al titular/);
- await db.exec("insert into forecast_season.runs values('season-other','[\"test-home\"]');insert into forecast_season.recovery_requests values('season-other',now()+interval '1 hour',null);");
+ await db.exec("insert into forecast_season.runs values('season-other','[\"alaves\"]');insert into forecast_season.recovery_requests values('season-other',now()+interval '1 hour',null);");
  const built=compile(x.packet,x.review,x.roster,x.window);
  await assert.rejects(gateway.validate(x.packet.team,built.fixture,built.payload),/Overlapping active recovery/);
  }finally{await db.close();}

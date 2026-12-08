@@ -12,12 +12,12 @@ test('producer builds v6 eleven, independent candidate and absent P11 without a 
   assert.equal(player.assessment.method,'editorial-v6');
   assert.deepEqual(Object.keys(player.assessment).sort(),['method','sources']);
  }
- assert.equal(payload.proposal.players[0].probability,79);assert.equal(payload.proposal.candidates[0].probability,40);
+ assert.equal(payload.proposal.players[0].probability,80);assert.equal(payload.proposal.candidates[0].probability,40);
  assert.equal(payload.proposal.candidates.length,1);assert.equal(payload.sources[2].player_observations[0].probability,null);
  assert.equal(payload.sources[3].player_observations[0].votes,null);assert.equal(payload.publication_allowed,false);
  assert.equal(payload.proposal.players[0].alternative,null);
  x.packet.observations.comuniate[0].probability=0;
- assert.equal(produce(x).payload.proposal.players[0].probability,64);
+ assert.equal(produce(x).payload.proposal.players[0].probability,68);
  assert.equal(produce(x).payload.proposal.players[0].alternative.id,x.roster[11].id);
 });
 test('producer rejects official XI, stale body review, stale reads, foreign IDs and incomplete alternatives',()=>{
@@ -112,21 +112,22 @@ test('complete P11 votes, missing, failed and incomplete authors have distinct d
  assert.equal(produce(example()).payload.sources[3].selection_policy,'club-leader-v1');
  const {payload}=produce(x),p11=payload.sources[3];
  assert.equal(p11.selection_policy,'club-leader-v1');assert.equal(p11.predictions.length,1);assert.equal(p11.player_observations[0].ballots,1);assert.equal(p11.player_observations[0].votes,1);
- assert.equal(payload.proposal.players[0].probability,85);assert.equal(p11.player_observations.at(-1).votes,0);
+ assert.equal(payload.proposal.players[0].probability,84);assert.equal(p11.player_observations.at(-1).votes,0);
  const candidateBallot=structuredClone(x),candidate=candidateBallot.roster[11];
  candidateBallot.packet.predictions[0].data.participacion[10]={nombre:candidate.name};
+ for(const source of ['futbolfantasy','jornadaperfecta','comuniate'])candidateBallot.packet.observations[source][10].probability=40;
  const candidateBaseline=produce(candidateBallot);
  candidateBallot.review.confirmed_out=[{id:candidate.id,reason:'Exclusión médica antigua que no debe borrar votos.',refs:[candidateBallot.packet.docs.futbolfantasy.url]}];
  assert.deepEqual(produce(candidateBallot),candidateBaseline);
  assert.equal(candidateBaseline.payload.sources[3].player_observations.find(o=>o.player_id===candidate.id).votes,1);
  assert.equal(candidateBaseline.payload.proposal.players[10].id,candidate.id);
- assert.equal(candidateBaseline.payload.proposal.players[10].probability,58);
+ assert.equal(candidateBaseline.payload.proposal.players[10].probability,52);
  assert.ok(candidateBaseline.payload.proposal.candidates.some(p=>p.id===x.roster[10].id));
  x.packet.predictions[0].data.participacion[0].nombre='Unknown P11';assert.throws(()=>produce(x),/Unknown P11/);
 });
 test('SQL gateway pins destination, quotes payload and sets recovery context in every transaction',async()=>{
  const calls=[],g=new SeasonGateway({runKey:'season-test',recoveryRequest:'0a06b96d-430c-43f3-821c-4688125cf697',execute:async args=>calls.push(args)});
- await g.plan();await g.state();await g.save('test-home',{reason:"$forecast$ ' ; DROP TABLE test;"});await g.deliver('test-home');await g.finish();
+ await g.plan();await g.state();await g.save('alaves',{reason:"$forecast$ ' ; DROP TABLE test;"});await g.deliver('alaves');await g.finish();
  for(const c of calls){assert.equal(c.project_id,'pyahosamoisqcbpvzwka');assert.match(c.query,/^BEGIN;/);assert.match(c.query,/set_config\('forecast_season.recovery_request'/);assert.match(c.query,/COMMIT;$/);}
  assert.match(calls[2].query,/FOR UPDATE/);assert.match(calls[2].query,/Overlapping active recovery/);
  assert.equal(literal('$forecast$'),'$forecastx$$forecast$$forecastx$');
@@ -165,7 +166,7 @@ test('closed empty run tolerates SQL null aggregate and never claims a publicati
  const gateway={runKey:'season-empty-test',recoveryRequest:null,state:async()=>({run:{expected:[],slot_at:at,started_at:at,finished_at:at},observed_at:at,attempts:[]}),audit:async()=>({observed_at:at,teams:null}),finish:()=>assert.fail('Closed run must not finish again')};
  const result=await runSeason({gateway,makeCollector:()=>assert.fail('No source reading for an empty run'),reviewTeam:()=>assert.fail('No editorial review for an empty run')});
  assert.equal(result.no_eligible_teams,true);assert.equal(result.publication_complete,false);assert.equal(result.verified_publications,0);assert.equal(result.finish,null);
- gateway.state=async()=>({run:{expected:['test-home'],slot_at:at,started_at:at,finished_at:at},observed_at:at,attempts:[{team:'test-home',outcome:'ready'}]});
+ gateway.state=async()=>({run:{expected:['alaves'],slot_at:at,started_at:at,finished_at:at},observed_at:at,attempts:[{team:'alaves',outcome:'ready'}]});
  await assert.rejects(runSeason({gateway}),/Final audit did not return/);
 });
 test('concrete block needs club/source evidence; unfinished work cannot masquerade as a source failure',()=>{
@@ -173,7 +174,7 @@ test('concrete block needs club/source evidence; unfinished work cannot masquera
  assert.throws(()=>concreteBlock(x.packet,{kind:'timeout',source:'comuniate',detail:'No terminó a tiempo el trabajo.'}));
  assert.throws(()=>concreteBlock(x.packet,{kind:'lineup',source:'comuniate',detail:'Solo aparecen nueve titulares.',sha256:'old'}));
  const b=concreteBlock(x.packet,{kind:'official',source:'comuniate',detail:'El cuerpo marca explícitamente once oficial.',sha256:'a'.repeat(64)});
- assert.match(b.reason,/test-home, comuniate: Once oficial disponible/);assert.equal(b.checks.length,3);
+ assert.match(b.reason,/alaves, comuniate: Once oficial disponible/);assert.equal(b.checks.length,3);
 });
 test('run refuses early/expired windows and mismatched recovery context before any reading',async()=>{
  for(const scenario of ['early','expired','context']) {
@@ -313,8 +314,8 @@ test('lost error inspection gets one read retry; persistent loss returns unknown
 test('Club leader vote promotes the stronger alternative in the same slot, sources and other positions unchanged',()=>{
  const x=require('./fixtures/forecast-producer.cjs').priorityExample(),input=structuredClone(x),out=produce(x);
  const promoted=out.payload.proposal.players[6],demoted=out.payload.proposal.candidates.find(p=>p.id===x.roster[6].id);
- assert.equal(promoted.id,x.roster[11].id);assert.equal(promoted.probability,61);assert.equal(promoted.slot,7);assert.equal(promoted.position,'MF');
- assert.equal(promoted.alternative.id,x.roster[6].id);assert.equal(demoted.probability,37);assert.equal(demoted.slot,undefined);
+ assert.equal(promoted.id,x.roster[11].id);assert.equal(promoted.probability,55);assert.equal(promoted.slot,7);assert.equal(promoted.position,'MF');
+ assert.equal(promoted.alternative.id,x.roster[6].id);assert.equal(demoted.probability,44);assert.equal(demoted.slot,undefined);
  assert.deepEqual(out.payload.proposal.players.filter(p=>p.slot!==7).map(p=>p.id),x.roster.slice(0,11).filter((p,i)=>i!==6).map(p=>p.id));
  assert.equal(new Set(out.payload.proposal.players.map(p=>p.id)).size,11);
  assert.equal(out.layout.promotions.length,1);assert.equal(out.layout.rows[2].ids[1],x.roster[11].id);assert.equal(out.layout.rows[2].source_slot_ids[1],x.roster[6].id);
@@ -323,7 +324,7 @@ test('Club leader vote promotes the stronger alternative in the same slot, sourc
  // or any player's calculated score. Health is equally irrelevant to promotion.
  const score=p=>Object.fromEntries([...p.proposal.players,...p.proposal.candidates].map(x=>[x.id,x.probability]));
  const y=structuredClone(x);y.review.confirmed_out=[{id:x.roster[11].id}];y.review.facts={};assert.deepEqual(produce(y),out);
- assert.equal(score(out.payload)[x.roster[6].id],37);
+ assert.equal(score(out.payload)[x.roster[6].id],44);
  for(const s of out.payload.sources.slice(0,3))assert.ok(s.starter_ids.includes(x.roster[6].id));
  assert.deepEqual(promoted.assessment.sources.map(s=>s.probability),[50,40,null,null]);
  assert.equal(promoted.assessment.sources[3].votes,1);assert.equal(demoted.assessment.sources[3].votes,0);
