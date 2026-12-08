@@ -2,7 +2,7 @@
 // Mechanical assembly only. The reviewer must inspect current captured bodies for
 // fixture, probable/official status, identities and source-supported alternatives.
 // Medical status belongs to the independent FF icon feed, never this calculation.
-const {evaluate, selectAuthors, aggregate, SELECTION_POLICY} = require('../../forecast-predicted11-method.js');
+const {evaluate, selectAuthors, aggregate, SELECTION_POLICY, SIGNAL_POLICY} = require('../../forecast-predicted11-method.js');
 const {isDeepStrictEqual: same} = require('node:util');
 const {orderSelection} = require('./lineup-layout.cjs');
 const {prioritizeSlots} = require('./selection-priority.cjs');
@@ -166,7 +166,7 @@ function compile(packet, review, roster, window) {
       return {id:s.id,...o,reason:s.id === 'predicted11' ? `${o.ballots} onces completos; ${o.votes ?? 'sin'} votos.` :
         `${o.prediction}; ${o.probability === null ? 'sin porcentaje publicado' : o.probability + '% de titularidad observado'}.`,refs:[s.url]};
     })};
-    const probability = evaluate(assessment,weights).probability;
+    const probability = evaluate(assessment,weights,SIGNAL_POLICY).probability;
     evaluated.set(id,{id,name:byId.get(id).name,probability,reason:'Cálculo de titularidad según las fuentes y votos observados.',assessment});
   }
   const priority = prioritizeSlots(ordered.players,evaluated,message=>requireThat(false,team+': '+message));
@@ -194,7 +194,7 @@ function compile(packet, review, roster, window) {
   const payload = {schema_version:4,season:f.season,team,fixture_key:f.key,home:f.home,away:f.away,
     opponent:team === f.home ? f.away : f.home,matchday:f.matchday,kickoff_at:expected.kickoff_at,
     probability_kind:'editorial_uncalibrated',publication_allowed:false,status:'draft',method_version:'editorial-v6',
-    weight_policy:WEIGHT_POLICY,source_weights:weights,limitations,sources,proposal:{formation:chosen.formation,players,candidates}};
+    signal_policy:SIGNAL_POLICY,weight_policy:WEIGHT_POLICY,source_weights:weights,limitations,sources,proposal:{formation:chosen.formation,players,candidates}};
   requireThat(jsonbByteLength(payload) <= 65536, 'Payload supera 64 KiB en formato JSONB del servidor');
   // Geometry belongs to the reviewed slot. A promotion takes that same slot,
   // without mirroring/reordering other positions or inventing coordinates.

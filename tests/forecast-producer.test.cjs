@@ -12,7 +12,8 @@ test('producer builds v6 eleven, independent candidate and absent P11 without a 
   assert.equal(player.assessment.method,'editorial-v6');
   assert.deepEqual(Object.keys(player.assessment).sort(),['method','sources']);
  }
- assert.equal(payload.proposal.players[0].probability,80);assert.equal(payload.proposal.candidates[0].probability,40);
+ assert.equal(payload.signal_policy,'base-signals-90-40-25');
+ assert.equal(payload.proposal.players[0].probability,90);assert.equal(payload.proposal.candidates[0].probability,40);
  assert.equal(payload.proposal.candidates.length,1);assert.equal(payload.sources[2].player_observations[0].probability,null);
  assert.equal(payload.sources[3].player_observations[0].votes,null);assert.equal(payload.publication_allowed,false);
  assert.equal(payload.proposal.players[0].alternative,null);
@@ -112,7 +113,7 @@ test('complete P11 votes, missing, failed and incomplete authors have distinct d
  assert.equal(produce(example()).payload.sources[3].selection_policy,'club-leader-v1');
  const {payload}=produce(x),p11=payload.sources[3];
  assert.equal(p11.selection_policy,'club-leader-v1');assert.equal(p11.predictions.length,1);assert.equal(p11.player_observations[0].ballots,1);assert.equal(p11.player_observations[0].votes,1);
- assert.equal(payload.proposal.players[0].probability,84);assert.equal(p11.player_observations.at(-1).votes,0);
+ assert.equal(payload.proposal.players[0].probability,92);assert.equal(p11.player_observations.at(-1).votes,0);
  const candidateBallot=structuredClone(x),candidate=candidateBallot.roster[11];
  candidateBallot.packet.predictions[0].data.participacion[10]={nombre:candidate.name};
  for(const source of ['futbolfantasy','jornadaperfecta','comuniate'])candidateBallot.packet.observations[source][10].probability=40;

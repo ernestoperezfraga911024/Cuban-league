@@ -2,7 +2,7 @@
 
 ## Pesos por club desde el 08/12/2026
 
-En cada lectura nueva de probables, editorial-v6 usa el perfil `club-weights-v1` del equipo para titulares y candidatos. [Tabla aprobada de los 20 clubes](../../data/forecast-club-weights-v1.json). Predicted11 aporta solo el once completo del líder de ese club. Si falta, se reparte su peso en proporción a los pesos de las tres fuentes disponibles. La proyección guarda los pesos nominales y la ficha muestra los efectivos. Las entregas ya guardadas conservan su versión original.
+En cada lectura nueva de probables, editorial-v6 usa el perfil `club-weights-v1` del equipo para titulares y candidatos. [Tabla aprobada de los 20 clubes](../../data/forecast-club-weights-v1.json). Predicted11 aporta solo el once completo del líder de ese club. Si falta, se reparte su peso en proporción a los pesos de las tres fuentes disponibles. La proyección guarda los pesos nominales y la ficha muestra los efectivos. Las entregas ya guardadas conservan su versión original. En lecturas nuevas, Comuniate usa las mismas señales internas que Jornada Perfecta cuando falta un porcentaje: titular 90, alternativa 40 y no listado 25. El campo observado sigue siendo null y cualquier porcentaje explícito, incluido cero, tiene prioridad.
 
 **Prioridad vigente de Ernesto (17/11/2026):** después de calcular, ocupa cada
 puesto la opción compatible con mayor porcentaje final. No conservar el titular
@@ -20,8 +20,10 @@ no excluye jugadores, no resta porcentaje y no decide posiciones ni alternativas
 |---|---:|---|
 | FutbolFantasy | 30 | Titular 90; alternativa 40; no listado 25 |
 | Jornada Perfecta | 20 | Titular 90; alternativa 40; no listado 25 |
-| Comuniate | 20 | Titular 50; alternativa 40; no listado 25 |
+| Comuniate | 20 | Titular 90; alternativa 40; no listado 25 |
 | Predicted11 | 30 | 100 × votos / onces completos válidos |
+
+Las proyecciones nuevas registran `signal_policy: "base-signals-90-40-25"`. Las proyecciones v6 anteriores sin esa marca conservan la señal 50 para un titular sin porcentaje en Comuniate.
 
 Un porcentaje publicado, incluido cero, prevalece sobre la señal de reserva.
 Sin onces completos de Predicted11, se omite su señal y se normalizan los pesos

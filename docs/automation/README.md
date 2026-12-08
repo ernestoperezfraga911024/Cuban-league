@@ -1,6 +1,6 @@
 ## Pesos por club desde el 08/12/2026
 
-En cada lectura nueva de probables, editorial-v6 usa el perfil `club-weights-v1` del equipo para titulares y candidatos. [Tabla aprobada de los 20 clubes](../../data/forecast-club-weights-v1.json). Predicted11 aporta solo el once completo del líder de ese club. Si falta, se reparte su peso en proporción a los pesos de las tres fuentes disponibles. La proyección guarda los pesos nominales y la ficha muestra los efectivos. Las entregas ya guardadas conservan su versión original.
+En cada lectura nueva de probables, editorial-v6 usa el perfil `club-weights-v1` del equipo para titulares y candidatos. [Tabla aprobada de los 20 clubes](../../data/forecast-club-weights-v1.json). Predicted11 aporta solo el once completo del líder de ese club. Si falta, se reparte su peso en proporción a los pesos de las tres fuentes disponibles. La proyección guarda los pesos nominales y la ficha muestra los efectivos. Las entregas ya guardadas conservan su versión original. En lecturas nuevas, Comuniate usa las mismas señales internas que Jornada Perfecta cuando falta un porcentaje: titular 90, alternativa 40 y no listado 25. El campo observado sigue siendo null y cualquier porcentaje explícito, incluido cero, tiene prioridad.
 
 ## Pausa de Noticias — 02/12/2026
 
@@ -57,8 +57,8 @@ No consultar partes médicos para corregir, excluir o sustituir una señal de
 alineación. `confirmed_out`, `availability_reviewed` y `facts` médicos ya no son
 entradas necesarias ni filtros del productor v6.
 
-El cálculo usa los pesos aprobados para ese equipo y mantiene las señales por
-defecto de v5, la renormalización cuando no hay papeletas P11 útiles, el redondeo
+El cálculo usa los pesos aprobados del equipo y las señales base descritas al inicio.
+Si falta el once del líder de Predicted11, renormaliza los pesos. Conserva el redondeo
 y los límites existentes. No introduce ajustes por disponibilidad, horizonte,
 rotación o contexto. Ver `../forecast-publish/editorial-v6.md` y comprobar que el
 productor, el validador SQL y el lector público compatibles estén desplegados
