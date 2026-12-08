@@ -17995,5 +17995,19 @@
         ]
       }
     ]
+  },
+  {
+    "team": "getafe",
+    "id": "alberto-risco",
+    "names": [
+      "Risco",
+      "Alberto Risco",
+      "Alberto Risco Alcántara"
+    ],
+    "catalog_url": "https://www.laliga.com/jugador/alberto-risco",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/alberto-risco/laliga-26-27",
+    "verified_at": "2026-12-08T14:30:28.659Z",
+    "profile_sha256": "762f6e50c40ea729e68d63cafac8fdc627c6e1d36bda24f0725f91d3a8ff570c",
+    "reason": "FutbolFantasy identifica a Alberto Risco Alcántara en el Getafe. LaLiga confirma club y posición de centrocampista."
   }
 ]
