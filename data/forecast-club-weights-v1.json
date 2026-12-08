@@ -1,0 +1,22 @@
+{
+  "alaves": {"futbolfantasy": 25, "comuniate": 20, "jornadaperfecta": 35, "predicted11": 20},
+  "athletic-club": {"futbolfantasy": 25, "comuniate": 25, "jornadaperfecta": 35, "predicted11": 15},
+  "atletico-madrid": {"futbolfantasy": 40, "comuniate": 25, "jornadaperfecta": 25, "predicted11": 10},
+  "celta-vigo": {"futbolfantasy": 30, "comuniate": 35, "jornadaperfecta": 25, "predicted11": 10},
+  "deportivo-la-coruna": {"futbolfantasy": 30, "comuniate": 35, "jornadaperfecta": 20, "predicted11": 15},
+  "elche": {"futbolfantasy": 35, "comuniate": 25, "jornadaperfecta": 25, "predicted11": 15},
+  "espanyol": {"futbolfantasy": 20, "comuniate": 35, "jornadaperfecta": 35, "predicted11": 10},
+  "fc-barcelona": {"futbolfantasy": 35, "comuniate": 35, "jornadaperfecta": 20, "predicted11": 10},
+  "getafe": {"futbolfantasy": 35, "comuniate": 30, "jornadaperfecta": 25, "predicted11": 10},
+  "levante": {"futbolfantasy": 30, "comuniate": 40, "jornadaperfecta": 20, "predicted11": 10},
+  "malaga": {"futbolfantasy": 30, "comuniate": 20, "jornadaperfecta": 40, "predicted11": 10},
+  "osasuna": {"futbolfantasy": 30, "comuniate": 35, "jornadaperfecta": 25, "predicted11": 10},
+  "racing-santander": {"futbolfantasy": 40, "comuniate": 20, "jornadaperfecta": 30, "predicted11": 10},
+  "rayo-vallecano": {"futbolfantasy": 35, "comuniate": 25, "jornadaperfecta": 30, "predicted11": 10},
+  "real-betis": {"futbolfantasy": 30, "comuniate": 35, "jornadaperfecta": 25, "predicted11": 10},
+  "real-madrid": {"futbolfantasy": 30, "comuniate": 20, "jornadaperfecta": 30, "predicted11": 20},
+  "real-sociedad": {"futbolfantasy": 35, "comuniate": 30, "jornadaperfecta": 20, "predicted11": 15},
+  "sevilla": {"futbolfantasy": 30, "comuniate": 30, "jornadaperfecta": 30, "predicted11": 10},
+  "valencia": {"futbolfantasy": 35, "comuniate": 30, "jornadaperfecta": 20, "predicted11": 15},
+  "villarreal": {"futbolfantasy": 40, "comuniate": 25, "jornadaperfecta": 20, "predicted11": 15}
+}

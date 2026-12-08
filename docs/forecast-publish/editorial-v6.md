@@ -1,5 +1,9 @@
 # Probabilidades basadas solo en las cuatro fuentes
 
+## Pesos por club desde el 08/12/2026
+
+En cada lectura nueva de probables, editorial-v6 usa el perfil `club-weights-v1` del equipo para titulares y candidatos. [Tabla aprobada de los 20 clubes](../../data/forecast-club-weights-v1.json). Predicted11 aporta solo el once completo del líder de ese club. Si falta, se reparte su peso en proporción a los pesos de las tres fuentes disponibles. La proyección guarda los pesos nominales y la ficha muestra los efectivos. Las entregas ya guardadas conservan su versión original.
+
 **Prioridad vigente de Ernesto (17/11/2026):** después de calcular, ocupa cada
 puesto la opción compatible con mayor porcentaje final. No conservar el titular
 inicial si su alternativa lo supera. Revisar todas las opciones del puesto,
@@ -12,7 +16,7 @@ FutbolFantasy, Jornada Perfecta, Comuniate y los onces completos válidos de
 Predicted11. El estado físico se publica por separado y solo añade su símbolo:
 no excluye jugadores, no resta porcentaje y no decide posiciones ni alternativas.
 
-| Fuente | Peso | Señal sin porcentaje explícito |
+| Fuente | Peso anterior a club-weights-v1 | Señal sin porcentaje explícito |
 |---|---:|---|
 | FutbolFantasy | 30 | Titular 90; alternativa 40; no listado 25 |
 | Jornada Perfecta | 20 | Titular 90; alternativa 40; no listado 25 |
@@ -21,10 +25,12 @@ no excluye jugadores, no resta porcentaje y no decide posiciones ni alternativas
 
 Un porcentaje publicado, incluido cero, prevalece sobre la señal de reserva.
 Sin onces completos de Predicted11, se omite su señal y se normalizan los pesos
-restantes sobre 70; no se interpreta la ausencia como un voto negativo.
+restantes sobre su suma según el perfil del club.
 El promedio ponderado se redondea al entero y se limita al intervalo 5–95.
 No hay ajustes externos por salud, rotación, contexto o distancia al partido.
 Los porcentajes siguen siendo estimaciones no calibradas.
+
+La tabla aprobada el 8 de diciembre usa partidos jugados y comparables para cada fuente. En los duelos entre las tres fuentes base se añadieron cuatro partidos neutros para moderar muestras pequeñas. El peso del líder de Predicted11 es 10, 15 o 20 según la cobertura y la diferencia de aciertos en partidos comunes. Los pesos nominales por equipo suman 100. Para reproducir una lectura, se usa la versión de la tabla registrada en ella.
 
 La evaluación nueva tiene solo `method: "editorial-v6"` y `sources`. Si llegan
 campos médicos o de ajustes heredados, no influyen en el cálculo ni son requisitos.

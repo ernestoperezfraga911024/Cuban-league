@@ -49,3 +49,18 @@ test('v6 renders FF icons without changing any selection, percentage, alternativ
   }
  }finally{b.dom.window.close();}
 });
+
+test('Madrid shows the approved weights with a leader and proportional weights without one',()=>{
+ const b=browser();try{
+  for(const ballots of [1,0]){
+   const p=fixture(ballots);p.weight_policy='club-weights-v1';
+   p.source_weights=require('../data/forecast-club-weights-v1.json')['real-madrid'];
+   if(ballots)p.players[0].source_summary[3].votes=1;
+   assert.equal(round.validate(p),p);
+   b.w.CubanForecastPitch.render(b.host,p,null,{preview:true});
+   b.host.querySelector('.fp-player').click();
+   const detail=b.host.querySelector('.fp-detail-method').textContent;
+   assert.match(detail,ballots?/FutbolFantasy 30% · Comuniate 20% · Jornada Perfecta 30% · Predicted11 20%/:/FutbolFantasy 37,5% · Comuniate 25% · Jornada Perfecta 37,5%/);
+  }
+ }finally{b.dom.window.close();}
+});

@@ -6,6 +6,7 @@ const {evaluate, selectAuthors, aggregate, SELECTION_POLICY} = require('../../fo
 const {isDeepStrictEqual: same} = require('node:util');
 const {orderSelection} = require('./lineup-layout.cjs');
 const {prioritizeSlots} = require('./selection-priority.cjs');
+const {clubWeights,WEIGHT_POLICY}=require('./source-weights.cjs');
 const BASE = ['futbolfantasy','jornadaperfecta','comuniate'];
 const SHAPES = ['4-2-3-1','4-4-2','4-3-3','3-5-2','5-3-2','3-4-3','3-4-2-1'];
 class EvidenceFailure extends Error {
@@ -35,6 +36,7 @@ function jsonbByteLength(value) {
 function compile(packet, review, roster, window) {
   const f = review.fixture, team = packet.team;
   requireThat(f && f.season === '2026-27' && [f.home,f.away].includes(team), 'Partido revisado inválido');
+  const weights = clubWeights(team);
   const expected = fixtureOf(f);
   if (packet.calendar_discovered) requireThat(same(fixtureOf(packet.expected_fixture),expected) && packet.expected_fixture.season===f.season,
     'Partido revisado distinto del calendario previsto');
@@ -164,7 +166,7 @@ function compile(packet, review, roster, window) {
       return {id:s.id,...o,reason:s.id === 'predicted11' ? `${o.ballots} onces completos; ${o.votes ?? 'sin'} votos.` :
         `${o.prediction}; ${o.probability === null ? 'sin porcentaje publicado' : o.probability + '% de titularidad observado'}.`,refs:[s.url]};
     })};
-    const probability = evaluate(assessment).probability;
+    const probability = evaluate(assessment,weights).probability;
     evaluated.set(id,{id,name:byId.get(id).name,probability,reason:'Cálculo de titularidad según las fuentes y votos observados.',assessment});
   }
   const priority = prioritizeSlots(ordered.players,evaluated,message=>requireThat(false,team+': '+message));
@@ -192,7 +194,7 @@ function compile(packet, review, roster, window) {
   const payload = {schema_version:4,season:f.season,team,fixture_key:f.key,home:f.home,away:f.away,
     opponent:team === f.home ? f.away : f.home,matchday:f.matchday,kickoff_at:expected.kickoff_at,
     probability_kind:'editorial_uncalibrated',publication_allowed:false,status:'draft',method_version:'editorial-v6',
-    limitations,sources,proposal:{formation:chosen.formation,players,candidates}};
+    weight_policy:WEIGHT_POLICY,source_weights:weights,limitations,sources,proposal:{formation:chosen.formation,players,candidates}};
   requireThat(jsonbByteLength(payload) <= 65536, 'Payload supera 64 KiB en formato JSONB del servidor');
   // Geometry belongs to the reviewed slot. A promotion takes that same slot,
   // without mirroring/reordering other positions or inventing coordinates.

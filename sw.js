@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v264-import';
+const CACHE_NAME = 'cuban-league-v265-club-weights';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,9 +32,9 @@ const APP_SHELL = [
   './forecast-publish.css?v=228-20261114',
   './forecast-publish-core.js?v=239-20261117-alternative-roles',
   './forecast-round-config.js?v=206-20261111',
-  './forecast-round-core.js?v=239-20261117-alternative-roles',
+  './forecast-round-core.js?v=265-20261208-club-weights',
   './forecast-layout-repair.js?v=225-20261114',
-  './forecast-pitch.js?v=248-20261118-alternative-name',
+  './forecast-pitch.js?v=265-20261208-club-weights',
   './forecast-season-public.js?v=226-20261114',
   './set-pieces-core.js?v=226-20261114',
   './set-pieces.js?v=226-20261114',

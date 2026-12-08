@@ -56,7 +56,7 @@ test('all missing alternatives are reported together without raising probabiliti
  const x=example();
  for(const index of [0,1]){x.packet.observations.comuniate[index].probability=0;delete x.review.selection.players[index].alternative_id;}
  assert.throws(()=>compile(x.packet,x.review,x.roster,x.window),error=>{
-   assert.match(error.message,/Test player 1 \(64%\)/);assert.match(error.message,/Test player 2 \(64%\)/);return true;
+   assert.match(error.message,/Test player 1 \(68%\)/);assert.match(error.message,/Test player 2 \(68%\)/);return true;
  });
 });
 
