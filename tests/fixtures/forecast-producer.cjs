@@ -21,20 +21,25 @@ function example(team='test-home') {
 }
 module.exports={example};
 
-// Exact source signals behind the De Jong 43 / Bernal 55 inversion, synthetic
-// identities/fixture and current timestamps so no live data is published.
+function clubBallot(x) {
+ const at=x.window.notBefore;
+ const leader={id:'2',rank:1,url:'https://www.predicted11.com/es/usuario/leader'};
+ x.packet.rankings=[{kind:'club',url:'https://www.predicted11.com/es/laliga/ranking-equipo/'+x.packet.team,fetched_at:at,authors:[leader]}];
+ x.packet.docs.p11match={url:'https://www.predicted11.com/es/laliga/partido/test',fetched_at:at,sha256:'b'.repeat(64)};
+ x.review.predicted11={fixture_verified:true,fixture_sha256:'b'.repeat(64),season:'2026-27',observed_fixture:fixtureOf(x.review.fixture)};
+ x.packet.predictions=[{author_id:leader.id,url:leader.url,fetched_at:at,ballot_fetched_at:at,status:'complete_unvalidated',data:{participacion:x.roster.slice(0,11).map(p=>({nombre:p.name}))}}];
+}
+module.exports.clubBallot=clubBallot;
+
 function priorityExample(){
- const x=example(),at=x.window.notBefore;
+ const x=example();
  for(const [source,starter,alternative] of [['futbolfantasy',50,50],['jornadaperfecta',60,40],['comuniate',50,null]]){
   x.packet.observations[source][6].probability=starter;
   x.review.sources[source].alternatives[0].probability=alternative;
  }
  x.packet.comuniate_alternatives.players=structuredClone(x.review.sources.comuniate.alternatives);
- const authors=Array.from({length:6},(_,i)=>({id:String(i+1),rank:i+1,url:'https://www.predicted11.com/es/usuario/'+(i===0?'FutbolFantasy':'author'+i)}));
- x.packet.rankings=['club','global'].map(kind=>({kind,url:'https://www.predicted11.com/es/laliga/'+(kind==='club'?'ranking-equipo/test-home':'ranking-global'),fetched_at:at,authors:authors.slice(kind==='club'?0:3,kind==='club'?3:6).map((a,i)=>({...a,rank:i+1}))}));
- x.packet.docs.p11match={url:'https://www.predicted11.com/es/laliga/partido/test',fetched_at:at,sha256:'b'.repeat(64)};
- x.review.predicted11={fixture_verified:true,fixture_sha256:'b'.repeat(64),season:'2026-27',observed_fixture:fixtureOf(x.review.fixture)};
- x.packet.predictions=authors.slice(1).map((a,i)=>({author_id:a.id,url:a.url,fetched_at:at,ballot_fetched_at:at,status:i<5?'complete_unvalidated':'not_created',data:{participacion:x.roster.slice(0,11).map((p,j)=>({nombre:j===6&&i<4?x.roster[11].name:p.name}))}}));
+ clubBallot(x);
+ x.packet.predictions[0].data.participacion[6]={nombre:x.roster[11].name};
  return x;
 }
 module.exports.priorityExample=priorityExample;

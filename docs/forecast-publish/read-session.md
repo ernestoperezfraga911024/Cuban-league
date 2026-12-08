@@ -48,8 +48,8 @@ comandos individuales en orden. Una segunda lectura explícita usa `refresh:true
 
 - No importa archivos/cachés de ejecuciones anteriores, ni siquiera al reiniciar
   con la misma clave. Un reinicio inicia lecturas nuevas.
-- Una página de partido sirve a sus dos rivales. El ranking global y cada perfil
-  público pueden compartirse mientras siga vigente la misma ejecución.
+- Una página de partido sirve a sus dos rivales. El perfil de un líder de varios clubes
+  puede compartirse mientras siga vigente la misma ejecución.
 - Cada pronóstico P11 de autor/equipo/jornada sigue necesitando su propia consulta
   pública. Este módulo no descarga ni deduplica las respuestas de esa API.
 - La clave es la URL exacta sin fragmento; no elimina parámetros ni mezcla URLs
@@ -80,8 +80,8 @@ Los datos de prueba son sintéticos y no se pueden registrar ni publicar.
 
 `scripts/forecast/collect-team.cjs` conecta una única sesión al recorrido de cada
 club. Descarga las tres páginas de partido y la página del equipo de Comuniate;
-extrae nombres y porcentajes de sus once propuestos, y descubre partido, rankings
-y perfiles P11 mediante enlaces reales. No ejecuta JavaScript de las páginas.
+extrae nombres y porcentajes de sus once propuestos, y descubre el partido, el ranking general del club
+y el perfil de su líder mediante enlaces reales. No ejecuta JavaScript de las páginas.
 La jornada se toma del cuerpo de la página del partido: el perfil puede abrir
 por defecto la última jornada publicada por ese autor. La temporada se contrasta
 con la opción LaLiga del perfil; no se toma su once antiguo como pronóstico nuevo.
@@ -94,7 +94,7 @@ consulta de nuevo y conserva su hora real; no se guarda su URL con el identifica
 del invitado en los informes. Si cambia el origen, contrato o acceso, falla sin
 buscar credenciales ni otra ruta privada.
 Al construir un payload editorial, `predicted11.fetched_at` debe ser la menor
-fecha entre partido, ambos rankings y perfiles/consultas incluidos. Un ranking o
+fecha entre el partido, el ranking del club y las consultas al líder. Un ranking o
 perfil compartido puede ser anterior a la página del partido de ese club; no usar
 automáticamente la fecha del partido ni la de finalización del recolector.
 

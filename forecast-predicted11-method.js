@@ -4,26 +4,22 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const METHOD='editorial-v6';
-  const SELECTION_POLICY='top3-global-top3-club-v1';
-  const RANKING_SIZE=3;
+  const SELECTION_POLICY='club-leader-v1';
   const WEIGHTS={futbolfantasy:30,jornadaperfecta:20,comuniate:20,predicted11:30};
   const SIGNALS={starter:90,alternative:40,not_listed:25};
   const ADJUSTMENTS={availability:{clear:0,concern:-8,unknown:-4},rotation:{low:0,possible:-3,high:-8},horizon:{near:0,medium:-1,distant:-2}};
   const validRef=(s,id)=>{try{const u=new URL(s);return u.origin==='https://www.'+id+'.com'&&!u.username&&!u.password;}catch{return false;}};
   const referenced=s=>s&&typeof s.reason==='string'&&s.reason.trim()&&Array.isArray(s.refs)&&s.refs.length&&s.refs.every(r=>typeof r==='string'&&r.startsWith('https://'));
   const integer=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
-  function selectAuthors(club,global){
-    if(!Array.isArray(club)||!Array.isArray(global)||club.length!==RANKING_SIZE||global.length!==RANKING_SIZE)throw Error('Se requieren los tres primeros de cada ranking.');
-    const authors=new Map();
-    for(const list of [club,global]){
-      if(new Set(list.map(a=>a.id)).size!==RANKING_SIZE||new Set(list.map(a=>a.rank)).size!==RANKING_SIZE)throw Error('Ranking duplicado.');
-      for(const a of list){
-        if(!/^[1-9][0-9]*$/.test(a.id)||!integer(a.rank,RANKING_SIZE)||a.rank<1||!validRef(a.url,'predicted11')||!/^\/es\/usuario\//.test(new URL(a.url).pathname))throw Error('Autor o posición de ranking inválidos.');
-        if(decodeURIComponent(new URL(a.url).pathname).toLowerCase().replace(/\/$/,'')==='/es/usuario/futbolfantasy')continue;
-        if(!authors.has(a.id))authors.set(a.id,a);
-      }
-    }
-    return [...authors.values()];
+  function selectAuthors(rankings){
+    if(!Array.isArray(rankings)||rankings.length!==1||rankings[0]?.kind!=='club')throw Error('Se requiere únicamente el ranking del club.');
+    const ranking=rankings[0];
+    if(!Array.isArray(ranking.authors)||ranking.authors.length!==1)throw Error('Se requiere un único líder del club.');
+    const leader=ranking.authors[0];
+    if(leader?.rank!==1||typeof leader.id!=='string'||!/^[1-9][0-9]*$/.test(leader.id)||!validRef(leader.url,'predicted11'))throw Error('Líder del club inválido.');
+    const profile=new URL(leader.url);
+    if(!/^\/es\/usuario\/[^/]+$/.test(profile.pathname)||profile.hash||!['','?campeonato=laliga'].includes(profile.search))throw Error('Perfil del líder inválido.');
+    return decodeURIComponent(profile.pathname).toLowerCase()==='/es/usuario/futbolfantasy'?[]:[leader];
   }
   function aggregate(authors,predictions,roster){
     if(new Set(authors.map(a=>a.id)).size!==authors.length||new Set(predictions.map(p=>p.author_id)).size!==predictions.length||predictions.length!==authors.length)throw Error('Autores repetidos o sin comprobación.');
@@ -72,6 +68,6 @@
     for(const t of trace)t.effective_weight=t.signal===null?0:100*t.nominal_weight/denominator;
     return {method:e.method,probability:Math.max(5,Math.min(e.method==='editorial-v3'&&e.horizon.value==='distant'?90:95,Math.round(score))),probability_kind:'editorial_uncalibrated',trace};
   }
-  return {METHOD,WEIGHTS,SELECTION_POLICY,RANKING_SIZE,selectAuthors,aggregate,evaluate};
+  return {METHOD,WEIGHTS,SELECTION_POLICY,selectAuthors,aggregate,evaluate};
 });
 
