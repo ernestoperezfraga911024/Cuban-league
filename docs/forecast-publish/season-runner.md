@@ -161,11 +161,11 @@ identidad verificable y añade una limitación pública; no excluye titulares ni
 permite omitir jugadores por salud, disponibilidad o probabilidad baja.
 
 `predicted11` exige `fixture_verified:true`, `fixture_sha256`, `season` y
-`observed_fixture` cuando se verificó el partido. Rankings y pronósticos proceden
-exclusivamente del paquete leído; el código deduplica autores, excluye FF y cuenta
-solo onces completos del roster. Ante acceso/partido/rankings no verificables:
-`{fixture_verified:false,reason:"Causa real observada"}`. No convertir un fallo
-individual de un autor en ausencia de todos los demás. `unavailable`, `incomplete`
+`observed_fixture` cuando se verificó el partido. El paquete incluye únicamente el ranking general del club
+y el pronóstico de su líder para ese encuentro. Si es FutbolFantasy queda excluido
+sin sustitución. Solo cuenta su once completo de jugadores del roster. Si falla
+la verificación del partido o ranking, usa
+`{fixture_verified:false,reason:"Causa real observada"}`. `unavailable`, `incomplete`
 y `not_created` se conservan separados, sin votos ni denominador.
 
 `selection:{formation,players:[{id,alternative_id}],layout:{rows:[...]}}` contiene

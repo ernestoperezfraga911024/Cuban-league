@@ -3,7 +3,7 @@
 const {JSDOM, VirtualConsole} = require('jsdom');
 const {discoverFixture} = require('./fixture-discovery.cjs');
 const {performance} = require('node:perf_hooks');
-const {RANKING_SIZE} = require('../../forecast-predicted11-method.js');
+const {selectAuthors} = require('../../forecast-predicted11-method.js');
 const text = node => node?.textContent.replace(/\s+/g, ' ').trim() || '';
 const direct = node => [...(node?.childNodes || [])].filter(n => n.nodeType === 3).map(text).join(' ').trim();
 const percentage = value => /^\d+%?$/.test(value) ? Number(value.replace('%', '')) : null;
@@ -69,24 +69,17 @@ function layout(body, source, side) {
     return points;
   });
 }
-function ranking(page, kind) {
-  const authors = document(page.body, d => [...d.querySelectorAll('a.ranking-link-block')].slice(0, RANKING_SIZE).map((n, i) => ({
-    id: n.querySelector('[data-user-id]')?.getAttribute('data-user-id'), rank: i + 1,
-    url: new URL(n.getAttribute('href'), page.url).href,
-  })));
-  if (authors.length !== RANKING_SIZE || new Set(authors.map(a => a.id)).size !== RANKING_SIZE ||
-      authors.some(a => !/^\d+$/.test(a.id) || !/^https:\/\/www\.predicted11\.com\/es\/usuario\/[^/?]+(?:\?campeonato=laliga)?$/.test(a.url))) {
-    throw Error('Ranking does not expose three distinct public authors');
-  }
-  return {kind, url: page.url, fetched_at: page.fetched_at, authors};
-}
-function eligible(rankings) {
-  const authors = new Map();
-  for (const rank of rankings) for (const author of rank.authors) {
-    const name = decodeURIComponent(new URL(author.url).pathname.split('/').pop());
-    if (name.toLowerCase() !== 'futbolfantasy' && !authors.has(author.id)) authors.set(author.id, author);
-  }
-  return [...authors.values()];
+function clubRanking(page, expectedUrl) {
+  if (page.url !== expectedUrl) throw Error('P11 club ranking URL does not match');
+  const author = document(page.body, d => {
+    const canonical = d.querySelector('link[rel="canonical"]');
+    if (canonical && new URL(canonical.getAttribute('href'), page.url).href !== expectedUrl) throw Error('P11 club ranking canonical does not match');
+    const rows = [...d.querySelectorAll('a.ranking-link-block')].filter(n => text(n.querySelector('.user-index')) === '1');
+    if (rows.length !== 1) throw Error('P11 club ranking must show exactly one author in first place');
+    const row = rows[0];
+    return {id:row.querySelector('[data-user-id]')?.getAttribute('data-user-id'), rank:1, url:new URL(row.getAttribute('href'), page.url).href};
+  });
+  return {kind:'club', url:page.url, fetched_at:page.fetched_at, authors:[author]};
 }
 function classifyBallot(data, {teamId, seasonId, matchday}) {
   // The public endpoint returns [] when the author has not created this team's
@@ -200,55 +193,48 @@ class TeamCollector {
     const matchday = document(match.body, d => Number(text(d.body).match(/para la jornada\s+(\d+)\s+de LaLiga/i)?.[1]));
     if (matchday !== team.fixture.matchday) throw Error('P11 match page does not expose the expected matchday');
     const slug = new URL(meta.teamUrl).pathname.split('/').pop();
-    const clubUrl = document(match.body, d => [...d.querySelectorAll('a[href]')].map(n => n.getAttribute('href'))
-      .find(url => url.includes('/ranking-equipo/') && url.endsWith('/' + slug)));
+    const clubUrl = document(match.body, d => [...d.querySelectorAll('a[href]')].map(n => new URL(n.getAttribute('href'), match.url))
+      .find(url => url.href === 'https://www.predicted11.com/es/laliga/ranking-equipo/' + slug)?.href);
     if (!clubUrl) throw Error('Club ranking not linked on match page');
-    const ranks = await Promise.all([
-      read('p11club', new URL(clubUrl, match.url).href),
-      read('p11global', 'https://www.predicted11.com/es/laliga/ranking-global'),
-    ]);
-    result.rankings = [ranking(ranks[0], 'club'), ranking(ranks[1], 'global')];
-    const authors = eligible(result.rankings);
-    // Process a bounded group at a time; the transport caps all network requests at four.
-    for (let offset = 0; offset < authors.length; offset += 4) {
-      const group = await Promise.all(authors.slice(offset, offset + 4).map(async author => {
-        let profile, ballot;
-        const attemptedAt = new Date().toISOString();
-        try {
-          profile = await this.reader.read(author.url);
-          const profileRef = await this.capture(profile);
-          const seasonId = windowNumber(profile.body, 'currentTemporadaId');
-          const groupId = windowNumber(profile.body, 'grupoId');
-          if (windowNumber(profile.body, 'profileUserId') !== author.id) throw Error('Public profile author does not match');
-          const seasonLabel = document(profile.body, d => text(d.querySelector(`#ligaFilter option[value="${seasonId}"]`)));
-          const shortSeason = team.fixture.season.slice(2).replace('-', '/');
-          if (seasonLabel !== 'LaLiga ' + shortSeason) throw Error('Public profile season does not match');
-          // A profile may default to the author's last published round. Query the
-          // next matchday observed on the MATCH page, never silently reuse that old XI.
-          const api = profile.body.match(/window\.API_URL\s*=\s*"([^"]+)"/)?.[1];
-          if (api !== 'https://frpg.predicted11.com/api') throw Error('Unknown public P11 API origin');
-          const scriptUrl = document(profile.body, d => [...d.querySelectorAll('script[src]')]
-            .map(n => n.getAttribute('src')).find(url => /\/js\/profile-show\.js(?:\?|$)/.test(url)));
-          if (!scriptUrl) throw Error('Public profile script unavailable');
-          const script = await this.reader.readScript(new URL(scriptUrl, profile.url).href);
-          // Read only the anonymous account embedded by the public page. Never load login
-          // storage, environment credentials or a personal token. Do not persist its URL.
-          const guest = script.body.match(/\w+=\{username:"Invitado",id:"(\d+)",apiToken:"([A-Za-z0-9]+)"/);
-          if (!guest || !script.body.includes('/juegos/participacion-criterios/')) throw Error('Anonymous page reader unavailable');
-          ballot = await this.reader.readBallot(`${api}/juegos/participacion-criterios/${author.id}/${meta.teamId}/${groupId}/${matchday}/get/${guest[1]}-${guest[2]}`);
-          const data = JSON.parse(ballot.body);
-          return {author_id: author.id, url: author.url, attempted_at: attemptedAt, fetched_at: profile.fetched_at,
-            profile: profileRef, ballot_fetched_at: ballot.fetched_at,
-            requested_fixture: {team_id: meta.teamId, season_id: seasonId, matchday},
-            status: classifyBallot(data, {teamId: meta.teamId, seasonId, matchday}), data};
-        } catch (error) {
-          return {author_id: author.id, url: author.url, attempted_at: attemptedAt, fetched_at: profile?.fetched_at || null,
-            ballot_fetched_at: ballot?.fetched_at || null, status: 'unavailable', data: null, reason: error.message};
-        }
-      }));
-      result.predictions.push(...group);
+    const rank = clubRanking(await read('p11club', clubUrl), clubUrl);
+    const authors = selectAuthors([rank]);
+    result.rankings = [rank];
+    for (const author of authors) {
+      let profile, ballot;
+      const attemptedAt = new Date().toISOString();
+      try {
+        profile = await this.reader.read(author.url);
+        const profileRef = await this.capture(profile);
+        const seasonId = windowNumber(profile.body, 'currentTemporadaId');
+        const groupId = windowNumber(profile.body, 'grupoId');
+        if (windowNumber(profile.body, 'profileUserId') !== author.id) throw Error('Public profile author does not match');
+        const seasonLabel = document(profile.body, d => text(d.querySelector(`#ligaFilter option[value="${seasonId}"]`)));
+        const shortSeason = team.fixture.season.slice(2).replace('-', '/');
+        if (seasonLabel !== 'LaLiga ' + shortSeason) throw Error('Public profile season does not match');
+        // A profile may default to the author's last published round. Query the
+        // next matchday observed on the MATCH page, never silently reuse that old XI.
+        const api = profile.body.match(/window\.API_URL\s*=\s*"([^"]+)"/)?.[1];
+        if (api !== 'https://frpg.predicted11.com/api') throw Error('Unknown public P11 API origin');
+        const scriptUrl = document(profile.body, d => [...d.querySelectorAll('script[src]')]
+          .map(n => n.getAttribute('src')).find(url => /\/js\/profile-show\.js(?:\?|$)/.test(url)));
+        if (!scriptUrl) throw Error('Public profile script unavailable');
+        const script = await this.reader.readScript(new URL(scriptUrl, profile.url).href);
+        // Read only the anonymous account embedded by the public page. Never load login
+        // storage, environment credentials or a personal token. Do not persist its URL.
+        const guest = script.body.match(/\w+=\{username:"Invitado",id:"(\d+)",apiToken:"([A-Za-z0-9]+)"/);
+        if (!guest || !script.body.includes('/juegos/participacion-criterios/')) throw Error('Anonymous page reader unavailable');
+        ballot = await this.reader.readBallot(`${api}/juegos/participacion-criterios/${author.id}/${meta.teamId}/${groupId}/${matchday}/get/${guest[1]}-${guest[2]}`);
+        const data = JSON.parse(ballot.body);
+        result.predictions.push({author_id: author.id, url: author.url, attempted_at: attemptedAt, fetched_at: profile.fetched_at,
+          profile: profileRef, ballot_fetched_at: ballot.fetched_at,
+          requested_fixture: {team_id: meta.teamId, season_id: seasonId, matchday},
+          status: classifyBallot(data, {teamId: meta.teamId, seasonId, matchday}), data});
+      } catch (error) {
+        result.predictions.push({author_id: author.id, url: author.url, attempted_at: attemptedAt, fetched_at: profile?.fetched_at || null,
+          ballot_fetched_at: ballot?.fetched_at || null, status: 'unavailable', data: null, reason: error.message});
+      }
     }
   }
 }
 
-module.exports = {TeamCollector, starters, comuniateAlternatives, layout, ranking, eligible, classifyBallot, matchLink, linkedMatch};
+module.exports = {TeamCollector, starters, comuniateAlternatives, layout, clubRanking, classifyBallot, matchLink, linkedMatch};

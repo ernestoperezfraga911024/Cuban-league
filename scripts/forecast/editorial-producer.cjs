@@ -116,8 +116,7 @@ function compile(packet, review, roster, window) {
       same(fixtureOf(p11review.observed_fixture),expected), 'Partido Predicted11 no coincide');
     requireThat(same(fixtureOf(packet.expected_fixture),expected), 'Predicted11 consultado para otro partido');
     rankings = packet.rankings;
-    requireThat(rankings.length === 2 && new Set(rankings.map(r => r.kind)).size === 2, 'Faltan ambos rankings P11');
-    const authors = selectAuthors(rankings.find(r => r.kind === 'club')?.authors, rankings.find(r => r.kind === 'global')?.authors);
+    const authors = selectAuthors(rankings);
     for (const p of packet.predictions) {
       const author = authors.find(a => a.id === p.author_id);
       requireThat(author && p.url === author.url, 'Pronóstico ajeno al ranking');

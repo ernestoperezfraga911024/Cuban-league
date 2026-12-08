@@ -15,10 +15,11 @@ test('missing P11 is omitted and weights renormalize; zero votes is different',(
 test('invalid evidence, foreign references, duplicate sources and confirmed absences fail closed',()=>{for(const change of [e=>e.confirmed_out=true,e=>e.sources.pop(),e=>e.sources[0].id='comuniate',e=>e.sources[3].votes=5,e=>e.sources[3].ballots=0,e=>e.sources[3].probability=75,e=>e.sources[0].probability=3.5,e=>e.sources[1].refs=['https://www.jornadaperfecta.com.evil.test/'],e=>e.sources[3].refs=['https://user@www.predicted11.com/es/laliga/'],e=>e.rotation.refs=[],e=>e.context.points=11]){const e=assessment();change(e);assert.throws(()=>method.evaluate(e));}});
 test('horizon caps stay provisional',()=>{const e=assessment();for(const s of e.sources.slice(0,3))s.probability=100;e.sources[3].votes=4;assert.equal(method.evaluate(e).probability,95);e.horizon.value='distant';assert.equal(method.evaluate(e).probability,90);});
 const author=(id,rank)=>({id:String(id),rank,url:'https://www.predicted11.com/es/usuario/'+(id===7?'FutbolFantasy':'author'+id)+'?campeonato=laliga'});
-test('club top3 plus global top3 deduplicate IDs and exclude FF without refill',()=>{
- const club=[author(1,1),author(2,2),author(7,3)],global=[author(2,1),author(3,2),author(4,3)];
- assert.deepEqual(method.selectAuthors(club,global).map(a=>a.id),['1','2','3','4']);
- for(const bad of [club.slice(0,2),[...club,author(5,4)],[club[0],club[1],author(5,4)],[club[0],club[0],club[2]]])assert.throws(()=>method.selectAuthors(bad,global));
+test('only the club leader is eligible, including when the same person leads another ranking',()=>{
+ const leader=author(1,1),club={kind:'club',authors:[leader]},global={kind:'global',authors:[leader]};
+ assert.deepEqual(method.selectAuthors([club]),[leader]);
+ assert.deepEqual(method.selectAuthors([{kind:'club',authors:[author(7,1)]}]),[]);
+ for(const ranks of [[],[global],[club,global],[{...club,authors:[]}],[{...club,authors:[author(1,2)]}],[{...club,authors:[leader,author(2,2)]}]])assert.throws(()=>method.selectAuthors(ranks));
 });
 test('pending/incomplete ballots do not penalize players; duplicated authors rejected',()=>{const roster=new Set(Array.from({length:11},(_,i)=>'p'+i)),authors=[author(1,1),author(2,2),author(3,3)];const predictions=[{author_id:'1',status:'read',starter_ids:[...roster]},{author_id:'2',status:'not_created',starter_ids:[]},{author_id:'3',status:'incomplete',starter_ids:[]}];const r=method.aggregate(authors,predictions,roster);assert.equal(r.ballots,1);assert.ok([...r.counts.values()].every(x=>x===1));assert.throws(()=>method.aggregate(authors,[...predictions,predictions[0]],roster));assert.throws(()=>method.aggregate(authors,[{...predictions[0],starter_ids:[...roster].slice(0,10)},...predictions.slice(1)],roster));});
 function v3(){const p=publication();p.schema_version=4;p.season='2026-27';p.method_version='editorial-v3';p.players.forEach(x=>x.method='editorial-v3');p.sources.push({id:'predicted11',url:'https://www.predicted11.com/es/laliga/ranking-global',status:'read',fetched_at:p.sources[0].fetched_at,source_updated_at:null,ballots:6});return p;}
