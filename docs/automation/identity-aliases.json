@@ -18009,5 +18009,19 @@
     "verified_at": "2026-12-08T14:30:28.659Z",
     "profile_sha256": "762f6e50c40ea729e68d63cafac8fdc627c6e1d36bda24f0725f91d3a8ff570c",
     "reason": "FutbolFantasy identifica a Alberto Risco Alcántara en el Getafe. LaLiga confirma club y posición de centrocampista."
+  },
+  {
+    "team": "villarreal",
+    "id": "ruben-gomez-peris",
+    "names": [
+      "Rubén Gómez",
+      "Rubén Gómez Peris",
+      "Ruben Gomez"
+    ],
+    "catalog_url": "https://villarrealcf.es/es/player/ruben-gomez/",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ruben-gomez-1/laliga-26-27",
+    "verified_at": "2026-12-08T14:44:04.125Z",
+    "profile_sha256": "c6abe0251caa9d0f839858a263679cac9d7ed5a406809bc9adb9c114b9ec9f4a",
+    "reason": "FutbolFantasy y Villarreal identifican a Rubén Gómez Peris, portero nacido el 24/01/2002 en Alzira. LaLiga confirma el club y la posición."
   }
 ]
