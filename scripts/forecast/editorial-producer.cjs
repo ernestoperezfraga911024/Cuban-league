@@ -36,6 +36,8 @@ function compile(packet, review, roster, window) {
   const f = review.fixture, team = packet.team;
   requireThat(f && f.season === '2026-27' && [f.home,f.away].includes(team), 'Partido revisado inválido');
   const expected = fixtureOf(f);
+  if (packet.calendar_discovered) requireThat(same(fixtureOf(packet.expected_fixture),expected) && packet.expected_fixture.season===f.season,
+    'Partido revisado distinto del calendario previsto');
   const byId = new Map(roster.map(p => [p.id,p]));
   requireThat(byId.size === roster.length && roster.every(p => p.team === team), 'Roster ajeno o duplicado');
   const exclusions = review.exclusions || [];

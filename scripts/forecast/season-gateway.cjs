@@ -62,7 +62,7 @@ class SeasonGateway {
   }
   async state(team=null) {
     return this.query(`SELECT jsonb_build_object('observed_at',clock_timestamp(),'run',(SELECT to_jsonb(r) FROM forecast_season.runs r WHERE key=${literal(this.runKey)}),
-      'recovery',(SELECT to_jsonb(q) FROM forecast_season.recovery_requests q WHERE run_key=${literal(this.runKey)}),
+      'recovery',(SELECT to_jsonb(q) ${this.recoveryRequest ? "|| jsonb_build_object('source_slot_at',(SELECT src.slot_at FROM forecast_season.runs src WHERE src.key=q.source_run_key))" : ''} FROM forecast_season.recovery_requests q WHERE run_key=${literal(this.runKey)}),
       'attempts',coalesce((SELECT jsonb_agg(to_jsonb(a)) FROM forecast_season.attempts a WHERE run_key=${literal(this.runKey)}),'[]'::jsonb),
       'draft',(SELECT to_jsonb(d) FROM forecast_season.drafts d WHERE team=${literal(team)}),
       'public',(SELECT to_jsonb(p) FROM public.forecast_season_public p WHERE team=${literal(team)})) AS result;`,{phase:'state',team});
@@ -90,10 +90,20 @@ class SeasonGateway {
         THEN RAISE EXCEPTION 'Overlapping active recovery' USING ERRCODE='40001'; END IF;
     END $guard$;`;
   }
-  async validate(team, fixture, payload) {
+  async validate(team, fixture, payload, {discovering=false}={}) {
     const assessments = [...payload.proposal.players,...payload.proposal.candidates].map(p => ({id:p.id,assessment:p.assessment}));
     return this.query(`${this.guard(team)}
+      ${discovering ? `DO $before$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(forecast_season.plan()->'teams') t
+          WHERE t->>'team'=${literal(team)} AND t->>'paused'='false' AND (t->>'needs_fixture'='true' OR t->'fixture'->>'key'=${literal(fixture.key)}))
+        THEN RAISE EXCEPTION 'Calendar plan changed before registration' USING ERRCODE='40001'; END IF;
+      END $before$;` : ''}
       SELECT forecast_season.register_fixture(${literal(fixture)}::jsonb);
+      ${discovering ? `DO $after$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(forecast_season.plan()->'teams') t
+          WHERE t->>'team'=${literal(team)} AND t->'fixture'->>'key'=${literal(fixture.key)})
+        THEN RAISE EXCEPTION 'Discovered fixture is not next in the server plan' USING ERRCODE='40001'; END IF;
+      END $after$;` : ''}
       SELECT jsonb_build_object('scores',(SELECT jsonb_agg(jsonb_build_object('id',x->>'id','probability',forecast_publish.assess(x->'assessment'))) FROM jsonb_array_elements(${literal(assessments)}::jsonb) x),
       'projection',forecast_season.build_team(${literal(payload)}::jsonb,interval '2 hours')) AS result;`,{phase:'validate',team});
   }

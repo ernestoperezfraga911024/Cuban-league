@@ -1,7 +1,16 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-07",
+  "updated_on": "2026-12-08",
   "incidents": [
+    {
+      "code": "forecast-jp-fixture-http403",
+      "status": "regression-tested-awaiting-run",
+      "flow": "forecasts",
+      "failure": "08/12 06:00 Miami: 20 clubes pendientes al iniciar J16. El plan carecía de sus próximos partidos y la revisión externa registró HTTP 403 de Jornada Perfecta.",
+      "cause": "El lector abandonaba cada club sin fixture antes de recoger las fuentes. El descubrimiento externo de ese turno tampoco pudo contrastar las tres fichas.",
+      "prevention": "Localizar los partidos de cada club abierto desde enlaces públicos dentro del lector. Verificar la coincidencia de los tres cuerpos antes de registrar y volver a comprobar el plan dentro de la transacción. Conservar rechazos reales y continuar los demás clubes.",
+      "tests": ["tests/forecast-fixture-discovery.test.cjs", "tests/forecast-producer.test.cjs", "tests/forecast-producer-db.test.cjs"]
+    },
     {
       "code": "barcelona-official-j15-gavi-profile",
       "status": "regression-tested-awaiting-production",

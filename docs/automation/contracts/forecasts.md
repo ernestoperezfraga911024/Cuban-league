@@ -8,6 +8,8 @@ los clubes abiertos del plan real; los excluidos y sus saved quedan intactos.
 Mantener cierres, file-bridge, trazas y expected original. Ver
 [runtime-readiness.md](../runtime-readiness.md), que prevalece en este alcance.
 
+**Cambio de jornada (08/12/2026).** En un turno abierto con `needs_fixture:true`, el mismo runner busca las tres fichas desde los calendarios públicos antes de la revisión habitual. Los enlaces localizados no acreditan una publicación. Ver el procedimiento en [season-runner.md](../../forecast-publish/season-runner.md).
+
 **Nueva regla del17/11/2026:** ante un jugador ausente, investigar identidad y
 club, comprobar duplicados y añadir la ficha verificada al catálogo y roster.
 Está autorizado persistir esa alta y sus alias; la falta de catálogo por sí sola

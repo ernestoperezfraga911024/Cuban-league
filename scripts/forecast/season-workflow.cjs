@@ -46,10 +46,17 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
         if (!attempt) {
           const plan = await gateway.plan(team);
           if (plan.run_key !== gateway.runKey) throw Error('Plan no longer matches run');
-          const item = plan.teams.find(t => t.team === team);
-          if (!item?.fixture) throw Error('Missing next fixture: requires public calendar review');
+          let item = plan.teams.find(t => t.team === team);
+          if (!item || item.paused) throw Error('Club ausente o retirado del plan vigente');
+          const discovering = !item.fixture;
           if (!collector) ({reader,collector} = await makeCollector({runKey:gateway.runKey,notBefore,expiresAt}));
+          if (discovering) {
+            const slotAt = started.recovery ? started.recovery.source_slot_at : started.run.slot_at;
+            const fixture = await timed('read_ms',()=>collector.discover(item,{slotAt,observedAt:state.observed_at}));
+            item = {...item,fixture};
+          }
           const packet = await timed('read_ms',()=>collector.collect(item));
+          if (discovering) packet.calendar_discovered = true;
           let roster = await gateway.roster(team);
           const identity_names = [...new Set([
             ...Object.values(packet.observations||{}).flat().map(p=>p.name),
@@ -115,7 +122,7 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
             if (a?.outcome!=='blocked' || !same(before?.payload,after.public?.payload) || before?.published_at!==after.public?.published_at) throw Error('Block preservation could not be verified');
             rows.push({team,outcome:'blocked',new_publication:false,reason:failure.reason});await event(rows.at(-1));continue;
           }
-          const validation = await gateway.validate(team,built.fixture,built.payload);
+          const validation = await gateway.validate(team,built.fixture,built.payload,{discovering});
           projection = validation.projection;
           const all = [...built.payload.proposal.players,...built.payload.proposal.candidates];
           if (!projection || validation.scores.length !== all.length || all.some(p => validation.scores.filter(s => s.id === p.id && s.probability === p.probability).length !== 1)) throw Error('Server assessment differs from producer');

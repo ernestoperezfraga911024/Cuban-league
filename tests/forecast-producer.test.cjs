@@ -378,3 +378,19 @@ test('Burcio verified aliases resolve to one Celta identity and never a differen
  assert.equal(ref.candidates.length,4);assert.ok(ref.candidates.every(p=>p.id==='mister-68516'&&p.verified_alias));
  assert.equal(identityReference('other',roster,['Burcio']).candidates.length,0);
 });
+
+test('unknown fixtures enter the normal editorial and SQL path; a discovery error stays local to its club',async()=>{
+  const m=mockGateway(),team=m.x.packet.team,other='test-other';
+  const state=m.gateway.state, plan=m.gateway.plan, validate=m.gateway.validate;
+  m.gateway.state=async t=>{const s=await state(t);s.run={...s.run,expected:[other,team]};return s;};
+  m.gateway.plan=async t=>({...await plan(t),teams:[{team:t,fixture:null,needs_fixture:true,paused:false}]});
+  m.gateway.validate=async(t,f,p,opts)=>{assert.equal(opts.discovering,true);return validate(t,f,p);};
+  const collector={
+    discover:async(item,w)=>{assert.equal(w.slotAt,(await state()).run.slot_at);if(item.team===other)throw Error('jornadaperfecta: HTTP 403');return m.x.review.fixture;},
+    collect:async item=>{assert.equal(item.team,team);assert.deepEqual(item.fixture,m.x.review.fixture);return m.x.packet;}
+  };
+  const r=await runSeason({gateway:m.gateway,makeCollector:async()=>({reader:{close(){},stats(){return{};}},collector}),reviewTeam:async()=>m.x.review});
+  assert.equal(r.counts.published,1);assert.equal(r.counts.missing,1);assert.equal(r.publication_complete,false);
+  assert.match(r.teams.find(a=>a.team===other).reason,/jornadaperfecta: HTTP 403/);
+  assert.deepEqual(m.calls,['validate','save','deliver','finish']);
+});
