@@ -1,6 +1,7 @@
 'use strict';
 // Source collection only: no Supabase client, scores, drafts or delivery calls.
 const {JSDOM, VirtualConsole} = require('jsdom');
+const {discoverFixture} = require('./fixture-discovery.cjs');
 const {performance} = require('node:perf_hooks');
 const {RANKING_SIZE} = require('../../forecast-predicted11-method.js');
 const text = node => node?.textContent.replace(/\s+/g, ' ').trim() || '';
@@ -113,7 +114,11 @@ function linkedMatch(page, matchId) {
 }
 
 class TeamCollector {
-  constructor(reader, capture) { this.reader = reader; this.capture = capture; }
+  constructor(reader, capture) { this.reader = reader; this.capture = capture; this.deniedCalendars = new Map(); }
+
+  discover(item,window) {
+    return discoverFixture(item,{...window,reader:this.reader,capture:this.capture,denied:this.deniedCalendars});
+  }
 
   async follow(packet, from, url) {
     this.reader.traceTeam=packet.team;

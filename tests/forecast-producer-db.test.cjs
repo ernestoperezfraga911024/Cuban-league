@@ -98,6 +98,29 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  for(const [id,key,team,status,url]of [[1,f.key,f.away,'read',matchUrl],[2,f.key,f.home,'unavailable','https://www.predicted11.com/es/laliga/'],[3,'other-fixture',f.home,'read',matchUrl+'-wrong'],[4,f.key,'other-team','read',matchUrl+'-wrong']])await db.query('insert into forecast_history.snapshots values($1,$2,$3,now()+$4*interval \'1 minute\',$5)',[id,key,team,id,JSON.stringify({sources:[{id:'predicted11',status,url}],players:['must-not-be-copied']})]);
  const plan=await gateway.plan(f.home);assert.equal(plan.teams[0].predicted11_locator.url,matchUrl);assert.equal(plan.teams[0].predicted11_locator.fixture_key,f.key);
  assert.deepEqual(Object.keys(plan.teams[0].predicted11_locator).sort(),['fixture_key','published_at','team','url']);
+ // Exercise the first registration and both sides of the transaction guard.
+ await db.exec(`create or replace function forecast_season.plan() returns jsonb language sql as $$
+  select jsonb_build_object('teams',jsonb_agg(jsonb_build_object('team',t.team,'paused',false,
+    'needs_fixture',f.key is null,'fixture',to_jsonb(f)))) from forecast_league.teams t
+  left join lateral (select * from forecast_season.fixtures where home=t.team order by kickoff_at limit 1) f on true
+ $$;
+ create or replace function forecast_season.register_fixture(jsonb) returns jsonb language sql as $$
+  insert into forecast_season.fixtures(key,matchday,home,away,kickoff_at,source_urls,verified_at)
+  select $1->>'key',($1->>'matchday')::int,$1->>'home',$1->>'away',($1->>'kickoff_at')::timestamptz,
+    (select jsonb_object_agg(s->>'id',s->>'url') from jsonb_array_elements($1->'sources') s),now()
+  on conflict(key) do update set verified_at=now() returning to_jsonb(fixtures)
+ $$;
+ delete from forecast_season.fixtures;`);
+ assert.equal((await gateway.validate(f.home,prioritized.fixture,prioritized.payload,{discovering:true})).projection.players.length,11);
+ await db.query("update forecast_season.fixtures set key='already-planned' where key=$1",[f.key]);
+ await assert.rejects(gateway.validate(f.home,prioritized.fixture,prioritized.payload,{discovering:true}),/Calendar plan changed/);
+ await db.exec('delete from forecast_season.fixtures');
+ await db.exec(`create or replace function forecast_season.plan() returns jsonb language sql as $$
+  select jsonb_build_object('teams',jsonb_build_array(jsonb_build_object('team','test-home','paused',false,'needs_fixture',true,'fixture',null)))
+ $$`);
+ await assert.rejects(gateway.validate(f.home,prioritized.fixture,prioritized.payload,{discovering:true}),/not next in the server plan/);
+ assert.equal((await db.query('select count(*)::int n from forecast_season.fixtures')).rows[0].n,0);
+ await db.query('select forecast_season.register_fixture($1::jsonb)',[JSON.stringify(prioritized.fixture)]);
  // Restore the old inverted selection without changing any percentage or observation.
  const inverted=structuredClone(prioritized.payload),winner=inverted.proposal.players[6],loser=inverted.proposal.candidates[0];
  inverted.proposal.players[6]={...loser,slot:7,position:'MF',alternative:{id:winner.id,name:winner.name}};

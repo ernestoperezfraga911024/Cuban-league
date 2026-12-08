@@ -194,4 +194,4 @@ class ReadSession {
   close() { this.closed = true; this.cache.clear(); }
 }
 
-module.exports = {ReadSession};
+module.exports = {ReadSession,publicUrl};

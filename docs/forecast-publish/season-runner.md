@@ -100,11 +100,20 @@ no en este script. No codificar horarios de noticias como horarios de probables.
    entrega se separan de missing. La comparación pública incluye todo el payload,
    candidatos, timestamps, fixture y los once IDs.
 
-Si falta un próximo partido en el plan o hay que sustituir las URLs por un cambio
-de calendario, se conserva el recorrido público del protocolo existente. Este
-runner deja el club pendiente; no inventa URLs ni salta a otra jornada. Completar
-esa verificación y registrar el partido por la vía autorizada antes de reanudar.
-Esto es una limitación explícita, no un bloqueo terminal ni una publicación.
+Cuando el plan devuelve `needs_fixture:true` en un turno abierto, el lector
+localiza el siguiente partido de LaLiga en la página del club de Comuniate.
+Coteja sus rivales y jornada con la lista de Jornada Perfecta y sigue la previa
+enlazada por la página del club de FutbolFantasy. Conserva las páginas consultadas.
+La fecha del calendario se contrasta en la revisión con los tres cuerpos de
+partido. En recuperaciones se aplica el turno de origen. Un partido cerrado
+se excluye antes de leer las previas.
+
+Los enlaces son provisionales hasta que pase la revisión habitual del club. El
+gateway registra el partido y comprueba que sigue siendo el próximo del plan en
+la misma transacción que la validación editorial. Un fallo revierte el registro.
+Si un formato cambia, falta un enlace o hay un error HTTP, conservar la causa
+para el club y continuar los demás. El recorrido público documentado sigue
+disponible para verificar calendarios no compatibles durante el turno autorizado.
 
 ## Revisión semántica por club
 
