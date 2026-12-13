@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v266-navidad-2026';
+const CACHE_NAME = 'cuban-league-v267-health-badges';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,7 +40,7 @@ const APP_SHELL = [
   './set-pieces.js?v=226-20261114',
   './set-pieces.css?v=226-20261114',
   './forecast-context.js?v=238-20261116-ff-icons',
-  './forecast-context.css?v=230-20261114-squad-design',
+  './forecast-context.css?v=267-20261212-health-badges',
   './forecast-season-admin.js?v=212-20261112',
   './forecast-history-core.js?v=209-20261112',
   './forecast-history.js?v=209-20261112',
