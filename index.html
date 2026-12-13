@@ -20,7 +20,22 @@
 <style id="home-mobile-shortcuts-v241">
 .hero-photo .actions button[data-go="market"]>span:first-child,
 .hero-photo .actions button[data-go="forecasts"]>span:first-child{min-width:0;text-align:left}
-/* V217 — Los seis accesos de Inicio aparecen antes del podio en celular. */
+.skip-link[href="#heroKpis"]{display:none}
+/* En móvil la portada acaba con los líderes. Los accesos se conservan si falla la barra. */
+@media(max-width:900px){
+  body[data-section="home"] .hero-photo{min-height:0}
+  body.editorial-ui-ready[data-section="home"] .skip-link[href="#heroKpis"]{display:block}
+  body.editorial-ui-ready[data-section="home"] .skip-link[href="#mainContent"],
+  body.editorial-ui-ready[data-section="home"] #home>.home-season-layout,
+  body.editorial-ui-ready[data-section="home"] #home>.season-pulse-section{display:none}
+  body.editorial-ui-ready[data-section="home"] #mainContent{padding-block:0!important}
+  body[data-section="home"] #liveDataNotice{min-height:0;flex-wrap:wrap;padding:16px}
+  body.editorial-ui-ready[data-section="home"]>footer{
+    padding:12px 20px calc(90px + env(safe-area-inset-bottom))!important;
+    font-size:.75rem;
+  }
+  body.editorial-ui-ready[data-section="home"]>footer p{margin:0 0 6px}
+}
 @media(max-width:700px){
   .hero-photo .hero-shell{
     display:grid;
@@ -188,6 +203,7 @@
 <link rel="stylesheet" href="news.css?v=223-20261113"><script src="news.js?v=223-20261113" defer></script>
 --><link rel="stylesheet" href="market.css?v=257-20261128-clause-activity"><script src="market-core.js?v=257-20261128-clause-activity" defer></script><script src="market.js?v=263-20261204-primera" defer></script><style id="paused-sections">.page[data-paused="true"]{display:none!important}</style></head><body class="classic-mobile-nav f05-theme" data-section="home">
 <a class="skip-link" href="#mainContent">Saltar al contenido</a>
+<a class="skip-link" href="#heroKpis">Saltar al resumen de la liga</a>
 <svg class="icon-sprite" aria-hidden="true" focusable="false">
   <symbol id="icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></symbol>
   <symbol id="icon-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M22 19H2"/></symbol>
@@ -233,7 +249,7 @@
       <button type="button" class="secondary" data-go="forecasts"><span>Alineaciones probables</span><span class="action-arrow" aria-hidden="true">→</span></button>
     </div>
   </div>
-  <div id="heroKpis" class="hero-kpis" aria-live="polite" aria-busy="true"><div class="hero-kpis-heading">
+  <div id="heroKpis" class="hero-kpis" aria-live="polite" aria-busy="true" tabindex="-1"><div class="hero-kpis-heading">
     <div><span>TEMPORADA 2026/27</span><strong>Cargando clasificación</strong><small>Consultando las jornadas publicadas.</small></div>
 
   </div>
