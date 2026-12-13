@@ -4,6 +4,7 @@ const path=require('node:path');
 const catalog=require('../catalog/players.json').players;
 const aliases=require('../docs/automation/identity-aliases.json');
 const verified={
+  'g-kochorashvili':['giorgi-kochorashvili-1'],
   'f-boyomo':['boyomo'], 'd-vivian':['dani-vivian'], 'a-djalo':['lvaro-djalo'],
   'r-fernandez':['roberto-fernandez-1'], 'mister-5521760':['alejandro-santiago'],
   'j-hernandez':['javier-hernandez'], 'r-bauza':['rafel-bauza'],
@@ -39,4 +40,13 @@ for(const p of catalog){
   }
   if(slugs.size) profiles[p.id]=[...slugs].sort();
 }
-fs.writeFileSync(path.join(__dirname,'../supabase/functions/official-xi-reader/profiles.json'),JSON.stringify(profiles,null,1)+'\n');
+const target=path.join(__dirname,'../supabase/functions/official-xi-reader/profiles.json');
+const content=JSON.stringify(profiles,null,1)+'\n';
+if(process.argv.includes('--check')){
+  if(fs.readFileSync(target,'utf8')!==content){
+    console.error('Mapa de titulares desactualizado. Ejecuta node scripts/build-official-xi-profiles.cjs, revisa los cambios y despliega official-xi-reader tras integrar el PR.');
+    process.exitCode=1;
+  }
+}else{
+  fs.writeFileSync(target,content);
+}

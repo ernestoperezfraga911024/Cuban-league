@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-08",
+  "updated_on": "2026-12-13",
   "incidents": [
+    {
+      "code": "official-xi-stale-profiles-j16",
+      "status": "regression-tested-awaiting-run",
+      "flow": "history",
+      "failure": "Faltaban dos onces y cinco verificaciones finales en seis partidos. El Deportivo–Athletic seguía esperando confirmación, con los perfiles correctos.",
+      "cause": "El mapa v18 carecía de 30 perfiles disponibles en el catálogo y sus alias. El perfil del Sevilla giorgi-kochorashvili-1 también requería una equivalencia nueva.",
+      "prevention": "Comprobar la reproducción del mapa con --check y la unicidad por club. Revisar los once perfiles de cada lado, incluidos los que siguen al primer error. Desplegar el mapa integrado y cotejarlo con la función activa.",
+      "tests": ["tests/official-xi-reader.test.cjs", "tests/forecast-history.test.cjs", "tests/forecast-history-db.test.cjs"],
+      "production_evidence": "13/12/2026 10:35 Miami. Recuperación manual verificada de siete onces finales y dos iniciales. Los 78 onces de los 39 partidos con inicio vencido estaban visibles y coincidían con su evidencia. Esta recuperación no acredita la próxima lectura automática."
+    },
     {
       "code": "forecast-jp-fixture-http403",
       "status": "regression-tested-awaiting-run",

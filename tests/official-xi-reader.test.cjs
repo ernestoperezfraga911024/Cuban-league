@@ -25,6 +25,9 @@ test('only confirmed starting shirts from the registered match can enter history
   assert.equal(parse(html.replace('osasuna-10/laliga','osasuna-1/laliga')).teams.osasuna.reason,'titular_duplicado');
   assert.equal(parse(html.replace('osasuna-10/laliga','desconocido/laliga')).teams.osasuna.reason,'identidad_pendiente_desconocido');
   assert.throws(()=>parse(html.replace('18:30h','19:00h')),/calendario_distinto/);
+  participants.push({id:'other',team:'osasuna',name:'Osasuna 10'});
+  assert.equal(parse(html).teams.osasuna.reason,'identidad_pendiente_osasuna-10');
+  participants.pop();
   // FF now renders the competition and round in sibling elements.
   const split=html.replace('<div class="fecha"><strong>LaLiga 2026/27 - Jornada 12</strong></div>',
     '<div class="fecha partido-competicion"><strong>LaLiga 2026/27</strong><span class="partido-fase">Jornada 12</span></div>');
@@ -200,4 +203,35 @@ test('all verified catalog profile additions have unique ownership within their 
   const p=catalog.find(p=>p.id===id);assert.ok(p);assert.ok(profiles[id]?.length);
   for(const slug of profiles[id]) assert.deepEqual(catalog.filter(x=>x.club_id===p.club_id&&profiles[x.id]?.includes(slug)).map(x=>x.id),[id]);
  }
+});
+
+test('official XI bundle is reproducible from the current catalog and verified aliases',()=>{
+  const {execFileSync}=require('node:child_process');
+  execFileSync(process.execPath,[require.resolve('../scripts/build-official-xi-profiles.cjs'),'--check']);
+});
+
+test('official XI slugs have one owner per club including the reader name fallback',()=>{
+  const profiles=require('../supabase/functions/official-xi-reader/profiles.json');
+  const catalog=require('../catalog/players.json').players;
+  const owners=new Map();
+  const normalized=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  // Check the actual deployed slugs. Short display names alone can legitimately coincide.
+  for(const {club_id,id} of catalog){
+    const team=catalog.filter(x=>x.club_id===club_id);
+    for(const slug of profiles[id]||[]){
+      const matches=team.filter(x=>profiles[x.id]?.includes(slug)||normalized(x.display_name)===slug);
+      assert.deepEqual(matches.map(x=>x.id),[id],club_id+'/'+slug);
+      owners.set(club_id+'/'+slug,id);
+    }
+  }
+  for(const [key,id] of Object.entries({
+    'atletico-madrid/koke-resurreccion':'koke',
+    'sevilla/giorgi-kochorashvili-1':'g-kochorashvili',
+    'rayo-vallecano/scar-valentin':'o-valentin',
+    'malaga/juan-cruz-2':'j-cruz',
+    'real-betis/ngel-ortiz':'a-ortiz',
+    'real-betis/diego-javier-llorente':'d-llorente',
+    'racing-santander/andre-almeida-1':'a-almeida',
+    'levante/enzo-bardelli':'e-bardeli'
+  }))assert.equal(owners.get(key),id,key);
 });

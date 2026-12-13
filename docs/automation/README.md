@@ -342,3 +342,18 @@ el lector con ese mapa. Una asociación guardada solo en la conversación, un
 archivo temporal o main sin despliegue no corrige el lector activo. Conservar
 los nombres literales de las fuentes y los datos y fechas de los pronósticos.
 Esta orden no reactiva Noticias ni el flujo periódico de oficiales en Work.
+
+### Sincronización del lector oficial · 13/12/2026
+
+En mantenimiento, cada cambio de catálogo, alias o equivalencias del generador
+requiere `node scripts/build-official-xi-profiles.cjs --check`. Si falla, regenerar
+sin `--check`, revisar las diferencias y ejecutar `node --test tests/official-xi-reader.test.cjs`.
+La prueba comprueba el archivo que se despliega y las colisiones dentro de cada club.
+Si cambia el mapa, tras integrar el PR desplegar el lector con sus archivos de main,
+conservar la autenticación y cotejar los archivos activos. Una prueba local o un PR
+integrado no acreditan por sí solos una lectura automática en producción.
+
+Antes de recuperar, distinguir el estado público y el plan de los errores de intentos
+antiguos. La espera de confirmación exige comprobar el inicio y el bloque confirmado.
+Si falta una identidad, cotejar todos los titulares del club porque el primer error
+puede ocultar otros. No sustituir jugadores por similitud ni reabrir resultados finales.
