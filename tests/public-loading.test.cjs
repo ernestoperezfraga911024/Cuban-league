@@ -37,6 +37,42 @@ function setup(){
   return {dom,w,doc:w.document,api:w.loadingTest};
 }
 
+test('mobile home ends at the podium and leaders without losing navigation or retry',async()=>{
+  const {dom,w,doc,api}=setup();
+  try{
+    const style=selector=>w.getComputedStyle(doc.querySelector(selector));
+    const sections=['#home>.home-season-layout','#home>.season-pulse-section'];
+    const nav=new Set([...doc.querySelectorAll('.editorial-mobile-nav [data-go],#editorialMenu [data-go]')].map(el=>el.dataset.go));
+    for(const button of doc.querySelectorAll('#home [data-go]'))assert.ok(nav.has(button.dataset.go),button.dataset.go);
+    // jsdom does not evaluate viewport queries. Apply the same breakpoint as the bottom bar.
+    const sheet=doc.getElementById('home-mobile-shortcuts-v241').sheet;
+    const mobile=[...sheet.cssRules].find(rule=>rule.media?.mediaText==='(max-width:900px)');
+    const active=doc.createElement('style');
+    active.textContent=[...mobile.cssRules].map(rule=>rule.cssText).join('\n');
+    doc.head.append(active);
+    assert.notEqual(style(sections[0]).display,'none','keep shortcuts without the mobile menu');
+    doc.body.classList.add('editorial-ui-ready');
+    w.fetch=async()=>response(publishedRows());
+    await api.syncPublishedData();
+    assert.ok(doc.querySelector('#heroKpis .hero-leaders-row'));
+    assert.equal(style('.hero-photo').minHeight,'0');
+    assert.equal(style('#mainContent').paddingBlock,'0');
+    for(const selector of sections)assert.equal(style(selector).display,'none');
+    assert.notEqual(style('.skip-link[href="#heroKpis"]').display,'none');
+    assert.equal(style('.skip-link[href="#mainContent"]').display,'none');
+    w.fetch=async()=>{throw new Error('Offline');};
+    await api.syncPublishedData();
+    assert.notEqual(style('#liveDataNotice').display,'none');
+    assert.ok(doc.querySelector('#mainContent>#liveDataNotice [data-live-retry]'));
+    doc.body.dataset.section='current';
+    assert.notEqual(style('#mainContent').paddingBlock,'0');
+    assert.notEqual(style('.skip-link[href="#mainContent"]').display,'none');
+    doc.body.dataset.section='home';
+    active.remove();
+    for(const selector of sections)assert.notEqual(style(selector).display,'none','desktop');
+  }finally{dom.window.close();}
+});
+
 test('initial HTML and first render show loading, never the previous-season podium',()=>{
   const {dom,doc,api}=setup();
   try{
