@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v265-club-weights';
+const CACHE_NAME = 'cuban-league-v266-navidad-2026';
 const APP_SHELL = [
   './',
   './index.html',
@@ -109,7 +109,16 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(async cache => {
+        await cache.addAll(APP_SHELL);
+        // Optional artwork must not prevent offline installation of the league.
+        if (Date.now() >= Date.parse('2026-12-12T00:00:00-05:00') &&
+            Date.now() < Date.parse('2027-01-01T00:00:00-05:00')) {
+          const files = ['fiestas.css', 'luces.svg', 'copos.svg', 'nieve.svg',
+            'gorro.webp', 'bola.webp', 'rama.webp', 'pino.webp'];
+          await cache.addAll(files.map(file => './navidad-2026/' + file)).catch(() => {});
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });

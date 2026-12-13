@@ -1,0 +1,152 @@
+/* All artwork lives on empty pseudo-elements. Keep the real controls and rows intact. */
+body::after,
+.hero-shell::before,
+body:not([data-section="home"]):not([data-section="current"]) #mainContent::before,
+#current .current-classification-head::after,
+#current .standings-switcher-primary::before,
+#current .standings-switcher-primary::after,
+#current #standingsTabPlayerMonth::before,
+#current #viewerChange::before,
+#currentGeneralPanel:has(> #viewerStandingsNote[hidden])::before,
+#viewerStandingsNote:not([hidden])::after,
+.hero-photo .actions::before,
+.hero-photo .actions::after,
+.hero-photo .actions button[data-go="forecasts"]::before,
+.editorial-mobile-nav::after,
+.editorial-mobile-nav button.active::before {
+  content:"";
+  pointer-events:none;
+  user-select:none;
+  position:absolute;
+  z-index:2;
+  background-repeat:no-repeat;
+}
+
+/* The stadium is at -1. Main content is at 1, so opaque cards hide falling snow. */
+body::after {
+  position:fixed;
+  z-index:0;
+  inset:-300px -14px 0;
+  background: url("copos.svg") repeat;
+  opacity:.75;
+  animation:cl-snow-26 13s linear infinite;
+}
+@keyframes cl-snow-26 {
+  0% {transform:translate(0,0)}
+  35% {transform:translate(11px,105px)}
+  78% {transform:translate(-9px,234px)}
+  100% {transform:translate(0,300px)}
+}
+
+.hero-shell::before,
+body:not([data-section="home"]):not([data-section="current"]) #mainContent::before,
+#current .current-classification-head::after {
+  left:0;
+  right:0;
+  height:27px;
+  background:url("luces.svg") center top / 365px 100% round no-repeat;
+  animation:cl-lights-26 3.8s ease-in-out infinite alternate;
+}
+.hero-shell::before,
+body:not([data-section="home"]):not([data-section="current"]) #mainContent::before {
+  top:0;
+  height:22px;
+}
+#current .current-classification-head::after {bottom:-13px}
+@keyframes cl-lights-26 {from{opacity:.69} to{opacity:1}}
+
+.hero-photo .actions,
+.hero-photo .actions button[data-go="forecasts"],
+#current .standings-switcher-primary,
+#currentGeneralPanel,
+#viewerStandingsNote,
+#viewerChange,
+.editorial-mobile-nav button.active {position:relative}
+
+.hero-photo .actions::before,
+#current .standings-switcher-primary::before {
+  top:-17px;
+  left:-10px;
+  width:clamp(37px,11vw,54px);
+  aspect-ratio:451/342;
+  background-image:url("gorro.webp");
+  background-size:contain;
+}
+#current .standings-switcher-primary::after {
+  top:-3px;
+  right:7px;
+  width:25%;
+  height:33px;
+  background:
+    url("nieve.svg") left top / 46% 6px no-repeat,
+    linear-gradient(#d6b875,#d6b875) right 8px top 3px / 1px 12px no-repeat,
+    url("bola.webp") right bottom / 17px auto no-repeat;
+}
+.hero-photo .actions::after {
+  top:-18px;
+  right:0;
+  width:65px;
+  height:27px;
+  background-image:url("rama.webp");
+  background-size:contain;
+}
+#current #standingsTabPlayerMonth::before,
+#current #viewerChange::before,
+.hero-photo .actions button[data-go="forecasts"]::before,
+.editorial-mobile-nav button.active::before {
+  top:-3px;
+  right:10px;
+  width:min(49%,50px);
+  height:6px;
+  background-image:url("nieve.svg");
+  background-size:100% 100%;
+}
+#current #standingsTabPlayerMonth::before {top:-1px}
+.editorial-mobile-nav button.active::before {left:5px;right:auto}
+
+/* Without a selected viewer the note disappears and the card starts at the panel edge. */
+#currentGeneralPanel:has(> #viewerStandingsNote[hidden])::before,
+#viewerStandingsNote:not([hidden])::after {
+  left:0;
+  right:0;
+  height:28px;
+  background:
+    url("rama.webp") right center / 67px auto no-repeat,
+    url("nieve.svg") left 5px top 18px / 66px 7px no-repeat;
+}
+#viewerStandingsNote:not([hidden])::after {bottom:-21px}
+#currentGeneralPanel:has(> #viewerStandingsNote[hidden])::before {
+  top:-19px;
+  height:26px;
+  background-size:55px auto,66px 7px;
+}
+.editorial-mobile-nav::after {
+  top:-2px;
+  right:max(3px,env(safe-area-inset-right));
+  width:clamp(20px,6.8vw,30px);
+  aspect-ratio:365/470;
+  background-image:url("pino.webp");
+  background-size:contain;
+}
+@media (max-width:700px) {
+  #current .current-classification-head::after {left:-12px;right:-12px}
+  .hero-photo .actions::before {top:-13px}
+  .hero-photo .actions::after {width:52px;top:-14px}
+}
+@media (min-width:701px) {
+  #current .standings-switcher-primary::after {background-size:61px 6px,1px 12px,17px auto}
+}
+@media (max-width:360px) {
+  #current .standings-switcher-primary::after {right:3px}
+}
+body:is(.month-award-open,.modal-open,.viewer-dialog-open,.install-welcome-open)::after,
+body:has(dialog[open])::after {display:none}
+@media (prefers-reduced-motion:reduce) {
+  body::after {display:none}
+  .hero-shell::before,
+  body:not([data-section="home"]):not([data-section="current"]) #mainContent::before,
+  #current .current-classification-head::after {animation:none}
+}
+@media print {
+  body::after {display:none}
+}
