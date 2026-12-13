@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlético – Valencia · Acierto de los onces | Cuban League</title>
+<meta name="theme-color" content="#082e25">
+<link rel="icon" href="favicon-f05-32.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f0;color:#15312a;font:16px/1.45 system-ui,sans-serif}
+header{background:#082e25;color:#fff;padding:20px 0 52px}header>div,main{width:min(920px,94%);margin:auto}
+nav,h1,h2{display:flex;align-items:center;gap:10px}nav{justify-content:space-between;font-size:.84rem}
+nav a{display:flex;align-items:center;gap:9px;color:white;font-weight:750;text-decoration:none}nav img{border-radius:8px}
+h1{justify-content:center;font-size:clamp(1.13rem,4.4vw,2.3rem);margin:26px 0 8px;letter-spacing:-.025em}
+h1 img{width:clamp(30px,7vw,56px);height:clamp(36px,8vw,64px);object-fit:contain}
+h1 span{color:#a6c9b6;font-size:.65em}header p{text-align:center;color:#c0decf;font-size:.86rem;margin:0}
+main{margin-top:-30px;padding-bottom:32px}article,section,#status{background:white;border-radius:18px;padding:clamp(13px,3vw,26px);box-shadow:0 2px 10px #092e2510}
+h2{font-size:1.2rem;line-height:1.2;margin:0 0 10px}p{margin:8px 0}small,footer,.note{color:#476058;font-size:.85rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:12px 0 8px}
+th,td{padding:12px 7px;text-align:center;border-bottom:1px solid #dbe8df}thead{color:#476058;font-size:.85rem}
+tbody th,thead th:first-child{text-align:left}tbody tr:first-child{background:#e0f7e7;color:#005734}
+td:last-child{font-weight:800}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:15px 0}
+section{min-width:0}section p{font-size:.95rem;line-height:1.6;margin-bottom:18px}
+details{border-top:1px solid #dbe8df;padding:11px 0;font-size:.9rem}summary{cursor:pointer;font-weight:700}
+details p{margin:6px 0;font-size:.89rem}footer{padding:4px 10px}a{color:#07634b;text-underline-offset:3px}
+button{border:1px solid #427e68;border-radius:22px;padding:8px 14px;background:white;color:#064936;cursor:pointer;font-weight:700}
+@media(max-width:650px){.grid{grid-template-columns:1fr}td,th{padding:10px 2px}table,thead{font-size:clamp(.67rem,3.1vw,.89rem)}h1{gap:6px}nav{font-size:.74rem}}
+</style>
+</head>
+<body>
+<header><div>
+<nav><a href="./"><img src="icon-f05-192.png" width="32" height="32" alt="">Cuban League</a><span>LaLiga 2026/27 · J16</span></nav>
+<h1><img src="catalog/crests/atletico-madrid.webp" alt="">Atlético de Madrid <span>vs</span> Valencia <img src="catalog/crests/valencia.webp" alt=""></h1>
+<p>13 de diciembre de 2026 · 08:00 Miami</p>
+</div></header>
+<main>
+<div id="status" role="status">Consultando los onces publicados…</div>
+<div id="report"></div>
+<footer>
+<button id="reload" type="button">Actualizar</button> · <a href="./?section=forecasts&amp;forecast_team=atletico-madrid">Alineaciones en Cuban League</a>
+<p>Cada acierto corresponde a un titular previsto que empezó el partido. Las alternativas y los cambios durante el juego quedan fuera. En Predicted11 cuenta el once del líder de cada club.</p>
+</footer>
+</main>
+<script src="supabase-config.js?v=161-20260902"></script>
+<script src="forecast-publish-core.js?v=239-20261117-alternative-roles"></script>
+<script src="forecast-round-config.js?v=206-20261111"></script>
+<script src="forecast-round-core.js?v=265-20261208-club-weights"></script>
+<script src="forecast-history-core.js?v=209-20261112"></script>
+<script>
+'use strict';
+const fixture='laliga-2026-27-j16-atletico-madrid-valencia';
+const clubs=['atletico-madrid','valencia'];
+const labels={cuban:'Cuban League',futbolfantasy:'FutbolFantasy',comuniate:'Comuniate',jornadaperfecta:'Jornada Perfecta',predicted11:'Predicted11'};
+const report=document.querySelector('#report'),notice=document.querySelector('#status');
+const date=new Intl.DateTimeFormat('es',{timeZone:'America/New_York',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function tag(parent,kind,text){
+ const child=document.createElement(kind);
+ if(text!==undefined) child.textContent=text;
+ parent.append(child);
+ return child;
+}
+function score(row,source){
+ const p=row.prediction,actual=row.official_starters;
+ let xi=p.players;
+ if(source!=='cuban'){
+  const info=p.sources.find(s=>s.id===source);
+  if(!info||Date.parse(info.fetched_at)>Date.parse(row.cutoff_at))return null;
+  if(source==='predicted11'&&(info.status!=='read'||info.ballots!==1))return null;
+  xi=[...p.players,...p.candidates].filter(player=>{
+   const entries=player.source_summary?.filter(s=>s.id===source);
+   if(entries?.length!==1)return false;
+   const s=entries[0];
+   return source==='predicted11'?s.ballots===1&&s.votes===1:s.prediction==='starter';
+  });
+ }
+ const ids=new Set(xi.map(x=>x.id));
+ if(ids.size!==11||xi.length!==11)return null;
+ const missed=actual.filter(x=>!ids.has(x.id));
+ return {hits:11-missed.length,missed,extra:xi.filter(x=>!actual.some(y=>y.id===x.id))};
+}
+const names=players=>players.map(p=>p.name).join(', ')||'Ninguno';
+function render(rows){
+ const core=window.CubanForecastHistoryCore;
+ core.rows(rows,true);
+ const pair=clubs.map(id=>rows.find(r=>r.team===id));
+ if(rows.length!==2||pair.some(r=>!r||r.fixture_key!==fixture||r.status!=='evaluated'||r.prediction.weight_policy!=='club-weights-v1'))throw Error();
+ const stats=Object.entries(labels).map(([id,label])=>{
+  const results=pair.map(row=>score(row,id));
+  const hits=results.every(Boolean)?results[0].hits+results[1].hits:null;
+  return {label,results,hits};
+ }).sort((a,b)=>(b.hits??-1)-(a.hits??-1));
+ const root=document.createDocumentFragment(),card=tag(root,'article');
+ tag(card,'h2','Acierto de las alineaciones');
+ tag(card,'small',pair.every(r=>r.verification_stage==='final')?'Comparación final verificada':'Comparación inicial · Pendiente de revisión final');
+ const table=tag(card,'table'),head=tag(tag(table,'thead'),'tr'),body=tag(table,'tbody');
+ table.setAttribute('aria-label','Titulares acertados por fuente y equipo');
+ for(const label of ['Fuente','Atlético','Valencia','Total','Acierto'])tag(head,'th',label).scope='col';
+ for(const s of stats){
+  const tr=tag(body,'tr');
+  tag(tr,'th',s.label).scope='row';
+  for(const result of s.results)tag(tr,'td',result?result.hits+'/11':'—');
+  tag(tr,'td',s.hits===null?'—':s.hits+'/22');
+  tag(tr,'td',core.percentage(s.hits===null?null:100*s.hits/22));
+ }
+ tag(card,'small','El total reúne los 22 puestos. Un guion indica que falta un once completo para comparar.');
+ const grid=tag(root,'div');grid.className='grid';
+ pair.forEach((r,i)=>{
+  const section=tag(grid,'section');
+  tag(section,'h2',i?'Valencia':'Atlético de Madrid');
+  tag(section,'small','Once titular oficial');
+  tag(section,'p',names(r.official_starters));
+  tag(section,'h3','Diferencias por fuente');
+  for(const s of stats){
+   const d=tag(section,'details'),result=s.results[i];
+   tag(d,'summary',s.label+' · '+(result?result.hits+'/11':'Sin once completo'));
+   if(result){
+    tag(d,'p','Titulares que faltaron · '+names(result.missed));
+    tag(d,'p','Previstos que no salieron de inicio · '+names(result.extra));
+   }
+  }
+  tag(section,'small','Pronóstico del '+date.format(new Date(r.prediction_published_at))+' · Once verificado el '+date.format(new Date(r.verified_at))+' (Miami)');
+ });
+ tag(root,'a','Ver los onces confirmados en FutbolFantasy').href=core.sourceUrl(pair[0].source_url);
+ report.replaceChildren(root);
+}
+let request;
+async function refresh(){
+ request?.abort();
+ const current=request=new AbortController(),timeout=setTimeout(()=>current.abort(),15000);
+ report.replaceChildren();notice.hidden=false;notice.textContent='Consultando los onces publicados…';
+ try{
+  const cfg=window.CUBAN_LEAGUE_SUPABASE,url=new URL(cfg.url+'/rest/v1/forecast_history_public');
+  url.search=new URLSearchParams({select:'team,fixture_key,season,matchday,home,away,kickoff_at,status,hits,verification_stage,prediction,prediction_published_at,cutoff_at,official_starters,correct_ids,missed_ids,unexpected_starters,verified_at,source_url,published_at',fixture_key:'eq.'+fixture,limit:'3'});
+  const res=await fetch(url,{headers:{apikey:cfg.publishableKey},cache:'no-store',signal:current.signal});
+  if(!res.ok)throw Error();
+  const rows=await res.json();
+  if(current!==request)return;
+  render(rows);notice.hidden=true;
+ }catch{
+  if(current===request)notice.textContent='No se pudieron verificar los dos onces públicos. Pulsa Actualizar para consultar el historial.';
+ }finally{clearTimeout(timeout);}
+}
+document.querySelector('#reload').onclick=refresh;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+refresh();
+</script>
+</body>
+</html>
