@@ -16,6 +16,29 @@ test('direct physical evidence works without a news article, clears on availabil
   assert.equal(context.create(p.team,[],null,false,[directHealth(id,'injured')]).badge({id}).textContent,'+');
  }finally{dom.window.close();}
 });
+test('injury and doubt use distinct scalable symbols, independent of the system font',()=>{
+ const {dom,w,context}=browser();try{
+  const rules=Array.from(require('rrweb-cssom').parse(read('forecast-context.css')).cssRules);
+  const icons=new Set();
+  for(const [status,label] of [['injured','Lesionado'],['doubt','En duda']]){
+   const badge=context.create('real-madrid',[],null,false,[directHealth('player',status)]).badge({id:'player'});
+   assert.equal(badge.getAttribute('aria-label'),label);
+   const style=rules.find(rule=>rule.selectorText && badge.matches(rule.selectorText) && rule.style.getPropertyValue('--fc-mark')).style;
+   const mark=style.getPropertyValue('--fc-mark');
+   const data=mark.match(/^url\("data:image\/svg\+xml,(.+)"\)$/);
+   assert.ok(data);
+   const svg=new w.DOMParser().parseFromString(decodeURIComponent(data[1]),'image/svg+xml').documentElement;
+   assert.equal(svg.localName,'svg');
+   assert.equal(svg.getAttribute('viewBox'),'0 0 24 24');
+   assert.equal(svg.querySelector('text'),null);
+   icons.add(mark);
+  }
+  assert.equal(icons.size,2);
+  const shared=rules.find(rule=>rule.selectorText?.includes('.fp-player .fc-health') && rule.selectorText.includes('.fp-reserve .fc-health::before'));
+  assert.equal(shared.style.getPropertyValue('border-radius'),'50%');
+  assert.match(shared.style.background,/var\(--fc-mark\)/);
+ }finally{dom.window.close();}
+});
 test('news from any source and date cannot replace a direct FF icon or supply a missing one',()=>{
  const {dom,context}=browser();try{
   const old=news('player','injured','2026-11-11');old.updated_at='2026-11-13T20:00:00Z';
@@ -210,7 +233,8 @@ test('context arrivals preserve an opened player and the keyboard focus',async()
 
 test('entry points and service worker ship the same version; context CSS parses',()=>{
  const index=read('index.html'),sw=read('sw.js'),css=read('forecast-context.css');
- for(const [asset,version] of Object.entries({'forecast-context.js':'238-20261116-ff-icons','forecast-round-core.js':'265-20261208-club-weights','forecast-context.css':'230-20261114-squad-design','forecast-layout-repair.js':'225-20261114','forecast-pitch.js':'265-20261208-club-weights','forecast-season-public.js':'226-20261114'})){assert.ok(index.includes(asset+'?v='+version));assert.ok(sw.includes(asset+'?v='+version));}
+ assert.ok(read('admin.html').includes(index.match(/forecast-context\.css\?v=[^"]+/)[0]));
+ for(const [asset,version] of Object.entries({'forecast-context.js':'238-20261116-ff-icons','forecast-round-core.js':'265-20261208-club-weights','forecast-context.css':'267-20261212-health-badges','forecast-layout-repair.js':'225-20261114','forecast-pitch.js':'265-20261208-club-weights','forecast-season-public.js':'226-20261114'})){assert.ok(index.includes(asset+'?v='+version));assert.ok(sw.includes(asset+'?v='+version));}
  assert.ok(index.indexOf('forecast-context.js')<index.indexOf('forecast-season-public.js'));assert.match(sw,/\|context\|/);assert.ok(require('rrweb-cssom').parse(css).cssRules.length>10);assert.match(css,/@media\(max-width:350px\)/);
 });
 
