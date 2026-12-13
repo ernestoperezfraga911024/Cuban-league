@@ -37,6 +37,19 @@ function setup(){
   return {dom,w,doc:w.document,api:w.loadingTest};
 }
 
+test('the public footer keeps only the league signature and photo credits open in Más',()=>{
+  const dom=new JSDOM(read('index.html'));
+  try{
+    const doc=dom.window.document;
+    assert.equal(doc.querySelector('body>footer').textContent.trim(),'Cuban League · Registro histórico oficial');
+    const credits=doc.querySelector('#editorialMenu details.photo-credits');
+    assert.equal(credits.open,false);
+    credits.querySelector('summary').click();
+    assert.equal(credits.open,true);
+    for(const credit of ['Badefa (CC0)','Kirill Venediktov (CC BY-SA 3.0)','Biso (CC BY 4.0)'])assert.ok(credits.textContent.includes(credit));
+  }finally{dom.window.close();}
+});
+
 test('mobile home ends at the podium and leaders without losing navigation or retry',async()=>{
   const {dom,w,doc,api}=setup();
   try{

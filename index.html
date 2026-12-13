@@ -21,6 +21,9 @@
 .hero-photo .actions button[data-go="market"]>span:first-child,
 .hero-photo .actions button[data-go="forecasts"]>span:first-child{min-width:0;text-align:left}
 .skip-link[href="#heroKpis"]{display:none}
+#editorialMenu .photo-credits{margin-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;line-height:1.55}
+#editorialMenu .photo-credits summary{padding:12px 0;cursor:pointer;color:var(--text);font-weight:600}
+#editorialMenu .photo-credits p{margin:0 0 6px}
 /* En móvil la portada acaba con los líderes. Los accesos se conservan si falla la barra. */
 @media(max-width:900px){
   body[data-section="home"] .hero-photo{min-height:0}
@@ -34,7 +37,7 @@
     padding:12px 20px calc(90px + env(safe-area-inset-bottom))!important;
     font-size:.75rem;
   }
-  body.editorial-ui-ready[data-section="home"]>footer p{margin:0 0 6px}
+  body.editorial-ui-ready[data-section="home"]>footer p{margin:0}
 }
 @media(max-width:700px){
   .hero-photo .hero-shell{
@@ -1058,6 +1061,13 @@
     <button id="viewerChoose" type="button" aria-haspopup="dialog" aria-controls="viewerDialog"><span id="viewerMenuLabel">Elegir mi perfil</span></button>
     <button id="viewerForget" type="button" hidden>Olvidar mi elección</button>
   <p class="viewer-analytics-note">Las visitas de tu perfil se muestran solo al administrador. Elige Invitado para entrar sin nombre; olvidar la elección deja de asociar nuevas visitas.</p></div>
+  <details class="photo-credits">
+    <summary>Créditos fotográficos</summary>
+    <p>Bernabéu por Badefa (CC0)</p>
+    <p>Kylian Mbappé por Kirill Venediktov (CC BY-SA 3.0)</p>
+    <p>Lamine Yamal por Biso (CC BY 4.0)</p>
+    <small>Imágenes adaptadas para diseño.</small>
+  </details>
 </dialog>
 
 <dialog id="viewerDialog" aria-labelledby="viewerTitle" aria-describedby="viewerPreferenceNote viewerAnalyticsNote">
@@ -1160,7 +1170,7 @@
     <div id="achievementDetailContent"></div>
   </div>
 </div>
-<footer><p>Cuban League · Registro histórico oficial</p><small>Fotografías: Bernabéu por Badefa (CC0); Kylian Mbappé por Kirill Venediktov (CC BY-SA 3.0); Lamine Yamal por Biso (CC BY 4.0). Imágenes adaptadas para diseño.</small></footer>
+<footer><p>Cuban League · Registro histórico oficial</p></footer>
 <script id="navidad-2026">
 (() => {
   // Midnight in Miami (EST). Never load the seasonal stylesheet outside this edition.
