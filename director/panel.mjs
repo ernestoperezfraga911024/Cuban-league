@@ -1,5 +1,6 @@
 import {pitch,playerReport} from './pitch.mjs?v=274';
-import {upcoming} from './round.mjs?v=271';
+import {brief,assess,currentReports,reconcile} from './brief.mjs?v=275';
+import {upcoming} from './round.mjs?v=275';
 import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=271';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=273';
@@ -70,6 +71,7 @@ async function readContext(config,signal){
 const markup=`
   <div class="dd-head"><div><b data-text="week"></b><small data-text="source"></small></div>
     <button type="button" data-act="refresh">Actualizar</button></div>
+  <div data-area="brief" hidden></div>
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
@@ -108,7 +110,7 @@ const markup=`
 export function start(panel,{visit,config,market,points,catalog,verify,readPrivate}){
   const {signal}=visit;
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
-  let reading=null,venues=null,manual=false;
+  let reading=null,venues=null,manual=false,original,reports=[],history=[];
   const prices=new Map();
   panel.innerHTML=markup;
   const find=key=>panel.querySelector('[data-'+key+']');
@@ -126,7 +128,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   function render(){
     if(!result||signal.aborted)return;
-    const {round,xi,captains,own}=result;
+    const {round,own}=original;
     const now=Date.now();
     if(now>=round.start){void load(true);return;}
     if(reading&&now>=reading.at+12*hour){reading=null;if(!manual)useReading();}
@@ -145,6 +147,17 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
     const simulated=own.filter(p=>p.price!==p.value);
     message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
+    const current=currentReports(reports,round,now);
+    const latest=current.find(r=>r.stage!==25),reviewDeal=current.find(r=>r.stage===25);
+    const reviewed=simulated.length||buy?null:reconcile(original,latest,now);
+    result=reviewed||original;
+    const {xi,captains}=result;
+    const areaBrief=area('brief');
+    areaBrief.hidden=mode==='free'||(mode==='deals'&&!reviewDeal);
+    const dealReady=!!(reviewDeal&&reading&&!manual&&!simulated.length&&Date.parse(reviewDeal.marketAt)===result.capturedAt&&
+      !euros(field('reserve').value)&&!euros(field('income').value)&&result.deals.some(p=>p.id===reviewDeal.deal&&p.gain>=1&&
+        p.cost<=reading.value-margin&&p.probability>=70&&p.chance>=.7&&p.scores.length>=2));
+    if(!areaBrief.hidden)areaBrief.innerHTML=brief({round,reports,now,applied:!!reviewed,simulation:simulated.length>0,history,escape,mode,dealReady});
     const leader=xi?xi.captain:captains[0];
     const totalKnown=own.filter(p=>p.probability!==null).length;
     const provisional=totalKnown!==own.length;
@@ -206,7 +219,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         html+=`<div class="dd-verdict dd-leader"><span class="dd-face">${portrait(leader)}</span>
         <span><small>${xi&&leader.probability!==null?'Mi capitán':'Capitán provisional'}</small><b>${escape(leader.name)} · ${mult(leader)}</b>
         <small>${match(leader)}</small></span><span class="dd-right"><b>${added(leader.extra)}</b><small>pts extra</small></span></div>
-        ${explain(captainAdvice(leader,alt,venues))}`;
+        ${reviewed?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):explain(captainAdvice(leader,alt,venues))}`;
       }else html+='<p class="dd-alert">No hay un candidato con suficiente respaldo todavía.</p>';
       for(const p of own.filter(p=>Math.min(Math.abs(p.price-5e6),Math.abs(p.price-1e7))<=350000)){
         const boundary=Math.abs(p.price-5e6)<=350000?5e6:1e7;
@@ -218,13 +231,15 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   function arm(){
     clearTimeout(timer);
-    const now=Date.now(),next=[result.round.cutoff,result.round.start,result.capturedAt+86400000,reading?.at+12*hour,venues?.at+7*24*hour].filter(t=>t>now);
+    const start=result.round.start;
+    const now=Date.now(),next=[start-48*hour,start-47*hour,start-25*hour,start-hour,result.round.cutoff,result.round.start,result.capturedAt+86400000,reading?.at+12*hour,venues?.at+7*24*hour].filter(t=>t>now);
     if(next.length)timer=setTimeout(()=>{render();if(result)arm();},Math.min(2147483647,Math.min(...next)-now+50));
   }
   async function load(force=false){
     if(loading||signal.aborted)return;
     loading=true;
-    result=null;
+    result=original=null;
+    reports=[];history=[];area('brief').hidden=true;area('brief').replaceChildren();
     clearTimeout(timer);
     message('week','Actualizando…');message('source','');message('scenario','');
     area('funds').hidden=area('price').hidden=tabs.hidden=true;
@@ -244,11 +259,14 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         market.read(force),points.readRows({force}),readContext(config,request.signal),privateData()
       ]);
       if(signal.aborted)return;
-      const now=Date.now(),round=upcoming(context.forecasts,now);
+      const now=Date.now(),round=upcoming(context.forecasts,now,privateContext?.calendar);
       if(!round){message('week','Calendario pendiente');output.textContent='Aún no hay una jornada futura completa. Vuelve a consultar cuando se publiquen los partidos.';return;}
       base=prepare({round,now,market:capture,model:points.snapshot().model,catalog:catalog(),rows,health:context.health,past:context.past});
       prices.clear();
-      result=analyze(base);
+      original=result=analyze(base);
+      reports=Array.isArray(privateContext?.reports)?privateContext.reports:[];
+      history=reports.filter(r=>r?.version==='director-v1'&&r.stage===1&&Date.parse(r.kickoff)<=now&&Number.isInteger(r.day))
+        .slice(0,5).map(r=>assess(r,points.snapshot().model,context.past)).filter(Boolean);
       const previous=reading;
       reading=balanceReading(privateContext,result.capturedAt,now);
       venues=venueContext(privateContext,now);
@@ -290,6 +308,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const {view,act}=button.dataset;
     if(act==='refresh'){void load(true);return;}
     if(!result)return;
+    if(Date.now()>=result.round.start){void load(true);return;}
     if(act==='close-report'){button.closest('.dd-report').close();return;}
     if(mode==='team'&&button.hasAttribute('data-starter')){
       const player=result.own[Number(button.dataset.starter)];
@@ -317,10 +336,10 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         if(!n||n<0){message('scenario','Introduce un valor de mercado positivo en millones.');return;}
         prices.set(player().id,n);
       }
-      result=analyze(base,prices);priceInput();
+      original=result=analyze(base,prices);priceInput();
     }
     render();
   },{signal});
-  signal.addEventListener('abort',()=>{clearTimeout(timer);reading=venues=null;prices.clear();panel.replaceChildren();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);reports=history=[];original=result=reading=venues=null;prices.clear();panel.replaceChildren();},{once:true});
   void load();
 }
