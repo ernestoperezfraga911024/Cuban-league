@@ -7,7 +7,7 @@ export function entry(options){
     const link=document.createElement('link');
     link.id='director-css';
     link.rel='stylesheet';
-    link.href=new URL('./director.css?v=277',import.meta.url).href;
+    link.href=new URL('./director.css?v=281',import.meta.url).href;
     document.head.append(link);
   }
   const box=document.createElement('section');
@@ -15,10 +15,13 @@ export function entry(options){
   box.innerHTML='<button class="dd-entry" type="button" aria-controls="dd-content" aria-expanded="false"><span>Director deportivo</span><small>'+(participant?'Estadísticas':'Privado')+'</small><span aria-hidden="true">+</span></button><div id="dd-content" hidden></div>';
   host.prepend(box);
   const button=box.querySelector('button'),panel=box.lastElementChild;
+  const subtitle=button.querySelector('small'),label=subtitle.textContent;
   let session=null;
   const close=()=>{
     session?.abort();
     session=null;
+    delete panel.dataset.week;
+    delete panel.dataset.mode;
     panel.replaceChildren();
   };
   signal.addEventListener('abort',()=>{close();box.remove();},{once:true});
@@ -31,6 +34,7 @@ export function entry(options){
     panel.hidden=!panel.hidden;
     button.setAttribute('aria-expanded',String(!panel.hidden));
     button.lastElementChild.textContent=panel.hidden?'+':'−';
+    subtitle.textContent=panel.hidden?label:panel.dataset.week||label;
     if(panel.hidden){
       if(participant)close();
       return;
@@ -39,11 +43,14 @@ export function entry(options){
     const current=session=new AbortController();
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=277'),
-        participant?null:import('./brief.mjs?v=277')]);
+      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=281'),
+        participant?null:import('./brief.mjs?v=281')]);
       if(current.signal.aborted)return;
       if(!ok||signal.aborted)return visit.abort();
-      ui.start(panel,{...options,visit:current,reportTools});
+      ui.start(panel,{...options,visit:current,reportTools,onWeek:week=>{
+        panel.dataset.week=week;
+        if(!panel.hidden)subtitle.textContent=week||label;
+      }});
     }catch{
       if(current.signal.aborted)return;
       close();

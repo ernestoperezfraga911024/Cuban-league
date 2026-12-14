@@ -1,9 +1,10 @@
-import {breakdown,comparison,equation} from './insights.mjs?v=277';
-import {pitch,playerReport} from './pitch.mjs?v=277';
+import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=281';
+import {breakdown,comparison,equation} from './insights.mjs?v=281';
+import {pitch,playerReport} from './pitch.mjs?v=281';
 import {upcoming} from './round.mjs?v=275';
 import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=277';
 
-import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=276';
+import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=281';
 
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
@@ -19,8 +20,9 @@ function limits(p){
 }
 function portrait(p){
   const path=p.person?.photo;
-  return path&&/^catalog\/faces\/[a-z0-9-]+\.webp$/.test(path)?
-    '<img src="'+path+'" alt="" loading="lazy" width="40" height="40">':'<span>'+p.position+'</span>';
+  return path&&(/^catalog\/faces\/[a-z0-9-]+\.webp$/.test(path)||
+    /^https:\/\/cdn-mister\.mundodeportivo\.com\/file\/cdn-common\/players\/\d+\.png(?:\?version=\d+)?$/.test(path))?
+    '<img src="'+path+'" alt="" loading="lazy" width="40" height="40">':'<span>'+escape(p.position)+'</span>';
 }
 function explain(lines){
   return '<div class="dd-reasons">'+lines.filter(([,text])=>text).map(([label,text])=>
@@ -68,9 +70,8 @@ async function readContext(config,signal){
 }
 
 const markup=participant=>`
-  <div class="dd-head"><div><b data-text="week"></b><small data-text="source"></small></div>
-    <button type="button" data-act="refresh">Actualizar</button></div>
-  ${participant?'':'<div data-area="brief" hidden></div>'}
+  <div class="dd-head"><b data-text="week" role="status"></b>
+    <button type="button" data-act="refresh">${icon('sync')} Actualizar</button></div>
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
@@ -88,16 +89,19 @@ const markup=participant=>`
     <div class="dd-options"><label>Posición <select data-field="position"><option value="">Todas</option><option>PT</option><option>DF</option><option>MC</option><option>DL</option></select></label>
       <button type="button" data-act="clear">Limpiar</button></div>
   </div>
+  <div data-text="scenario" role="status"></div>
+  <div data-area="output"></div>
+  <div data-area="tools">
+  ${participant?'':'<details class="dd-fold" data-area="brief" hidden><summary>'+icon('report')+'Informes<small data-text="report"></small></summary><div data-area="report"></div></details>'}
   <div data-area="price">
-    <details class="dd-sim"><summary>Simular un cambio de valor</summary>
+    <details class="dd-sim dd-fold"><summary>${icon("sim")}Simular un cambio de valor</summary>
       <div class="dd-fields"><label>Futbolista<select data-field="player"></select></label>
       <label>Valor (M)<input inputmode="decimal" autocomplete="off" data-field="value"></label>
       <button type="button" data-act="apply">Calcular</button></div>
       <button type="button" data-act="restore">Volver a precios reales</button></details>
   </div>
-  <div data-text="scenario" aria-live="polite"></div>
-  <div data-area="output"></div>
-  <details class="dd-help"><summary>Cómo se calcula</summary>
+  <details class="dd-help dd-fold"><summary>${icon('info')}Cómo se calcula</summary>
+    <small data-text="source"></small><div data-area="sources"></div>
     <p>El extra es lo que añade el brazalete al once. Se redondea cada puntuación histórica multiplicada antes de restar su base. Usamos ×3 por debajo de 5 M, ×2 de 5 a 10 M y ×1,5 por encima. Comprueba el multiplicador en Mister al inicio.</p>
     <p>La media es la suma de las notas de Mister dividida entre los partidos puntuados. Para prever la próxima nota combinamos la temporada (25 %), las cinco últimas notas (15 %), local o visitante (15 %), cómo puntúa su posición contra el rival (20 %), la mediana (20 %) y la titularidad (5 %).</p>
     <p>Para evitar que un partido aislado mande, la temporada incorpora el equivalente de tres notas de la posición. La forma reciente y el campo incluyen tres y cuatro notas de referencia de la temporada, respectivamente. El rival se suaviza con 24 y la mediana con dos. Si falta una muestra se conserva la referencia.</p>
@@ -106,13 +110,14 @@ const markup=participant=>`
     <p>Comparamos ${participant?'los esquemas utilizados en la liga':'tus esquemas anteriores'} con el mejor capitán antes y después de cada fichaje individual. Para aconsejar la compra pedimos al menos un punto de mejora, dos muestras y un pronóstico publicado de al menos el 70 %. Los precios de jugadores libres son referencias. Verifica subasta y protección en Mister.</p>
     <p>Los goles de LaLiga se comparan por campo con la media de la competición. Sirven para valorar el partido y no se suman como puntos adicionales.</p>
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
-  </details>`;
+  </details></div>`;
 
-export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,participant,reportTools}){
+export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,participant,reportTools,onWeek}){
   const {signal}=visit;
   const tools=participant?null:reportTools;
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
   let reading=null,venues=null,manual=false,original,reports=[],history=[];
+  let duel=false,duelIds=[];
   const prices=new Map();
   panel.innerHTML=markup(participant);
   const find=key=>panel.querySelector('[data-'+key+']');
@@ -121,6 +126,13 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const message=(key,text)=>{find('text="'+key+'"').textContent=text;};
   const output=area('output');
   const tabs=panel.querySelector('.dd-tabs');
+  const extras=area('tools');
+  // Keep the same disclosure state and simulator fields in both layouts.
+  function showOutput(html){
+    output.innerHTML=html;
+    const side=output.querySelector('.dd-side')||panel;
+    if(extras.parentElement!==side)side.append(extras);
+  }
   const player=()=>result.own.find(p=>p.id===field('player').value);
   function priceInput(){field('value').value=String(player().price/1e6).replace('.',',');}
   function useReading(){
@@ -144,8 +156,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     area('funds').hidden=!buy;
     const price=area('price');
     price.hidden=buy;
-    if(mode==='team'&&output.nextElementSibling!==price)output.after(price);
-    else if(mode!=='team'&&output.nextElementSibling===price)find('text="scenario"').before(price);
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
     const simulated=own.filter(p=>p.price!==p.value);
     message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
@@ -160,7 +170,15 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const dealReady=!!(reviewDeal&&reading&&!manual&&!simulated.length&&Date.parse(reviewDeal.marketAt)===result.capturedAt&&
       !euros(field('reserve').value)&&!euros(field('income').value)&&result.deals.some(p=>p.id===reviewDeal.deal&&p.gain>=1&&
         p.cost<=reading.value-margin&&p.probability>=70&&p.chance>=.7&&p.scores.length>=2));
-    if(areaBrief&&!areaBrief.hidden)areaBrief.innerHTML=tools.brief({round,reports,now,applied:!!reviewed,simulation:simulated.length>0,history,escape,mode,dealReady});
+    if(areaBrief&&!areaBrief.hidden){
+      const focus=mode==='deals'?reviewDeal:latest;
+      const pending=round.start-48*hour;
+      message('report',simulated.length?'Simulación activa':reviewed?'Aplicado al once':
+        focus?'Disponible':now<pending?'Previa · '+time(pending):current.length?'Ver estado':'Pendiente');
+      area('report').innerHTML=tools.brief({round,reports,now,applied:!!reviewed,simulation:simulated.length>0,history,escape,mode,dealReady});
+    }
+    if(captains.length<2)duel=false;
+    panel.dataset.mode=duel?'duel':mode;
     const leader=plan?plan.captain:captains[0];
     const totalKnown=own.filter(p=>p.probability!==null).length;
     const provisional=totalKnown!==own.length;
@@ -179,7 +197,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(funds)funds.margin=margin;
       message('net',funds?'Disponible hoy '+euro(Math.max(0,balance-margin-reserve))+(income?' · Tras cobrar '+euro(funds.available):''):
         field('balance').value?'Revisa las cantidades. Cobro y reserva deben ser positivos o cero.':'Escribe tu saldo en millones. Usa ± si tienes deuda.');
-      if(!funds){output.innerHTML=html;return;}
+      if(!funds){showOutput(html);area('sources').innerHTML=source;return;}
       const free=mode==='free';
       const {list:shown,pick:choice,stale,locked}=shortlist(result,funds,free,now,field('position').value);
       const pending=shown.find(p=>p.probability===null&&p.gain>=1&&p.scores.length>=2&&p.chance>0);
@@ -221,28 +239,45 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       html+=shown.slice(0,limit).map(p=>row(p,mode,funds,venues)).join('');
       if(shown.length>limit)html+='<button type="button" data-act="more">Ver más fichajes</button>';
     }else if(mode==='team'){
-      html+=plan?pitch(result,{escape,portrait,state}):
-        '<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p>';
       const bench=own.filter(p=>!plan?.lineup.includes(p));
-      if(bench.length)html+='<h4>'+(plan?'Banquillo · '+bench.length:'Plantilla')+'</h4>'+
-        bench.map(p=>row(p,mode,null,venues)).join('');
+      const benchRows=bench.map(p=>row(p,mode,null,venues)).join('');
+      if(plan){
+        html+='<div class="dd-layout">'+pitch(result,{escape,portrait,state})+'<div class="dd-side">'+
+          pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),reviewed,escape)+
+          (bench.length?disclosure('shirt','Banquillo',benchRows,bench.length===1?'1 jugador':bench.length+' jugadores'):'')+
+          compareLink(captains.length)+'</div></div>';
+      }else html+='<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p><h4>Plantilla</h4>'+benchRows;
     }else{
       if(leader){
         const alt=captains.find(p=>p!==leader);
-        html+=`<div class="dd-verdict dd-leader"><span class="dd-face">${portrait(leader)}</span>
-        <span><small>${xi&&leader.probability!==null?'Mi capitán':'Capitán provisional'}</small><b>${escape(leader.name)} · ${mult(leader)}</b>
-        <small>${match(leader)}</small></span><span class="dd-right"><b>${leader.parts?num(leader.average,2):added(leader.extra)}</b><small>${leader.parts?'media real':'pts extra'}</small></span></div>
-        ${equation(leader)}${breakdown(leader)}
-        ${reviewed?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):explain(captainAdvice(leader,alt,venues))}
-        ${comparison(result,escape)}`;
+        const pair=pairFor(captains,leader,duelIds);
+        const advice=reviewed?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):
+          explain(captainAdvice(leader,alt,venues));
+        const risk=comparison(result,escape);
+        html+='<div class="dd-layout"><div class="dd-primary">';
+        if(duel){
+          duelIds=pair.map(p=>p.id);
+          html+=duelView(result,leader,pair,{escape,portrait});
+        }else html+=captainCard(leader,alt,xi&&leader.probability!==null,reviewed,{escape,portrait,match});
+        html+='</div><div class="dd-side">';
+        if(!duel)html+=compareLink(captains.length);
+        html+=disclosure('shirt','Ver '+countLabel(captains.length),captains.map(p=>row(p,mode,null,venues)).join(''))+
+          disclosure('chart',duel?'Análisis del capitán':'Proyección y riesgo',
+            '<h4>'+escape(leader.name)+' · '+mult(leader)+'</h4>'+equation(leader)+breakdown(leader)+advice+risk,
+            risk?trialLabel:'');
       }else html+='<p class="dd-alert">No hay un candidato con suficiente respaldo todavía.</p>';
-      for(const p of own.filter(p=>Math.min(Math.abs(p.price-5e6),Math.abs(p.price-1e7))<=350000)){
-        const boundary=Math.abs(p.price-5e6)<=350000?5e6:1e7;
-        html+='<div class="dd-alert">'+escape(p.name)+' · '+millions(p.price)+' · '+mult(p)+' · A '+euro(Math.abs(p.price-boundary))+' del límite de '+millions(boundary)+'.</div>';
+      const thresholds=own.filter(p=>Math.min(Math.abs(p.price-5e6),Math.abs(p.price-1e7))<=350000);
+      if(thresholds.length){
+        const alerts=thresholds.map(p=>{
+          const boundary=Math.abs(p.price-5e6)<=350000?5e6:1e7;
+          return '<div class="dd-alert">'+escape(p.name)+' · '+millions(p.price)+' · '+mult(p)+' · A '+euro(Math.abs(p.price-boundary))+' del límite de '+millions(boundary)+'.</div>';
+        });
+        html+=disclosure('flag','Cambios de multiplicador',alerts.join(''),String(alerts.length));
       }
-      html+='<h4>Extra estimado de los candidatos</h4>'+captains.map(p=>row(p,mode,null,venues)).join('');
+      if(leader)html+='</div></div>';
     }
-    output.innerHTML=html+source;
+    showOutput(html);
+    area('sources').innerHTML=source;
   }
   function arm(){
     clearTimeout(timer);
@@ -255,10 +290,14 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     loading=true;
     result=original=null;
     reports=[];history=[];
-    if(area('brief')){area('brief').hidden=true;area('brief').replaceChildren();}
+    delete panel.dataset.mode;
+    onWeek?.('');
+    area('sources').replaceChildren();
+    if(area('brief')){area('brief').hidden=true;area('report').replaceChildren();}
     clearTimeout(timer);
     message('week','Actualizando…');message('source','');message('scenario','');
     area('funds').hidden=area('price').hidden=tabs.hidden=true;
+    panel.append(extras);
     output.replaceChildren();
     const reload=find('act="refresh"');
     reload.disabled=true;
@@ -292,7 +331,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       field('player').innerHTML=result.own.map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+'</option>').join('');
       priceInput();
       tabs.hidden=false;
-      message('week',(participant?participant.name+' · ':'')+'J'+round.day+' · '+time(round.start)+' Miami');
+      const week='J'+round.day+' · '+time(round.start)+' Miami';
+      onWeek?.(week);
+      message('week',onWeek?participant?.name||'Privado':week);
       message('source','Mercado del '+time(result.capturedAt)+' · '+result.own.length+' jugadores'+(result.scoredAt?' · Puntos de Mister del '+time(result.scoredAt):''));
       render();arm();
     }catch{
@@ -308,6 +349,19 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   panel.addEventListener('input',event=>{
     if(event.target.dataset.field==='balance')manual=true;
     if(['balance','income','reserve','position'].includes(event.target.dataset.field)){limit=10;render();}
+  },{signal});
+  panel.addEventListener('change',event=>{
+    const side=event.target.dataset.side;
+    if(!duel||!result||(side!=='0'&&side!=='1'))return;
+    const candidate=result.captains[Number(event.target.value)];
+    if(!candidate||candidate.id===duelIds[1-side])return;
+    duelIds[side]=candidate.id;
+    render();
+    const picks=output.querySelector('#dd-pickers');
+    if(!picks)return;
+    picks.hidden=false;
+    output.querySelector('[data-act="change-pair"]').setAttribute('aria-expanded','true');
+    picks.querySelector('[data-side="'+side+'"]').focus({preventScroll:true});
   },{signal});
   field('player').addEventListener('change',priceInput,{signal});
   panel.addEventListener('keydown',event=>{
@@ -336,7 +390,24 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       sheet.scrollTop=0;
       return;
     }
-    if(view){mode=view;limit=10;}
+    if(act==='change-pair'){
+      const picks=output.querySelector('#dd-pickers');
+      picks.hidden=!picks.hidden;
+      button.setAttribute('aria-expanded',String(!picks.hidden));
+      if(!picks.hidden)picks.querySelector('select').focus();
+      return;
+    }
+    if(act==='compare'||act==='advice'){
+      duel=act==='compare'&&result.captains.length>=2;
+      duelIds=[];
+      mode='captains';
+      render();
+      const target=duel?output.querySelector('[data-act=advice]'):tabs.querySelector('[data-view=captains]');
+      target.focus({preventScroll:true});
+      tabs.scrollIntoView?.({block:'start'});
+      return;
+    }
+    if(view){mode=view;limit=10;duel=false;duelIds=[];}
     if(!participant&&act==='auto'&&reading)useReading();
     if(act==='sign'){
       manual=true;

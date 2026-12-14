@@ -66,6 +66,15 @@ export function availability(p){
   return 'Fue titular en '+p.starts+' de los últimos '+p.games+' partidos. Aún no hay pronóstico para esta jornada.';
 }
 
+export function priceWatch(p,alt){
+  let price='';
+  if(alt?.mult===2&&alt.price-5e6<=350000&&alt.premiums[3]>p.extra)
+    price=' Si '+alt.name+' baja de 5 M, pasaría a ×3 y sería mi primera opción con los datos de hoy.';
+  else if(alt&&p.mult===3&&5e6-p.price<=350000&&p.premiums[2]<alt.extra)
+    price=' Si '+p.name+' llega a 5 M, bajaría a ×2 y preferiría a '+alt.name+'.';
+  return price;
+}
+
 export function captainAdvice(p,alt,context){
   const side=p.fixture?.home?'en casa':'fuera';
   const values=p.history?.filter(g=>g.base!==null&&g.home===p.fixture.home)??[];
@@ -79,11 +88,7 @@ export function captainAdvice(p,alt,context){
       'El brazalete aporta '+num(p.extra)+' puntos extra.');
   const plan=alt?'Si '+p.name+' apunta al banquillo, mi alternativa es '+alt.name+' siempre que salga de inicio.':
     'Si apunta al banquillo, revisa el once antes del cierre.';
-  let price='';
-  if(alt?.mult===2&&alt.price-5e6<=350000&&alt.premiums[3]>p.extra)
-    price=' Si '+alt.name+' baja de 5 M, pasaría a ×3 y sería mi primera opción con los datos de hoy.';
-  else if(alt&&p.mult===3&&5e6-p.price<=350000&&p.premiums[2]<alt.extra)
-    price=' Si '+p.name+' llega a 5 M, bajaría a ×2 y preferiría a '+alt.name+'.';
+  const price=priceWatch(p,alt);
   return [['Por qué',reason.trim()],['El partido',matchup(p,context)],['Qué vigilar',availability(p)+' '+plan+price]];
 }
 

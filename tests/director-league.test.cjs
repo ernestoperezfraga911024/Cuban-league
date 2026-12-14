@@ -115,3 +115,89 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
 });
+
+test('el consejo, la pizarra y el duelo reutilizan el mismo once y preservan el simulador',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>'),w=dom.window;
+  const visit=new w.AbortController(),original=global.document;
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  let requests=0,reads=0;
+  const forecasts=[...a.round.clubs].map(([team,f])=>({
+    team,home:f.home?team:f.opponent,away:f.home?f.opponent:team,season:'2026-27',
+    matchday:17,kickoff_at:'2026-12-19T13:00Z',status:'published',
+    players:a.catalog.players.slice(0,11).map((p,i)=>({id:p.id,probability:i?85:93}))
+  }));
+  t.mock.method(global,'fetch',async url=>{
+    requests++;
+    return {ok:true,json:async()=>url.pathname.endsWith('forecast_season_public')?forecasts:[]};
+  });
+  for(const p of a.catalog.players){
+    p.photo='catalog/faces/'+p.id+'.webp';
+    p.crest='catalog/crests/villarreal.webp';
+  }
+  a.market.players[1].name='<img src=x onerror=alert(1)>';
+  const host=w.document.querySelector('#panel'),find=s=>host.querySelector(s);
+  start(host,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+    points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+    readSports:async()=>{reads++;return {scoring:a.scoring,calendar:[]};}});
+  await new Promise(resolve=>setImmediate(resolve));
+  const name=find('.dd-identity strong').textContent;
+  const hero=find('.dd-totals').textContent;
+  assert.ok(find('.dd-identity .dd-kit img[src^="catalog/faces/"]'));
+  assert.ok(find('.dd-identity .dd-badge'));
+  assert.ok(find('.dd-form .dd-bars'));
+  assert.ok(find('.dd-odds .dd-grid'));
+  assert.ok(!find('[onerror]'));
+  const price=find('[data-field=value]');
+  price.value='8,25';
+  find('.dd-alternative').click();
+  assert.equal(host.dataset.mode,'duel');
+  assert.equal(find('.dd-contenders strong').textContent,name);
+  assert.equal(host.querySelectorAll('.dd-measure').length,5);
+  assert.equal(find('.dd-trials').textContent,'10.000 simulaciones');
+  assert.equal(host.querySelectorAll('.dd-odds .dd-grid>div').length,12);
+  find('[data-act=change-pair]').click();
+  for(const side of [0,1]){
+    const select=find('[data-side="'+side+'"]');
+    const other=find('[data-side="'+(1-side)+'"]');
+    assert.equal(select.options[other.selectedIndex].disabled,true);
+    select.selectedIndex=side+2;
+    const next=select.options[select.selectedIndex].textContent;
+    select.dispatchEvent(new w.Event('change',{bubbles:true}));
+    assert.equal(host.querySelectorAll('.dd-contenders strong')[side].textContent,next);
+    assert.equal(find('#dd-pickers').hidden,false);
+  }
+  assert.ok(!find('[onerror]'));
+  find('[data-act=advice]').click();
+  assert.equal(find('.dd-identity strong').textContent,name);
+  assert.equal(find('.dd-totals').textContent,hero);
+  find('[data-view=team]').click();
+  assert.equal(host.querySelectorAll('.dd-starter').length,11);
+  assert.equal(find('.dd-skipper .dd-surname').textContent,name);
+  find('[data-act=compare]').click();
+  assert.equal(find('.dd-contenders strong').textContent,name);
+  assert.equal(find('[data-field=value]'),price);
+  assert.equal(price.value,'8,25');
+  assert.equal(reads,1);assert.equal(requests,3);
+  assert.ok(!find('[data-area=brief]'));
+});
+
+test('sin pronóstico publicado o sin simulaciones no inventa porcentajes ni contrincantes',()=>{
+  const {captainCard,duelView,compareLink,pairFor}=require('../director/views.mjs');
+  const {historyBars}=require('../director/insights.mjs');
+  const p={id:'5',name:'Cinco',club:'Azul',extra:3,mult:2,base:3,probability:null,starts:3,games:4};
+  const q={...p,id:'6',name:'Seis'};
+  const helpers={escape:v=>v,portrait:()=>'',match:()=>''};
+  assert.equal(compareLink(1),'');
+  const html=captainCard(p,null,false,false,helpers);
+  assert.match(html,/Capitán provisional/);assert.match(html,/3\/4 de inicio/);
+  assert.doesNotMatch(html,/dd-alternative|undefined|NaN/);
+  const pair=pairFor([q,p],q,['retirado','6']);
+  assert.deepEqual(pair,[q,p]);
+  const duel=duelView({captains:[p,q],round:{day:17}},q,pair,helpers);
+  assert.match(duel,/Sin pronóstico/);
+  assert.doesNotMatch(duel,/simulaciones|undefined|NaN|data-act="change-pair"/);
+  const bars=historyBars([{day:1,base:null},{day:2,base:0},{day:3,base:-1}]);
+  assert.match(bars,/empty/);assert.match(bars,/<b>0<\/b>/);assert.match(bars,/minus/);
+});
