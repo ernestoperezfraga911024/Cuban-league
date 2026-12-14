@@ -1,7 +1,15 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-13",
+  "updated_on": "2026-12-14",
   "incidents": [
+    {
+      "code": "mister-private-balance-detail",
+      "status": "regression-tested-awaiting-run",
+      "failure": "El primer intento identificó la plantilla y el control del saldo, sin obtener una cifra verificable. El mercado se publicó normalmente.",
+      "prevention": "Comprobar dos lecturas de la cifra exacta, separar créditos y saldo y consultar solo el detalle de euros en la pestaña auxiliar. Descartar importes abreviados, pujas y datos sin titular verificado.",
+      "tests": ["tests/market-scroll.browser.cjs", "tests/market-scheduler.test.cjs"],
+      "evidence": "La ejecución 49326308833 del 14/12/2026 terminó con el mercado publicado y sin importe privado. El formato real del detalle aún requiere validación en main."
+    },
     {
       "code": "official-xi-stale-profiles-j16",
       "status": "regression-tested-awaiting-run",
