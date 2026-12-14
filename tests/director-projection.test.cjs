@@ -80,6 +80,13 @@ test('explicación móvil con notas, seis pesos, riesgo y nombres escapados',()=
   assert.equal(d.querySelectorAll('.dd-bars span').length,6);
   assert.equal(d.querySelectorAll('.dd-sum>div').length,8);
   assert.equal(d.querySelector('jugador'),null);
+  for(const [start,sub] of [[2/3,.016],[.334,.333],[.755,.145],[0,0],[1,0]]){
+    const captain={...p,scenarios:{...p.scenarios,start,sub,unused:1-start-sub}};
+    const view=new JSDOM(comparison({...result,xi:{captain}},()=>'')).window.document;
+    const shares=[...view.querySelectorAll('.dd-chances b')].map(el=>parseInt(el.textContent,10));
+    assert.equal(shares.length,3);assert.equal(shares.reduce((a,b)=>a+b,0),100);
+    assert.ok(shares.every(x=>x>=0&&x<=100));
+  }
   assert.match(d.body.textContent,/10\.000 simulaciones/);assert.match(d.body.textContent,/5 %/);
 });
 test('el informe contrasta ficha y resultado, respeta ausencias y deja desacuerdos pendientes',()=>{

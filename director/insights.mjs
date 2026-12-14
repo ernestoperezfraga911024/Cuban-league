@@ -4,6 +4,16 @@ import {simulate} from './simulate.mjs?v=276';
 const label={season:'Temporada',recent:'Últimas 5',venue:'Mismo campo',opponent:'Rival por posición',
   typical:'Mediana',starter:'Titularidad'};
 const percent=x=>x>0&&x<.005?'&lt;1 %':x<1&&x>.995?'&gt;99 %':Math.round(100*x)+' %';
+// Allocate the last percentage points to the largest fractions. These are
+// mutually exclusive states, so the three displayed shares must add to 100.
+function roleShares({start,sub,unused}){
+  const exact=[start,sub,unused].map(x=>x*100);
+  const ints=exact.map(Math.floor);
+  const order=[0,1,2].sort((a,b)=>(exact[b]-ints[b])-(exact[a]-ints[a]));
+  const missing=100-ints.reduce((sum,n)=>sum+n,0);
+  for(const i of order.slice(0,missing))ints[i]++;
+  return ints.map(n=>n+' %');
+}
 export function equation(p){
   if(!p?.parts)return '';
   return `<div class="dd-math">
@@ -36,13 +46,14 @@ export function comparison(result,escape){
   const shortest=[...stats].sort((a,b)=>a.low-b.low)[0];
   const highest=[...stats].sort((a,b)=>b.high-a.high)[0];
   const best=result.xi?.captain;
+  const shares=best?.scenarios&&roleShares(best.scenarios);
   const rows=[...stats].sort((a,b)=>b.win-a.win).map(({p,win,high,low})=>`<div class="${best===p?'chosen':''}">
     <span><b>${escape(p.name)}</b> ${mult(p)}<i style="--share:${100*win}%"></i></span>
     <strong>${percent(win)}</strong><span>${percent(high)}</span><span>${percent(low)}</span></div>`).join('');
   return `<section class="dd-odds" aria-label="Simulaciones del brazalete">
     <h4>Riesgo · 10.000 simulaciones</h4>
     ${best?.scenarios?`<p>Escenarios para ${escape(best.name)}</p>
-    <div class="dd-chances"><span>Titular <b>${percent(best.scenarios.start)}</b></span><span>Entra <b>${percent(best.scenarios.sub)}</b></span><span>Sin jugar <b>${percent(best.scenarios.unused)}</b></span></div>
+    <div class="dd-chances"><span>Titular <b>${shares[0]}</b></span><span>Entra <b>${shares[1]}</b></span><span>Sin jugar <b>${shares[2]}</b></span></div>
     <small>${best.probability===null?'Estimación provisional según sus últimas titularidades.':'Con el pronóstico de titularidad vigente.'} Aquí simulamos si juega y cómo puntúa en cada caso. El riesgo se muestra aparte y no descuenta puntos del once.</small>`:''}
     <div class="dd-grid"><div><span>Candidato</span><span>Mejor<br>extra</span><span>Más de<br>15 pts</span><span>0 pts<br>o menos</span></div>${rows}</div>
     <p>Menor riesgo de cero o menos · <b>${escape(shortest.p.name)}</b></p>
