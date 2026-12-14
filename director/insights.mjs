@@ -45,7 +45,7 @@ export function comparison(result,escape){
   if(!stats.length)return '';
   const shortest=[...stats].sort((a,b)=>a.low-b.low)[0];
   const highest=[...stats].sort((a,b)=>b.high-a.high)[0];
-  const best=result.xi?.captain;
+  const best=(result.xi||result.draft)?.captain;
   const shares=best?.scenarios&&roleShares(best.scenarios);
   const rows=[...stats].sort((a,b)=>b.win-a.win).map(({p,win,high,low})=>`<div class="${best===p?'chosen':''}">
     <span><b>${escape(p.name)}</b> ${mult(p)}<i style="--share:${100*win}%"></i></span>

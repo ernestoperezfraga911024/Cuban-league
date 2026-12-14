@@ -1,5 +1,5 @@
-import {breakdown} from './insights.mjs?v=276';
-import {bestXI} from './core.mjs?v=276';
+import {breakdown} from './insights.mjs?v=277';
+import {bestXI} from './core.mjs?v=277';
 import {num,mult,availability,matchup} from './advice.mjs?v=276';
 
 const lines=[['DL','Delanteros'],['MC','Centrocampistas'],['DF','Defensas'],['PT','Portero']];
@@ -14,7 +14,8 @@ const shortName=name=>name.replace(/^\p{L}\.\s+/u,'');
 // The optimizer supplies the XI. Keep each player's Mister position, without
 // suggesting a specific tactical flank or changing the optimizer's array.
 export function pitch(result,{escape,portrait,state}){
-  const {xi,own}=result;
+  const {own,draft}=result;
+  const xi=result.xi||draft;
   const provisional=xi.lineup.some(p=>p.probability===null);
   const player=(p,dense)=>{
     const captain=p===xi.captain,points=num(estimate(p,xi));
@@ -31,14 +32,17 @@ export function pitch(result,{escape,portrait,state}){
   };
   const groups=lines.map(([position,label])=>{
     const group=own.filter(p=>xi.lineup.includes(p)&&p.position===position);
-    if(!group.length)return '';
+    const gaps=(draft?.gaps||[]).filter(pos=>pos===position);
+    const size=group.length+gaps.length;
+    if(!size)return '';
+    const empty=gaps.map(()=>`<span class="dd-open-slot"><b>+</b>Falta ${position}</span>`).join('');
     // A six-man midfield has two rows of three, even on a small phone.
-    return `<div class="dd-line" role="group" aria-label="${label}" data-position="${position}" data-size="${group.length}">
-      ${group.map(p=>player(p,group.length>=4)).join('')}</div>`;
+    return `<div class="dd-line" role="group" aria-label="${label}" data-position="${position}" data-size="${size}">
+      ${group.map(p=>player(p,size>=4)).join('')}${empty}</div>`;
   }).join('');
   return `<section class="dd-xi" aria-label="Once recomendado">
-    <div class="dd-xi-head"><div><b>${escape(xi.formation)}</b><small>${provisional?'Provisional':'Mi once'}</small></div>
-      <div><b>${num(xi.total)}</b><small>pts estimados</small></div></div>
+    <div class="dd-xi-head"><div><b>${escape(xi.formation)}</b><small>${draft?'Por completar':provisional?'Provisional':'Mi once'}</small></div>
+      <div><b>${num(xi.total)}</b><small>${draft?'subtotal de '+xi.lineup.length:'pts estimados'}</small></div></div>
     <div class="dd-pitch">${grass}${groups}</div>
     <div class="dd-pitch-note"><small>${xi.captain?'El extra de '+escape(xi.captain.name)+' ya está incluido.':'Sin capitán recomendado.'}</small>
       <small>Toca a un jugador para ver por qué lo alinearía.</small></div>
@@ -64,7 +68,7 @@ export function replacement(result,p){
 }
 
 export function playerReport(result,p,venues,{escape,portrait,match,limits,millions}){
-  const {xi}=result;
+  const xi=result.xi||result.draft;
   const captain=p===xi.captain,game=matchup(p,venues);
   const points=captain?num(p.base)+' de base y '+num(p.extra)+' extra con el '+mult(p):num(p.base)+' puntos de base';
   return `<div class="dd-report-body">
@@ -76,7 +80,7 @@ export function playerReport(result,p,venues,{escape,portrait,match,limits,milli
     <h4>${match(p)}</h4>
     <p>${escape(availability(p))}</p>
     ${game?'<p>'+escape(game)+'</p>':''}
-    <h4>Plan B</h4><p>${escape(replacement(result,p))}</p>
+    ${result.xi?'<h4>Plan B</h4><p>'+escape(replacement(result,p))+'</p>':'<p>Completa el once para comparar sustituciones.</p>'}
     ${p.parts?breakdown(p):p.recent.length?'<h4>Últimas puntuaciones de base</h4><p>'+p.recent.map(r=>'J'+r.day+' <b>'+r.base+'</b>').join(' · ')+'</p>':''}
     <details class="dd-help"><summary>Valor y brazalete</summary>
       <p>${p.price===p.value?'Valor de mercado':'Valor simulado'} · ${millions(p.price)} · ${mult(p)}</p>

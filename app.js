@@ -1,4 +1,4 @@
-const APP_VERSION='276-20261214-puntos';
+const APP_VERSION='277-20261214-liga';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5539,22 +5539,25 @@ function syncModalLock(){
   const anyOpen=['playerModal','lineupModal','achievementDetailModal','installModal'].some(id=>$(id)&&!$(id).hidden);
   document.body.classList.toggle('modal-open',anyOpen);
 }
-// This only avoids loading private tools for unrelated visits. The account
-// and server permission are verified separately before mounting any controls.
+// The profile picker selects a team, never a credential. Only the owner
+// route can enter the authenticated pilot. Everyone else gets public sports.
 let directorVisit=null;
 function connectDirector(participantId){
   directorVisit?.abort();
   directorVisit=null;
-  const own=()=>participantId===1&&window.CubanLeagueViewer?.getChoice()?.participantId===participantId;
-  if(!own())return;
+  const own=()=>window.CubanLeagueViewer?.getChoice()?.participantId===participantId;
+  if(!Number.isInteger(participantId)||participantId<1||participantId>19||!own())return;
   const config=window.CUBAN_LEAGUE_SUPABASE;
   try{
-    const key='sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token';
-    if(!localStorage.getItem(key))return;
+    const privatePilot=participantId===1;
+    const team=privatePilot?null:activeParticipants().find(p=>p.id===participantId);
+    if(!privatePilot&&!team)return;
+    const key=privatePilot?'sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token':null;
+    if(privatePilot&&!localStorage.getItem(key))return;
     const visit=directorVisit=new AbortController();
     const {signal}=visit;
     window.addEventListener('cuban-viewer-change',()=>{if(!own())visit.abort();},{signal});
-    window.addEventListener('storage',event=>{
+    if(privatePilot)window.addEventListener('storage',event=>{
       if(event.key===null)return visit.abort();
       if(event.key===key){
         try{
@@ -5565,13 +5568,14 @@ function connectDirector(participantId){
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
     const host=$('profileSummaryPanel');
-    import('./director/access.mjs?v=276').then(module=>{
-      if(!signal.aborted&&own()&&host?.isConnected) return module.mount({
+    const route=privatePilot?import('./director/access.mjs?v=277'):import('./director/league.mjs?v=277');
+    route.then(module=>{
+      if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
         host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
-        catalog:()=>PLAYER_CATALOG
+        catalog:()=>PLAYER_CATALOG,...(team?{participant:{id:team.id,name:team.name},selected:own}:{})
       });
     }).catch(()=>visit.abort());
-  }catch{/* A blocked storage or module must never prevent opening a public profile. */}
+  }catch{/* The public profile must remain usable if the director is unavailable. */}
 }
 function closePlayer(){
   const modal=$('playerModal');

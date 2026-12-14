@@ -1,0 +1,53 @@
+// Load the full panel only when expanded. Public budgets live only inside
+// the current open instance. Closing it cancels any pending data requests.
+export function entry(options){
+  const {host,visit,verify,participant}=options;
+  const {signal}=visit;
+  if(!document.getElementById('director-css')){
+    const link=document.createElement('link');
+    link.id='director-css';
+    link.rel='stylesheet';
+    link.href=new URL('./director.css?v=277',import.meta.url).href;
+    document.head.append(link);
+  }
+  const box=document.createElement('section');
+  box.className='director';
+  box.innerHTML='<button class="dd-entry" type="button" aria-controls="dd-content" aria-expanded="false"><span>Director deportivo</span><small>'+(participant?'Estadísticas':'Privado')+'</small><span aria-hidden="true">+</span></button><div id="dd-content" hidden></div>';
+  host.prepend(box);
+  const button=box.querySelector('button'),panel=box.lastElementChild;
+  let session=null;
+  const close=()=>{
+    session?.abort();
+    session=null;
+    panel.replaceChildren();
+  };
+  signal.addEventListener('abort',()=>{close();box.remove();},{once:true});
+  document.addEventListener('visibilitychange',async()=>{
+    if(document.hidden)box.hidden=true;
+    else if(!await verify())visit.abort();
+    else if(!signal.aborted&&!document.hidden)box.hidden=false;
+  },{signal});
+  button.addEventListener('click',async()=>{
+    panel.hidden=!panel.hidden;
+    button.setAttribute('aria-expanded',String(!panel.hidden));
+    button.lastElementChild.textContent=panel.hidden?'+':'−';
+    if(panel.hidden){
+      if(participant)close();
+      return;
+    }
+    if(session)return;
+    const current=session=new AbortController();
+    panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
+    try{
+      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=277'),
+        participant?null:import('./brief.mjs?v=277')]);
+      if(current.signal.aborted)return;
+      if(!ok||signal.aborted)return visit.abort();
+      ui.start(panel,{...options,visit:current,reportTools});
+    }catch{
+      if(current.signal.aborted)return;
+      close();
+      panel.textContent='No se pudo cargar. Cierra y vuelve a abrir el director.';
+    }
+  },{signal});
+}

@@ -241,3 +241,6 @@
 #playerModal .director .dd-chances{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px;background:#1b382a;border-radius:9px;padding:8px 9px;margin:6px 0}
 #playerModal .director .dd-chances b{display:block;font-size:15px;text-align:center}
 #playerModal .director .dd-chances span:last-child b{color:var(--dd-forest)}
+#playerModal .director .dd-open-slot{flex:1 1 0;max-width:33%;display:grid;justify-items:center;gap:4px;text-align:center;color:#fae6b2;font-size:11px;font-weight:700}
+#playerModal .director .dd-open-slot b{display:grid;place-items:center;width:clamp(36px,12cqi,55px);aspect-ratio:1;border:1.5px dashed #edd8a1;border-radius:50%;background:#112f22aa;font-size:22px}
+#playerModal .director .dd-line[data-size="6"] .dd-open-slot{max-width:100%}

@@ -1,3 +1,4 @@
+import {entry} from './entry.mjs?v=277';
 // A public profile selection is a preference, never a credential.
 // The sole administrator is verified by the existing server-side RPC.
 // Revisit this grant before onboarding another administrator. No account
@@ -42,46 +43,12 @@ export async function mount(options){
   signal.addEventListener('abort',cleanup,{once:true});
   const verify=()=>authorized(client,signal).catch(()=>false);
   if(!await verify()||!host.isConnected||signal.aborted)return visit.abort();
-  if(!document.getElementById('director-css')){
-    const link=document.createElement('link');
-    link.id='director-css';
-    link.rel='stylesheet';
-    link.href=new URL('./director.css?v=276',import.meta.url).href;
-    document.head.append(link);
-  }
-  const box=document.createElement('section');
-  box.className='director';
-  box.innerHTML='<button class="dd-entry" type="button" aria-controls="dd-content" aria-expanded="false"><span>Director deportivo</span><small>Privado</small><span aria-hidden="true">+</span></button><div id="dd-content" hidden></div>';
-  host.prepend(box);
-  const button=box.querySelector('button'),panel=box.lastElementChild;
-  let launched=false;
-  signal.addEventListener('abort',()=>box.remove(),{once:true});
-  document.addEventListener('visibilitychange',async()=>{
-    if(document.hidden)box.hidden=true;
-    else if(!await verify())visit.abort();
-    else if(!signal.aborted&&!document.hidden)box.hidden=false;
-  },{signal});
-  button.addEventListener('click',async()=>{
-    panel.hidden=!panel.hidden;
-    button.setAttribute('aria-expanded',String(!panel.hidden));
-    button.lastElementChild.textContent=panel.hidden?'+':'−';
-    if(panel.hidden||launched)return;
-    launched=true;
-    panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
-    try{
-      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=276')]);
-      if(!ok||signal.aborted)return visit.abort();
-      const readPrivate=async requestSignal=>{
-        const brief=await client.rpc('get_director_brief').abortSignal(requestSignal);
-        if(requestSignal.aborted)return null;
-        if(!brief.error)return brief.data;
-        const {data,error}=await client.rpc('get_director_context').abortSignal(requestSignal);
-        return error||requestSignal.aborted?null:data;
-      };
-      ui.start(panel,{...options,verify,readPrivate});
-    }catch{
-      launched=false;
-      panel.textContent='No se pudo cargar. Cierra y vuelve a abrir el director.';
-    }
-  },{signal});
+  const readPrivate=async requestSignal=>{
+    const brief=await client.rpc('get_director_brief').abortSignal(requestSignal);
+    if(requestSignal.aborted)return null;
+    if(!brief.error)return brief.data;
+    const {data,error}=await client.rpc('get_director_context').abortSignal(requestSignal);
+    return error||requestSignal.aborted?null:data;
+  };
+  entry({...options,verify,readPrivate});
 }
