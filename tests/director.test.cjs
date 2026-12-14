@@ -269,6 +269,8 @@ test('el saldo automático admite simulaciones, evita contar un ingreso dos vece
   const readPrivate=async()=>{
     count++;
     if(amount==null)throw Error('offline');
+    if(amount==='rounded')return {status:'rounded',balance:null,estimate:-2600000,unit:100000,
+      observedAt:input.market.capturedAt,marketAt:input.market.capturedAt};
     return {status:'ok',observedAt:input.market.capturedAt,marketAt:input.market.capturedAt,balance:amount};
   };
   const el=w.document.querySelector('#panel'),find=sel=>el.querySelector(sel);
@@ -287,6 +289,12 @@ test('el saldo automático admite simulaciones, evita contar un ingreso dos vece
   amount=3000000;
   find('[data-act=refresh]').click();await wait();
   assert.equal(balance.value,'3');assert.equal(income.value,'0');
+  amount='rounded';find('[data-act=refresh]').click();await wait();
+  assert.equal(balance.value,'-2,6');assert.match(find('[data-text=reading]').textContent,/aproximado/);
+  set(income,'5,1');assert.equal(el.querySelectorAll('.dd-row').length,0);
+  assert.match(find('[data-text=net]').textContent,/2.400.000/);
+  set(balance,'-2,6');assert.equal(el.querySelectorAll('.dd-row').length,2);
+  find('[data-act=auto]').click();
   amount=null;find('[data-act=refresh]').click();await wait();
   assert.equal(balance.value,'');assert.match(find('[data-text=reading]').textContent,/Sin saldo verificado/);
   visit.abort();assert.equal(el.textContent,'');

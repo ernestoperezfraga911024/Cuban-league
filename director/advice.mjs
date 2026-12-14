@@ -7,11 +7,14 @@ export const mult=p=>'×'+String(p.mult).replace('.',',');
 const fresh=(date,now,maxAge)=>Number.isFinite(date)&&date<=now+300000&&date+maxAge>now;
 
 export function balanceReading(data,capturedAt,now){
-  if(data?.status!=='ok'||!Number.isSafeInteger(data.balance)||Math.abs(data.balance)>9999999999||
+  const rounded=data?.status==='rounded'&&data.balance===null;
+  const value=rounded?data.estimate:data?.balance,margin=rounded?data.unit:0;
+  if(rounded&&(![1,10,100,1000,10000,100000,1000000].includes(margin)||value%margin!==0))return null;
+  if((!rounded&&data?.status!=='ok')||!Number.isSafeInteger(value)||Math.abs(value)>9999999999||
      Date.parse(data.marketAt)!==capturedAt)return null;
   const at=Date.parse(data.observedAt);
   if(!fresh(at,now,12*hour)||at<capturedAt-300000||at>capturedAt+30*60000)return null;
-  return {value:data.balance,at};
+  return {value,at,margin};
 }
 
 export function venueContext(data,now){
@@ -84,7 +87,7 @@ export function purchaseAdvice(p,funds,context){
   const entry=p.replaced?'Entraría por '+p.replaced.name+(p.asCaptain?' y llevaría el brazalete':'')+'. ':'';
   const impact=entry+'El once ganaría '+num(p.gain)+' puntos estimados. ';
   const cost=(p.free?'A su valor de referencia de ':'Tras pagar ')+euro(p.cost)+', quedarían '+
-    euro(funds.net-p.cost)+' en tu cuenta'+(funds.reserve?' ('+euro(funds.available-p.cost)+' sin tocar la reserva)':'')+'.';
+    (funds.margin?'al menos ':'')+euro(funds.net-p.cost)+' en tu cuenta'+(funds.reserve?' ('+euro(funds.available-p.cost)+' sin tocar la reserva)':'')+'.';
   return [['Mi decisión',condition+impact+cost],['El partido',matchup(p,context)],['Qué vigilar',availability(p)+
     (p.free?' Comprueba que esté en subasta.':' Comprueba que su cláusula esté disponible.')]];
 }

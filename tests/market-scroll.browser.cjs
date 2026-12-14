@@ -103,6 +103,12 @@ test('el detalle de euros admite el importe completo sin tocar créditos, compra
     assert.deepEqual(events,['1']);
     field='<div class="balance"><button class="money">−1.234.567</button><button class="credits">500</button></div>';
     assert.deepEqual(await readBalance(feed,current),{status:'ok',balance:-1234567});
+    field='<button class="balance"><i></i>−2,60 M</button>';
+    assert.deepEqual(await readBalance(feed,current),{status:'rounded',estimate:-2600000,unit:10000});
+    field='<button class="balance"><i></i>7,5K</button>';
+    assert.deepEqual(await readBalance(feed,current),{status:'rounded',estimate:7500,unit:100});
+    field='<button class="balance"><i></i>2,6M</button><button class="balance">4,5M</button>';
+    assert.equal((await readBalance(feed,current)).status,'ambiguous');
     field='<form><button class="balance" onclick="console.log(2)">Comprar créditos</button></form>';
     const failed=await readBalance(feed,current);
     assert.equal(failed.status,'not_found');

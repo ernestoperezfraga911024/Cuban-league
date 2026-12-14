@@ -69,7 +69,7 @@ export async function mount(options){
     launched=true;
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=272')]);
+      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=273')]);
       if(!ok||signal.aborted)return visit.abort();
       const readPrivate=async requestSignal=>{
         const {data,error}=await client.rpc('get_director_context').abortSignal(requestSignal);
