@@ -2,6 +2,7 @@
 // Node 22.13+. Read only. Private input and generated SQL stay outside the repo.
 const fs=require('node:fs'),{execFileSync}=require('node:child_process');
 const {prepare,analyze}=require('../director/core.mjs');
+const {simulate,trials}=require('../director/simulate.mjs');
 const {upcoming}=require('../director/round.mjs');
 const {snapshot,selectXI,assess}=require('../director/brief.mjs');
 const {hour,venueContext,matchup}=require('../director/advice.mjs');
@@ -57,21 +58,26 @@ function calculate(data,packet,now){
   check(round?.day===packet.day&&round.start===Date.parse(packet.kickoff),'calendar_mismatch');
   check(Date.parse(market.capturedAt)===Date.parse(packet.marketAt),'market_changed');
   const model=gameModel(rows);
-  const result=analyze(prepare({market,model,catalog,round,health,past,rows,now}));
+  const result=analyze(prepare({market,model,catalog,round,health,past,rows,now,scoring:packet.scoring,calendar:packet.calendar}));
   check(result.capturedAt>now-24*hour&&result.capturedAt<=now+300000,'stale_market');
   const allowed=new Set(Array.isArray(packet.allowed)?packet.allowed:[]);
   const venues=venueContext(packet,now);
   const deals=packet.stage!==1&&now<round.cutoff?result.deals.filter(p=>allowed.has(p.id)&&p.gain>=1&&
     p.scores.length>=2&&p.probability!==null&&p.chance>=.7&&!['injured','doubt','suspended'].includes(p.status)):[];
+  const risks=simulate(result).map(({p,win,high,low})=>({id:p.id,bestExtra:+win.toFixed(3),
+    above15:+high.toFixed(3),atMostZero:+low.toFixed(3),unused:+p.scenarios.unused.toFixed(3)}));
   const detail=p=>({id:p.id,name:p.name,role:p.position,club:p.team,opponent:p.rival,home:p.fixture?.home,
-    status:p.status,probability:p.probability,starts:[p.starts,p.games],base:+p.base.toFixed(2),scores:p.scores,
+    status:p.status,probability:p.probability,starts:[p.starts,p.games],base:+p.base.toFixed(2),scores:p.scores.slice(-5),
+    ...(p.parts?{mean:+p.average.toFixed(2),n:p.scores.length,venueN:p.parts[2].n,vsN:p.parts[3].n,
+      contributions:Object.fromEntries(p.parts.map(a=>[a.key,+(a.value*a.weight/100).toFixed(2)]))}:{}),
     extra:+p.extra.toFixed(2),mult:p.mult,value:p.value,eligible:p.eligible,match:matchup(p,venues)});
   const shortlist=[false,true].flatMap(free=>deals.filter(p=>p.free===free).slice(0,3)).map(p=>({...detail(p),
     cost:p.cost,free:p.free,gain:+p.gain.toFixed(1),replaces:p.replaced?.name}));
   return {result,deals,summary:{day:round.day,stage:packet.stage,marketAt:market.capturedAt,window:windowOpen(packet,now),
     captain:result.xi?.captain?.id,xi:result.xi?.lineup.map(p=>p.id),points:result.xi?.total.toFixed(1),
-    roster:result.own.map(detail),budgetChecked:Array.isArray(packet.allowed),shortlist,
-    reviews:(packet.previous||[]).slice(0,5).map(r=>assess(r,model,past)).filter(Boolean)}};
+    scoresAt:result.scoredAt?new Date(result.scoredAt).toISOString():null,
+    simulations:risks.length?trials:0,risks,roster:result.own.map(detail),budgetChecked:Array.isArray(packet.allowed),shortlist,
+    reviews:(packet.previous||[]).slice(0,5).map(r=>assess(r,model,past,packet.scoring,packet.calendar)).filter(Boolean)}};
 }
 function compose({result,deals},packet,editor,sha,now){
   check(!packet.done&&windowOpen(packet,now),'closed_or_already_saved');
@@ -81,7 +87,7 @@ function compose({result,deals},packet,editor,sha,now){
   check(!deal||deals.some(p=>p.id===deal),'unavailable_deal');
   check(Array.isArray(editor.sources)&&editor.sources.length>0&&editor.sources.every(s=>/^https:\/\/[a-z0-9.-]+\//i.test(s)),'sources_required');
   check(['complete','partial'].includes(editor.status)&&typeof editor.reason==='string'&&typeof editor.risk==='string','bad_editor');
-  const partial=pick.xi.some(p=>p.chance===null)||packet.stage===25&&!Array.isArray(packet.allowed);
+  const partial=!result.scoredAt||pick.xi.some(p=>p.chance===null)||packet.stage===25&&!Array.isArray(packet.allowed);
   return {version:'director-v1',day:packet.day,stage:packet.stage,kickoff:packet.kickoff,marketAt:packet.marketAt,sha,
     ...(packet.stage===48&&editor.lesson?{lesson:editor.lesson}:{}),
     model,pick,deal,status:partial?'partial':editor.status,reason:editor.reason,risk:editor.risk,sources:editor.sources};

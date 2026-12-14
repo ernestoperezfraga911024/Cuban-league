@@ -1,3 +1,4 @@
+import {project} from './projection.mjs?v=276';
 // Pure, read-only model. All money is integer euros. The price determining
 // captaincy is never the release clause or a proposed bid.
 export const factor=value=>value<5_000_000?3:value<=10_000_000?2:1.5;
@@ -51,7 +52,8 @@ function officialIndex(past,day,now){
   return {teams,games};
 }
 
-export function prepare({market,model,catalog,round,health=[],past=[],rows,now}){
+export function prepare(input){
+  const {market,model,catalog,round,health=[],past=[],rows,now}=input;
   const owners=new Map(market.managers.filter(m=>m.participantId!==20).map(m=>[m.id,m]));
   if(owners.get('4776132')?.participantId!==1||owners.get('4776132').name!=='Ernesto')throw Error('owner_mismatch');
   const {teams,games}=officialIndex(past,round.day,now);
@@ -97,6 +99,9 @@ export function prepare({market,model,catalog,round,health=[],past=[],rows,now})
       rival:catalog.clubsById.get(fixture?.opponent)?.name,probability,chance,status,starts,
       games:last.length,scores:scores.slice(-5),recent:recent.slice(-5)});
   }
+  const shared={shapes:formations(rows,round.day),round,capturedAt:Date.parse(market.capturedAt)};
+  const projection=project(raw,input);
+  if(projection)return {...shared,...projection};
   const prior=new Map();
   for(const [role,values] of rolePool){
     prior.set(role,{base:average(values),half:average(values.map(x=>bonus(x,10_000_001)))});
@@ -120,7 +125,7 @@ export function prepare({market,model,catalog,round,health=[],past=[],rows,now})
     }
     return {...p,adjustment,supported,base,premiums};
   });
-  return {players,shapes:formations(rows,round.day),round,capturedAt:Date.parse(market.capturedAt)};
+  return {...shared,players};
 }
 
 export function reprice(p,value){
