@@ -93,7 +93,13 @@
   #playerModal .director .dd-fields label:first-child{grid-column:1/-1}
   #playerModal .director .dd-sim .dd-fields{grid-template-columns:1fr auto}
 }
-@container (max-width:303px){
+@container (max-width:320px){
+  #playerModal .director .dd-head{gap:4px}
+  #playerModal .director .dd-head small{font-size:10.5px}
+  #playerModal .director .dd-head button{padding-inline:7px;font-size:12px}
+  #playerModal .director .dd-tabs button{font-size:11px}
+}
+@container (max-width:267px){
   #playerModal .director .dd-tabs{grid-template-columns:1fr 1fr}
 }
 #playerModal .director .dd-reasons{margin:10px 0 13px}
@@ -101,3 +107,85 @@
 #playerModal .director .dd-reasons b{color:var(--dd-forest);font-weight:750;display:block}
 #playerModal .director [data-text=reading]{flex:1 1 155px;color:#c9e4c7}
 #playerModal .director small a{color:inherit;text-decoration:underline}
+
+/* Recommended XI. All pitch styling stays within the private profile. */
+#playerModal .director .dd-xi{max-width:540px;margin:0 auto}
+#playerModal .director .dd-xi-head,
+#playerModal .director .dd-xi-head>div{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#playerModal .director .dd-xi-head{margin:9px 2px 8px;flex-wrap:wrap}
+#playerModal .director .dd-xi-head b{font-size:18px;letter-spacing:-.03em;font-weight:780}
+#playerModal .director .dd-xi-head>div:last-child b{color:var(--dd-forest)}
+#playerModal .director .dd-pitch{
+  position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-around;
+  border-radius:19px;border:1px solid #709f776b;
+  background:radial-gradient(ellipse at 48% 36%,#52a15640,transparent 76%),
+    repeating-linear-gradient(0deg,#091f1d12 0% 8.333%,#bbd68307 8.333% 16.666%),
+    linear-gradient(150deg,#256444,#19553c 60%,#123e2e);
+  box-shadow:inset 0 0 32px #042e2280;
+  padding:10px 6px;gap:8px;min-height:clamp(378px,114cqi,545px);box-sizing:border-box
+}
+#playerModal .director .dd-markings{
+  position:absolute;inset:0;width:100%;height:100%;stroke:#f3ffe95e;stroke-width:1.05;fill:none;pointer-events:none;z-index:-1
+}
+#playerModal .director .dd-line{display:flex;justify-content:space-evenly;align-items:center;width:100%;margin:auto 0}
+#playerModal .director .dd-line[data-size="6"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px;justify-items:center}
+#playerModal .director .dd-starter{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex:1 1 0;max-width:33%;min-width:0;min-height:0;gap:3px;padding:1px 0;background:transparent;border:0;
+  color:#fff;text-align:center;border-radius:10px;transition:background-color .15s ease;touch-action:manipulation
+}
+#playerModal .director .dd-line[data-size="6"] .dd-starter{width:100%;max-width:100%}
+#playerModal .director .dd-starter:is(:hover,:focus-visible,:active){background-color:#07271e5c}
+#playerModal .director .dd-kit{
+  width:clamp(40px,13.1cqi,64px);aspect-ratio:1;
+  display:grid;place-items:center;position:relative;color:#e5f3eb;font-weight:800;
+  border-radius:50%;background:#173628;box-shadow:0 0 0 1.5px #d8f3d77d,0 3px 6px #06261875
+}
+#playerModal .director .dd-skipper .dd-kit{
+  box-shadow:0 0 0 2px #f8d784,0 3px 8px #08251680
+}
+#playerModal .director .dd-kit>img:first-child:not(.dd-badge){
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;border-radius:50%
+}
+#playerModal .director .dd-badge{
+  position:absolute;bottom:-1px;right:0;width:34%;height:37%;object-fit:contain;filter:drop-shadow(0 1px 2px #051b18ce)
+}
+#playerModal .director .dd-armband{
+  position:absolute;top:0;left:-4px;color:#32260e;background:linear-gradient(130deg,#ffe9a8,#e7b74d);
+  display:grid;place-items:center;border-radius:50%;width:18px;height:18px;box-shadow:0 0 0 1px #63350896,0 2px 4px #07291e55;
+  font-size:12px;font-weight:900;line-height:1
+}
+#playerModal .director .dd-surname{
+  max-width:100%;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:1px;
+  font-size:clamp(11px,3.3cqi,14px);line-height:1.3;letter-spacing:-.025em;font-weight:750;
+  text-shadow:0 1px 3px #031d15,0 0 6px #042d1b9c
+}
+#playerModal .director .dd-estimate{
+  display:flex;align-items:center;justify-content:center;gap:3px;border-radius:7px;
+  background:#0b2b20eb;box-shadow:0 1px 2px #06322369,inset 0 0 0 1px #daffe52b;
+  padding:2px 7px;font-size:clamp(11px,3.4cqi,13px);font-weight:750;line-height:1.25;color:#eff8eb
+}
+#playerModal .director .dd-skipper .dd-estimate{color:#35280c;background:#f5d588;padding-inline:5px}
+#playerModal .director .dd-skipper .dd-estimate b{font-size:.9em;border-left:1px solid #6e4b1c55;padding-left:3px}
+#playerModal .director .dd-pitch-note{margin-top:8px;text-align:center}
+#playerModal .director .dd-report{
+  margin:auto;padding:0;width:min(390px,calc(100vw - 26px));max-height:85dvh;
+  color:var(--dd-ink);background:#10251b;border:1px solid #44664f;border-radius:21px;
+  box-shadow:0 15px 80px #0008;text-align:left;overflow:auto;overscroll-behavior:contain
+}
+#playerModal .director .dd-report::backdrop{background:#021710a1;backdrop-filter:blur(4px)}
+#playerModal .director .dd-report-body{padding:16px}
+#playerModal .director .dd-report-head{display:grid;grid-template-columns:40px 1fr 42px;align-items:center;gap:10px}
+#playerModal .director .dd-report-head b{font-size:17px}
+#playerModal .director .dd-report-head button{font-size:24px;line-height:1;border-radius:50%;padding:0}
+#playerModal .director .dd-report p{font-size:14px;color:#c8ded0}
+#playerModal .director .dd-report h4{color:var(--dd-forest)}
+@container (max-width:345px){
+  #playerModal .director .dd-pitch{padding-inline:3px}
+  #playerModal .director .dd-line[data-size="5"] .dd-surname{font-size:10.5px}
+  #playerModal .director .dd-skipper .dd-estimate{font-size:10.5px;padding-inline:3px}
+  #playerModal .director .dd-xi-head small{font-size:11px}
+  #playerModal .director .dd-armband{height:16px;width:16px;font-size:11px}
+  #playerModal .director .dd-xi-head>div{gap:5px}
+  #playerModal .director .dd-xi-head b{font-size:16px}
+}

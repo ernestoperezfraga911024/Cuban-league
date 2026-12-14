@@ -299,3 +299,104 @@ test('el saldo automático admite simulaciones, evita contar un ingreso dos vece
   assert.equal(balance.value,'');assert.match(find('[data-text=reading]').textContent,/Sin saldo verificado/);
   visit.abort();assert.equal(el.textContent,'');
 });
+
+const {pitch,replacement}=require('../director/pitch.mjs');
+const {num}=require('../director/advice.mjs');
+
+test('el campo respeta las posiciones del XI óptimo y suma el extra de un solo capitán',()=>{
+  for(const [df,mc,dl] of [[5,4,1],[4,4,2],[3,5,2],[3,3,4],[3,6,1],[4,6,0],[5,5,0]]){
+    const own=roles.flatMap((position,i)=>Array.from({length:[1,df,mc,dl][i]+1},(_,j)=>({
+      position,id:position+j,name:position+j,club:'Club',supported:true,chance:.8,base:4-j/4,probability:80,
+      eligible:position==='DF'&&j===1,extra:7.5,mult:3
+    })));
+    const formation=[df,mc,dl].join('-');
+    const xi=bestXI(own,new Map([[formation,[1,df,mc,dl]]]));
+    const order=xi.lineup.slice();
+    const dom=JSDOM.fragment(pitch({xi,own},{escape:String,portrait:()=>'',state:()=>''}));
+    const starters=[...dom.querySelectorAll('.dd-starter')];
+    assert.equal(starters.length,11);
+    assert.equal(new Set(starters.map(n=>n.dataset.starter)).size,11);
+    assert.equal(dom.querySelectorAll('.dd-armband').length,1);
+    assert.equal(dom.querySelector('.dd-xi-head b').textContent,formation);
+    assert.equal(dom.querySelector('.dd-xi-head div:last-child b').textContent,num(xi.total));
+    for(const n of starters){
+      const p=own[n.dataset.starter];
+      assert.ok(xi.lineup.includes(p));
+      assert.equal(n.closest('.dd-line').dataset.position,p.position);
+      assert.equal(n.classList.contains('dd-skipper'),p===xi.captain);
+      assert.equal(n.querySelector('.dd-estimate').firstChild.nodeValue,num(p.base+(xi.captain===p?p.extra:0)));
+    }
+    assert.deepEqual(xi.lineup,order);
+  }
+});
+
+test('plan B recalcula el sistema y el capitán cuando falta un titular',()=>{
+  const input=fixture();
+  input.market.players[1].value=2200000;
+  input.rows.push({participant_name:'Ernesto',matchday:13,lineup:['PT','DF','DF','DF','MC','MC','MC','MC','MC','DL','DL'].map(position=>({position}))});
+  input.market.players[13].ownerId='4776132';
+  input.round.clubs.get('valencia').odds.set('p14',70);
+  const result=analyze(prepare(input));
+  assert.equal(result.xi.captain.id,'2');
+  const advice=replacement(result,result.xi.captain);
+  assert.match(advice,/Jugador 13/);
+  assert.match(advice,/3‑5‑2/);
+  assert.match(advice,/brazalete pasaría/);
+  assert.match(replacement(result,result.own[0]),/no puedo completar/);
+  assert.equal(result.xi.captain.id,'2');
+});
+
+test('Mi once abre y cierra la ficha, mantiene el banquillo aparte y no pide datos nuevos',async t=>{
+  const dom=new JSDOM('<div id="panel"></div>',{url:'https://example.test'});
+  const w=dom.window,original=global.document;
+  global.document=w.document;
+  t.after(()=>{global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  const input=fixture(),visit=new w.AbortController(),el=w.document.querySelector('#panel');
+  const find=s=>el.querySelector(s);
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  const fore=[];
+  for(const [team,fixture] of input.round.clubs)fore.push({
+    season:'2026-27',status:'published',matchday:17,team,
+    home:fixture.home?team:fixture.opponent,away:fixture.home?fixture.opponent:team,
+    kickoff_at:'2026-12-19T13:00Z',players:input.catalog.players.slice(0,11).map(p=>({id:p.id,probability:90})),
+    candidates:input.catalog.players.slice(11).map(p=>({id:p.id,probability:70}))
+  });
+  let calls=0;
+  t.mock.method(global,'fetch',async url=>{calls++;return {ok:true,json:async()=>url.pathname.endsWith('forecast_season_public')?fore:[]};});
+  input.market.players[1].name='<script>alert(1)</script>';
+  input.market.players[1].value=3500000;
+  input.market.players[13].ownerId='4776132';
+  input.catalog.players[1].crest='javascript:alert(1)';
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  start(el,{visit,config:{url:'https://example.test',publishableKey:'test'},verify:async()=>true,
+    market:{read:async()=>input.market},points:{readRows:async()=>input.rows,snapshot:()=>({model:input.model})},
+    catalog:()=>input.catalog});
+  await settle();
+  find('[data-view=team]').click();
+  assert.equal(el.querySelectorAll('.dd-starter').length,11);
+  assert.equal(el.querySelectorAll('.dd-row').length,1);
+  assert.equal(find('.dd-pitch script'),null);
+  assert.equal(find('.dd-badge'),null);
+  const leader=find('.dd-skipper');
+  leader.click();
+  assert.equal(find('.dd-report').open,true);
+  assert.equal(find('.dd-report script'),null);
+  assert.equal(find('#dd-report-title').textContent,input.market.players[1].name);
+  const escape=new w.KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:'Escape'});
+  find('[data-act=close-report]').dispatchEvent(escape);
+  assert.equal(escape.defaultPrevented,true);
+  assert.equal(find('.dd-report').open,false);
+  find('[data-field=player]').value='3';
+  find('[data-field=value]').value='3,5';
+  find('[data-act=apply]').click();
+  assert.ok(find('[data-text=scenario]').textContent.includes('Jugador 2'));
+  assert.equal(el.querySelectorAll('.dd-armband').length,1);
+  assert.equal(calls,3);
+  input.market.players[0].ownerId='2';
+  find('[data-act=refresh]').click();await settle();
+  assert.equal(find('.dd-pitch'),null);
+  assert.match(el.textContent,/Faltan datos para completar/);
+  visit.abort();assert.equal(el.innerHTML,'');
+});
