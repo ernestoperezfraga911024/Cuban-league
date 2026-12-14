@@ -14,7 +14,7 @@ const initial=[
     ['malaga','elche'],['racing-santander','athletic-club'],['deportivo-la-coruna','celta-vigo'],['real-betis','alaves']
   ]]
 ];
-export function upcoming(forecasts,now){
+export function upcoming(forecasts,now,calendar=[]){
   const slates=new Map(initial.map(([day,start,fixtures])=>[day,{day,start:Date.parse(start),fixtures,rows:[]}]));
   for(const row of forecasts){
     const {matchday:day,team,home,away,kickoff_at}=row;
@@ -23,12 +23,21 @@ export function upcoming(forecasts,now){
     if(!slates.has(day))slates.set(day,{day,rows:[]});
     slates.get(day).rows.push(row);
   }
+  for(const item of Array.isArray(calendar)?calendar:[]){
+    const {day,games,kickoff}=item;
+    if(!Number.isInteger(day)||day<17||day>38||!Array.isArray(games)||games.length!==10||
+       games.some(g=>!Array.isArray(g)||g.length!==3||!g[0]||!g[1]||!Number.isFinite(Date.parse(g[2])))||
+       new Set(games.flatMap(g=>g.slice(0,2))).size!==20)continue;
+    const start=Math.min(...games.map(g=>Date.parse(g[2])));
+    if(start!==Date.parse(kickoff))continue;
+    slates.set(day,{day,confirmed:true,start,fixtures:games,rows:slates.get(day)?.rows??[]});
+  }
   const next=[];
   for(const slate of slates.values()){
     const {rows}=slate;
     const pairs=new Map(rows.map(r=>[r.home,[r.home,r.away]]));
     // Do not infer a 24 h cutoff from the first available club, or a split round.
-    if(rows.length===20&&new Set(rows.map(r=>r.team)).size===20&&pairs.size===10&&
+    if(!slate.confirmed&&rows.length===20&&new Set(rows.map(r=>r.team)).size===20&&pairs.size===10&&
       rows.every(r=>rows.some(s=>s.team!==r.team&&s.home===r.home&&s.away===r.away&&
         Date.parse(s.kickoff_at)===Date.parse(r.kickoff_at)))){
       slate.fixtures=[...pairs.values()];
@@ -36,9 +45,10 @@ export function upcoming(forecasts,now){
     }
     if(!slate.fixtures||slate.start<=now)continue;
     const clubs=new Map();
-    for(const [home,away] of slate.fixtures){
+    for(const [home,away,date] of slate.fixtures){
       for(const team of [home,away]){
-        const row=rows.find(r=>r.team===team&&r.home===home&&r.away===away&&Date.parse(r.kickoff_at)>now);
+        const row=rows.find(r=>r.team===team&&r.home===home&&r.away===away&&Date.parse(r.kickoff_at)>now&&
+          (!date||Date.parse(r.kickoff_at)===Date.parse(date)));
         const odds=new Map();
         if(Array.isArray(row?.players)&&row.players.length===11){
           for(const p of [...row.players,...(Array.isArray(row.candidates)?row.candidates:[])]){

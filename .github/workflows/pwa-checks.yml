@@ -15,7 +15,9 @@ on:
       - 'tests/player-points.test.cjs'
       - 'viewer-profile.js'
       - 'director/**'
-      - 'tests/director.test.cjs'
+      - 'tests/director*.test.cjs'
+      - 'scripts/director-report.cjs'
+      - 'supabase/migrations/*_director_reports.sql'
       - 'mister-extension/**'
       - 'mister-import-core.js'
       - 'mister-mobile*'
@@ -48,7 +50,9 @@ on:
       - 'tests/player-points.test.cjs'
       - 'viewer-profile.js'
       - 'director/**'
-      - 'tests/director.test.cjs'
+      - 'tests/director*.test.cjs'
+      - 'scripts/director-report.cjs'
+      - 'supabase/migrations/*_director_reports.sql'
       - 'mister-extension/**'
       - 'mister-import-core.js'
       - 'mister-mobile*'
@@ -79,7 +83,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - run: node --test tests/director.test.cjs
+      - run: node --test tests/director*.test.cjs
       - run: node --test tests/month-award.test.cjs tests/install-welcome.test.cjs tests/viewer-profile.test.cjs tests/navigation-motion.test.cjs tests/public-loading.test.cjs tests/forecast-player-sheet.test.cjs tests/player-points.test.cjs tests/ideal-xi.test.cjs tests/profile-chart.test.cjs
       - run: node --test tests/mister-pipeline.test.cjs tests/mister-transport.test.cjs tests/mister-mobile.test.cjs tests/second-division.test.cjs tests/mister-official-xi-*.test.cjs
 
