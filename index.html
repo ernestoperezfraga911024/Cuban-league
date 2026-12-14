@@ -204,7 +204,10 @@
 <script src="second-division.js?v=190-20261022" defer></script>
 <script src="editorial-ui.js?v=176-20261015" defer></script><!-- Noticias pausadas por Ernesto (2026-12-02). Conservar recursos para reactivar.
 <link rel="stylesheet" href="news.css?v=223-20261113"><script src="news.js?v=223-20261113" defer></script>
---><link rel="stylesheet" href="market.css?v=257-20261128-clause-activity"><script src="market-core.js?v=257-20261128-clause-activity" defer></script><script src="market.js?v=263-20261204-primera" defer></script><style id="paused-sections">.page[data-paused="true"]{display:none!important}</style></head><body class="classic-mobile-nav f05-theme" data-section="home">
+--><link rel="stylesheet" href="market.css?v=257-20261128-clause-activity"><script src="market-core.js?v=257-20261128-clause-activity" defer></script><script src="market.js?v=263-20261204-primera" defer></script><style>
+@media(min-width:701px){#current .standings-switcher-secondary{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:701px) and (max-width:975px){#current .standings-switcher-secondary button{padding-inline:3px;font-size:.75rem}#current .standings-switcher-secondary .ui-icon{display:none}}
+</style><style id="paused-sections">.page[data-paused="true"]{display:none!important}</style></head><body class="classic-mobile-nav f05-theme" data-section="home">
 <a class="skip-link" href="#mainContent">Saltar al contenido</a>
 <a class="skip-link" href="#heroKpis">Saltar al resumen de la liga</a>
 <svg class="icon-sprite" aria-hidden="true" focusable="false">
@@ -337,6 +340,9 @@
     </button>
   </div>
   <div class="standings-switcher-secondary" role="presentation">
+    <button type="button" id="standingsTabProbabilities" role="tab" aria-selected="false" aria-controls="currentProbabilitiesPanel" data-standings-view="probabilities">
+      <svg class="ui-icon" aria-hidden="true"><use href="#icon-trophy"></use></svg><span>Probabilidades</span>
+    </button>
     <button type="button" id="standingsTabComparator" role="tab" aria-selected="false" aria-controls="currentComparatorPanel" data-standings-view="comparator">
       <svg class="ui-icon" aria-hidden="true"><use href="#icon-users"></use></svg><span>Comparador</span>
     </button>
@@ -355,6 +361,10 @@
   </div>
 </div>
 
+<div id="currentProbabilitiesPanel" class="standings-panel" role="tabpanel" aria-labelledby="standingsTabProbabilities" data-standings-panel="probabilities" hidden>
+  <button type="button" id="probBack" aria-label="Volver a la clasificación">‹ Liga</button>
+  <div id="probContent"><p role="status">Consultando la proyección…</p></div>
+</div>
 <div id="currentGeneralPanel" class="standings-panel" role="tabpanel" aria-labelledby="standingsTabGeneral" data-standings-panel="general">
 <div id="viewerStandingsNote" class="viewer-standings-note" hidden><div><b id="viewerStandingsName"></b><small id="viewerStandingsLegend"></small></div><button id="viewerChange" type="button" aria-haspopup="dialog" aria-controls="viewerDialog">Cambiar</button></div>
 <div class="card current-table-card"><div class="thead current-grid"><span>#</span><span>Participante</span><span>J</span><span>PTS</span><span title="Goles"><span class="current-label-full">Goles</span><span class="current-label-short">GOL</span></span><span title="Clean sheets"><span class="current-label-full">Clean sheets</span><span class="current-label-short">CS</span></span><span title="Tarjetas rojas"><span class="current-label-full">Tarjetas rojas</span><span class="current-label-short">TR</span></span><span title="Movimiento respecto a la jornada anterior">MOV</span><span>Últimas 5</span></div><div id="currentRows"></div></div>
@@ -1202,6 +1212,6 @@
   checkDate();
 })();
 </script>
-<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=240-20261117-summary-charts"></script><script src="club-stats.js?v=200-20261104-club-contributions"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="league-roster.js?v=263-20261204-primera"></script><script src="app.js?v=263-20261204-primera"></script></body></html>
+<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=240-20261117-summary-charts"></script><script src="club-stats.js?v=200-20261104-club-contributions"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="league-roster.js?v=263-20261204-primera"></script><script src="app.js?v=270-20261214-probabilities"></script></body></html>
 
 

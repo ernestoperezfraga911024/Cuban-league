@@ -1,0 +1,59 @@
+name: Cuban League · Probabilidades de Primera
+on:
+  pull_request:
+    paths:
+      - 'probabilities*'
+      - 'scripts/probabilities/**'
+      - 'tests/probabilities*.cjs'
+      - 'data/probabilities.json'
+      - '.github/workflows/probabilities.yml'
+      - 'league-roster.js'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/probabilities/**'
+      - 'data/probabilities.json'
+      - '.github/workflows/probabilities.yml'
+      - 'league-roster.js'
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: probabilities-${{ github.event_name == 'pull_request' && github.ref || 'publication' }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/probabilities*.test.cjs
+  refresh:
+    needs: verify
+    if: >-
+      ${{ !cancelled() && (needs.verify.result == 'success' || github.event_name == 'schedule')
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && github.repository == 'ernestoperezfraga911024/Cuban-league' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node scripts/probabilities/publish.cjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
