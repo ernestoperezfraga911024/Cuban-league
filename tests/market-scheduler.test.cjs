@@ -171,3 +171,60 @@ test('Worker carries dispatch identity to the gate and skips before touching Mis
  const edge=fs.readFileSync(path.join(__dirname,'../supabase/functions/mister-market-sync/index.ts'),'utf8');
  assert.match(edge,/data\.event=claims\.event_name/); // Identity is verified server-side, never trusted from the worker.
 });
+
+test('private balance is owner-only, tied to a published capture and never in the market or run output',async()=>{
+ const {db,q,rpc,finish}=await setup();
+ const me='00000000-0000-4000-8000-000000000010',other='00000000-0000-4000-8000-000000000011';
+ try{
+  await db.exec(`create schema private;create schema auth;grant usage on schema private,auth to authenticated;
+    create table private.league_admins(user_id uuid primary key);
+    insert into private.league_admins values('${me}');
+    create function auth.uid() returns uuid language sql stable as $$select current_setting('test.viewer')::uuid$$;
+    create function private.is_league_admin() returns boolean language sql security definer stable set search_path='' as $$
+      select exists(select from private.league_admins where user_id=auth.uid())$$;`);
+  const file=fs.readdirSync(migrations).find(x=>x.endsWith('_mister_market_director.sql'));
+  await db.exec(fs.readFileSync(path.join(migrations,file),'utf8'));
+  const read=async()=>(await q('select public.get_director_context() as context')).context;
+  const account={league:'649733',owner:'4776132',season:'2026-27',balance:-2345678,status:'ok'};
+  const sync=async(run,director,mode='sync')=>{
+   await db.exec('set role service_role');
+   await rpc('begin',run,{mode});
+   const result=await rpc('finish',run,{...finish,director});
+   assert.equal(result.outcome,mode==='sync'?'published':'tested');
+   assert.ok(!JSON.stringify(result).includes('2345678'));
+   await db.exec('reset role');
+   finish.expectedRevision=(await q('select revision from public.mister_market_public')).revision;
+  };
+  await sync('800:1',account,'test');
+  assert.equal((await read()).status,'pending');
+  await sync('801:1',account);
+  assert.equal((await read()).balance,-2345678);
+  assert.ok(!JSON.stringify(await q("select payload,metrics from public.mister_market_public,mister_market.worker_runs where run_id='801:1'")).includes('2345678'));
+  for(const role of ['anon','authenticated','service_role']){
+   await db.exec('set role '+role);
+   await assert.rejects(q("select mister_market.worker_market_only('begin','802:1',repeat('a',40),'{}')"));
+   await assert.rejects(q("select mister_market.worker_core('begin','802:1',repeat('a',40),'{}')"));
+   await assert.rejects(q('update private.director_context set balance=8'));
+   if(role!=='authenticated')await assert.rejects(read());
+   await db.exec('reset role');
+  }
+  await db.exec(`set role authenticated;set test.viewer='${me}'`);
+  assert.equal((await read()).balance,-2345678);
+  await db.exec(`set test.viewer='${other}'`);
+  assert.equal(await read(),null);
+  await db.exec(`reset role;insert into private.league_admins values('${other}');set role authenticated`);
+  assert.equal(await read(),null);
+  await db.exec("reset role;update private.director_context set observed_at=now()-interval '13 hours'");
+  assert.equal((await read()).balance,null);
+  await sync('803:1',{...account,balance:0});
+  assert.equal((await read()).balance,0);
+  let n=804;
+  for(const bad of [{owner:'2'},{league:'x'},{season:'2025-26'},{status:'ambiguous'},{balance:'123'},{balance:3.4},{balance:1e11}]){
+   await sync(String(n++)+':1',{...account,...bad});
+   assert.equal((await read()).balance,null);
+  }
+  await sync('820:1',undefined);
+  assert.equal((await read()).balance,null);
+  assert.equal((await q('select count(*)::int n from private.director_context')).n,1);
+ }finally{await db.close();}
+});

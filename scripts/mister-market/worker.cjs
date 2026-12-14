@@ -40,6 +40,12 @@ async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=
   stage('history');
   const history=await collectHistory(page,current,{progress});
   if(JSON.stringify(current.movements.map(e=>e.eventId).sort())!==JSON.stringify(history.headEventIds.slice().sort()))fail('feed_changed_during_verification');
+  // A separate private field, never part of the market payload, metrics or archive.
+  let director;
+  if(mode==='sync'){
+   try{director=await require('./director.cjs').directorContext(browser,page,current);}
+   catch{director={status:'unavailable'};}
+  }
   stage('reconciliation');
   const ledger=mergeLedger(backup.feedLedger,history);
   stage('profile_dates');
@@ -52,7 +58,7 @@ async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=
   // Once finish is sent its outcome may be unknown. Never retry a write or mark
   // it failed merely because the response was lost; inspect the durable run.
   stage('publication');finishing=true;
-  const result=await request('finish',{payload:prepared.payload,archive:prepared.archive,sealedSession,expectedRevision:state.expectedRevision,metrics});
+  const result=await request('finish',{payload:prepared.payload,archive:prepared.archive,sealedSession,expectedRevision:state.expectedRevision,metrics,director});
   console.log(JSON.stringify({...result,metrics,elapsedMs:Date.now()-start}));return result;
  }catch(error){
   console.error(JSON.stringify({status:'diagnostic',phase,code:error instanceof MarketError?error.code:'reader_failed',

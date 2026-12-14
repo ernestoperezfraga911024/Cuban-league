@@ -46,7 +46,7 @@ export async function mount(options){
     const link=document.createElement('link');
     link.id='director-css';
     link.rel='stylesheet';
-    link.href=new URL('./director.css?v=271',import.meta.url).href;
+    link.href=new URL('./director.css?v=272',import.meta.url).href;
     document.head.append(link);
   }
   const box=document.createElement('section');
@@ -69,9 +69,13 @@ export async function mount(options){
     launched=true;
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=271')]);
+      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=272')]);
       if(!ok||signal.aborted)return visit.abort();
-      ui.start(panel,{...options,verify});
+      const readPrivate=async requestSignal=>{
+        const {data,error}=await client.rpc('get_director_context').abortSignal(requestSignal);
+        return error||requestSignal.aborted?null:data;
+      };
+      ui.start(panel,{...options,verify,readPrivate});
     }catch{
       launched=false;
       panel.textContent='No se pudo cargar. Cierra y vuelve a abrir el director.';

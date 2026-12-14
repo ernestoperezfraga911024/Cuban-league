@@ -96,3 +96,8 @@
 @container (max-width:303px){
   #playerModal .director .dd-tabs{grid-template-columns:1fr 1fr}
 }
+#playerModal .director .dd-reasons{margin:10px 0 13px}
+#playerModal .director .dd-reasons p{color:#d4e2d8;font-size:14px;line-height:1.5;text-align:left;margin:10px 0}
+#playerModal .director .dd-reasons b{color:var(--dd-forest);font-weight:750;display:block}
+#playerModal .director [data-text=reading]{flex:1 1 155px;color:#c9e4c7}
+#playerModal .director small a{color:inherit;text-decoration:underline}
