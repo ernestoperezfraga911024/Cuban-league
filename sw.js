@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v277-liga';
+const CACHE_NAME = 'cuban-league-v278-perfiles';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,16 +11,17 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=277-20261214-liga',
+  './app.js?v=278-20261214-perfiles',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
   './ideal-xi.js?v=246-20261118-ideal-xi',
+  './profile-views.css?v=278-20261214-perfiles',
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
   './market-core.js?v=257-20261128-clause-activity',
-  './market.js?v=271-20261214-director',
+  './market.js?v=278-20261214-perfiles',
   './market.css?v=257-20261128-clause-activity',
   './install-welcome.js?v=229-20261114',
   './install-welcome.css?v=229-20261114',

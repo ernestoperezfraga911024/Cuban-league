@@ -66,6 +66,7 @@ async function setup({reduced=false,init=false}={}){
   w.HTMLElement.prototype.scrollIntoView=()=>{};w.HTMLCanvasElement.prototype.getContext=()=>null;
   w.requestAnimationFrame=fn=>{frames.set(++next,fn);return next;};w.cancelAnimationFrame=id=>frames.delete(id);
   w.fetch=async url=>{assert.match(String(url),/^data\.json\?/);requests++;return {ok:true,json:async()=>plain(source)};};
+  if(init)w.eval(read('league-roster.js'));
   w.eval(read('matchday-general.js'));
   let builds=0;const build=w.CubanMatchdayGeneral.build;w.CubanMatchdayGeneral.build=(...args)=>{builds++;return build(...args);};
   w.eval(read('app.js').replace(/init\(\);\s*$/,`window.generalTest={

@@ -1,0 +1,311 @@
+/* Participant profiles. All rules stay inside the existing dialog. */
+#playerModal .modal-card.player-profile-modal {
+  --pf-ink:#f6f8f4; --pf-soft:#b9d0c5; --pf-mint:#92e0b9; --pf-gold:#ebce88;
+  --pf-line:1px solid #aee2cd2d; --pf-pad:32px;
+  width:min(1000px,96vw)!important; max-width:1000px!important; max-height:94dvh;
+  padding:0!important; border:1px solid #20493b; border-radius:24px;
+  background:linear-gradient(108deg,#06221c,#051c18)!important; color:var(--pf-ink);
+  font:550 15px/1.35 Manrope,Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  position:relative; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+#playerModal #modalContent {margin:0;padding:0;min-width:0}
+#playerModal #closeModal {
+  position:sticky; float:right; top:10px!important; margin:30px var(--pf-pad) -74px 0;
+  width:38px;height:38px;min-width:0;padding:0;display:grid;place-items:center;
+  background:#0c3027!important;border:1px solid #507666!important;border-radius:50%;color:#deeee7;
+  font-size:16px;line-height:1;box-shadow:none;z-index:12;
+}
+#playerModal .pf-shell {min-width:0;display:flow-root}
+#playerModal .pf-shell :is(h2,h3,h4) {color:var(--pf-ink);font-family:Manrope,Inter,system-ui,sans-serif}
+#playerModal .pf-shell h3 {font-size:22px;font-weight:800;line-height:1.28;letter-spacing:-.65px;margin:0}
+#playerModal .pf-shell :focus-visible {outline:2px solid var(--pf-gold);outline-offset:-2px}
+#playerModal .pf-shell :is(button,summary) {cursor:pointer;touch-action:manipulation}
+#playerModal .pf-shell [hidden] {display:none!important}
+#playerModal .pf-head {
+  display:flex;align-items:center;gap:17px;min-height:104px;padding:12px calc(60px + var(--pf-pad)) 12px var(--pf-pad);
+  background:radial-gradient(circle at 74% 84%,#346451 2px,transparent 3px 98px,#265344 99px,transparent 100px),
+    linear-gradient(103deg,transparent 73.2%,#255042 73.35%,transparent 73.5%),linear-gradient(108deg,#0b3026,#0b342a 65%,#092b24);
+}
+#playerModal .pf-head img {width:73px;height:78px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px #00130f66)}
+#playerModal .pf-head>div {min-width:0;overflow-wrap:anywhere}
+#playerModal #profileTitle {margin:0 0 4px;font-size:clamp(23px,3.4vw,37px);font-weight:800;letter-spacing:-.04em;line-height:1.1}
+#playerModal .pf-head span {font-size:16px;color:var(--pf-soft)}
+#playerModal .pf-head .pf-year {margin-left:auto;color:#c5dacc;font-size:16px;font-weight:700}
+#playerModal .pf-shell .profile-view-tabs {
+  display:flex;position:sticky;top:0;z-index:9;gap:50px;padding:0 calc(var(--pf-pad) + 42px) 0 var(--pf-pad);
+  height:56px;margin:0;border:0;border-bottom:var(--pf-line);border-radius:0;background:#06211c;box-shadow:none;
+}
+#playerModal .pf-shell :is(.profile-view-tabs,.pf-team-tabs) button {
+  display:block;position:relative;min-width:0;width:auto;min-height:0;height:auto;
+  padding:0;background:none!important;border:0!important;border-radius:0;box-shadow:none!important;
+  font:600 16px/1.25 Manrope,Inter,sans-serif;color:var(--pf-soft);transform:none;letter-spacing:-.2px;
+}
+#playerModal .pf-shell .profile-view-tabs button[aria-selected=true] {font-weight:800;color:white}
+#playerModal .pf-shell .profile-view-tabs button[aria-selected=true]::after {
+  content:'';height:3px;background:var(--pf-mint);position:absolute;inset:auto 0 -1px;border-radius:3px;
+}
+#playerModal .pf-shell .profile-view-panel {padding:24px var(--pf-pad);margin:0;min-width:0;background:none;border:none;display:block}
+@media(prefers-reduced-motion:no-preference){
+  #playerModal .pf-shell .profile-view-panel.is-active,#playerModal [data-team-panel].is-active {animation:pf-enter .2s ease-out}
+  @keyframes pf-enter {from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+#playerModal .pf-shell #profileSummaryPanel {display:flex;flex-direction:column;gap:0}
+#playerModal #profileSummaryPanel .profile-summary-grid {display:block;min-width:0;order:0;margin:0}
+#playerModal #profileSummaryPanel .director {order:1;margin:20px 0 0}
+#playerModal #profileSummaryPanel .director:has(.dd-entry[aria-expanded=false]) {border:0;border-top:var(--pf-line);border-radius:0;background:transparent;box-shadow:none}
+#playerModal #profileSummaryPanel .dd-entry[aria-expanded=false] {background:transparent;border-radius:0;padding:17px 2px 0;font-size:16px}
+#playerModal #profileSummaryPanel .dd-entry[aria-expanded=false] small {border:none;color:var(--pf-soft)}
+#playerModal .pf-score,#playerModal .pf-totals {display:grid;grid-template-columns:1fr 1fr 1.13fr auto;align-items:center;margin:0 0 23px}
+#playerModal :is(.pf-score,.pf-totals)>div+div {padding-left:clamp(16px,3vw,46px);border-left:var(--pf-line)}
+#playerModal :is(.pf-score,.pf-totals,.pf-highlights,.pf-highlight)>div:not(.pf-gaps)>span:first-child {display:block;color:var(--pf-soft);font-size:14px;margin-bottom:6px}
+#playerModal .pf-score>div>b,#playerModal .pf-totals b {font-size:42px;font-weight:800;letter-spacing:-.045em;line-height:1.1}
+#playerModal .pf-score>div:nth-child(2)>b,#playerModal .pf-totals>div:first-child b {color:var(--pf-mint)}
+#playerModal .pf-score>div:first-child>b {font-size:clamp(20px,3.9vw,42px)}
+#playerModal .pf-score>div:first-child b.pf-out {font-size:21px}
+#playerModal .pf-score small {display:inline-block;margin-left:9px;font-size:12px;color:var(--pf-soft);vertical-align:super}
+#playerModal .pf-score .pf-gaps {display:grid;gap:12px;min-width:182px}
+#playerModal .pf-score .pf-gaps>span {display:flex;align-items:center;gap:8px;font-size:14px;color:var(--pf-soft);margin:0}
+#playerModal .pf-gaps b {color:var(--pf-ink)}
+#playerModal .pf-shell .ui-icon {width:21px;height:21px;color:#aed4c0;flex:none}
+#playerModal .pf-gaps .ui-icon {width:17px;height:17px;color:var(--pf-mint)}
+#playerModal .pf-metrics {display:grid;grid-template-columns:1fr .87fr 1.25fr 1.07fr;border-radius:14px;background:#0d3026;padding:17px 0}
+#playerModal .pf-metrics div {display:flex;align-items:center;justify-content:center;gap:10px}
+#playerModal .pf-metrics div+div {border-left:var(--pf-line)}
+#playerModal .pf-metrics b {font-size:22px;letter-spacing:-.5px;line-height:1.2}
+#playerModal .pf-metrics span {font-size:14px;color:#d1e3d9}
+#playerModal .pf-metrics div:last-child .ui-icon {color:#ed8985}
+#playerModal .pf-chart {position:relative;margin-top:27px;min-width:0;background:transparent!important}
+#playerModal .pf-chart .profile-score-chart {min-width:calc(var(--chart-count)*var(--chart-min));padding:32px 0 5px}
+#playerModal .pf-chart .profile-chart-scroll {margin-top:4px}
+#playerModal .pf-chart .profile-chart-column {position:relative}
+#playerModal .pf-chart .profile-chart-column button {
+  display:block;padding:0;width:100%;min-width:0;margin:0;background:none!important;border:0!important;border-radius:4px;
+  box-shadow:none;color:inherit;font:inherit;transform:none;text-align:center;
+}
+#playerModal .pf-chart .profile-chart-column button:hover {background:#8ce1b917!important}
+#playerModal .pf-chart .profile-chart-plot {height:182px;background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),#a6e8d51c calc(25% - 1px) 25%)}
+#playerModal .pf-chart .profile-chart-plot i {width:clamp(9px,48%,27px)}
+#playerModal .pf-chart .profile-chart-plot b {font-size:clamp(11px,1.25vw,14px);letter-spacing:-.3px}
+#playerModal .pf-chart .profile-chart-column small {display:block;font-size:12px;margin-top:12px;color:var(--pf-soft);font-weight:600}
+#playerModal .pf-chart .profile-score-chart:has(.is-negative) small {margin-top:26px}
+#playerModal .pf-chart .is-provisional small {color:var(--pf-gold)}
+#playerModal .pf-chart .is-provisional b:after {content:"*";position:absolute;color:var(--pf-gold);font-size:9px}
+#playerModal .profile-chart-legend {display:flex;justify-content:flex-start;gap:18px;font-size:13px;color:var(--pf-soft);margin-top:16px}
+#playerModal .profile-chart-legend li {gap:6px}
+#playerModal .profile-chart-legend li:before {width:8px;height:8px}
+#playerModal .pf-chart-caption {color:var(--pf-soft);font-size:13px}
+#playerModal .pf-chart-caption small {font-size:inherit;position:absolute;top:5px;right:0}
+#playerModal .pf-chart-caption span {float:right;margin-top:16px}
+#playerModal #profileCurrentForm .profile-summary-empty {margin:18px 0}
+#lineupModal:not([hidden]) {z-index:1050}
+/* Squad switch, current roster and the season XI. */
+#playerModal .pf-team-tabs {display:flex;width:max-content;max-width:100%;gap:3px;background:#031713;border:var(--pf-line);border-radius:12px;padding:4px;margin-bottom:21px}
+#playerModal .pf-shell .pf-team-tabs button {padding:9px 23px;font-size:14px}
+#playerModal .pf-shell .pf-team-tabs button[aria-selected=true] {background:#184b39!important;border-radius:9px;color:white}
+#playerModal #profileCurrentTeamContent .market-team-summary {display:flex;gap:28px;padding:0 0 21px;margin:0}
+#playerModal #profileCurrentTeamContent .market-team-summary>div {display:flex;flex-direction:column-reverse;background:none;border:none;gap:5px;padding:0;margin:0}
+#playerModal #profileCurrentTeamContent .market-team-summary>div+div {padding-left:28px;border-left:var(--pf-line);border-radius:0}
+#playerModal #profileCurrentTeamContent .market-team-summary strong {font-size:25px;color:var(--pf-ink)}
+#playerModal #profileCurrentTeamContent .market-team-summary>div+div strong {color:var(--pf-mint)}
+#playerModal #profileCurrentTeamContent .market-team-summary span {font-size:14px;color:var(--pf-soft);text-transform:none;letter-spacing:0}
+#playerModal .pf-roster {border-top:var(--pf-line)}
+#playerModal .pf-shell summary {list-style:none}
+#playerModal .pf-shell summary::-webkit-details-marker {display:none}
+#playerModal .pf-shell :is(.pf-roster,.pf-archive,.pf-more,.pf-method)>summary,#playerModal .pf-drill {
+  display:flex;align-items:center;gap:9px;min-height:50px;line-height:1.3;font-size:16px;font-weight:700;
+}
+#playerModal .pf-shell :is(.pf-roster,.pf-archive,.pf-more,.pf-method)>summary:after,#playerModal .pf-drill:after {
+  content:'';margin:0 6px 4px auto;width:8px;height:8px;border-right:1.6px solid var(--pf-mint);border-bottom:1.6px solid var(--pf-mint);transform:rotate(45deg);flex:none;
+}
+#playerModal .pf-shell details[open]>summary:after {transform:rotate(225deg);margin-bottom:-4px}
+#playerModal .pf-roster[open]>summary {color:var(--pf-mint)}
+#playerModal .pf-roster summary span {font-size:13px;color:var(--pf-soft)}
+#playerModal .pf-roster .market-table-wrap {margin:0 0 10px;background:none;border:0;overflow:visible}
+#playerModal .pf-roster table.market-table {table-layout:fixed;width:100%;min-width:0;background:none}
+#playerModal .pf-roster .market-table :is(th,td) {width:24%;background:none;color:var(--pf-ink);font-size:14px;letter-spacing:-.15px;white-space:normal;text-align:right;padding:10px 5px;overflow-wrap:anywhere;border-bottom:var(--pf-line)}
+#playerModal .pf-roster .market-table th:first-child {width:52%;text-align:left}
+#playerModal .pf-roster .market-table thead th {font-size:13px;background:#0d3026;color:var(--pf-soft);text-transform:none;border:none}
+#playerModal .pf-roster .market-player {display:flex;gap:9px;align-items:center;min-width:0}
+#playerModal .pf-roster .market-player strong {white-space:normal;overflow-wrap:anywhere;font-size:15px}
+#playerModal .pf-roster .market-player-visual {width:42px;min-width:0;height:auto;display:grid;place-items:center;gap:1px;flex:none;background:transparent}
+#playerModal .pf-roster .market-player-points {border:none;border-radius:6px;height:auto;min-width:0;width:auto;padding:0 4px;font-size:11px;line-height:1.35;margin:0}
+#playerModal .pf-roster .market-player-points:empty {display:none}
+#playerModal .pf-roster .market-player-points-detail {margin:0;line-height:1.3}
+#playerModal .pf-shirt {display:block;filter:drop-shadow(0 2px 4px #00140e60);width:100%;height:auto}
+#playerModal .pf-performance {display:grid;grid-template-columns:1.65fr 1fr;gap:30px;align-items:start}
+#playerModal .profile-ideal-xi {width:100%;min-width:0;margin:auto}
+#playerModal .profile-ideal-head {margin-bottom:18px}
+#playerModal .profile-ideal-head h4 {font-weight:800;font-size:22px}
+#playerModal .profile-ideal-head>span {font-size:13px;color:var(--pf-soft)}
+#playerModal .profile-ideal-head .profile-ideal-formation {font-size:15px;color:var(--pf-mint);padding:0 0 0 4px;border:none;background:none}
+#playerModal .profile-ideal-pitch {gap:20px;padding:24px 7px;background:repeating-linear-gradient(0deg,#16503c 0 12.5%,#134733 12.5% 25%);border-radius:16px}
+#playerModal .profile-ideal-line {align-items:start;min-height:91px}
+#playerModal .profile-ideal-player {position:relative;gap:0;--shirt:55px}
+#playerModal .profile-ideal-player .pf-shirt {width:var(--shirt)}
+#playerModal .profile-ideal-points {position:absolute;top:calc(var(--shirt) - 21px);left:calc(50% + var(--shirt)*.14);z-index:1;min-width:24px;line-height:1.3;text-align:center;border-radius:18px;background:#eff9ed;color:#0b2b21;padding:1px 5px;margin:0;font-size:12px;border:1px solid #15382b}
+#playerModal .profile-ideal-name {display:block;max-width:100%;width:auto;margin:2px auto 0;padding:4px 6px;font-size:13px;background:#032218de;border-radius:5px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.2px}
+#playerModal .profile-ideal-appearances {font-size:10px;color:#cfdfd6;margin-top:3px}
+#playerModal .pf-method>summary,#playerModal .pf-more>summary {font-size:13px!important;color:var(--pf-soft)}
+#playerModal .pf-line {display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:20px;font-size:15px}
+#playerModal .pf-line i {display:block;border-radius:8px;background:#193d31;grid-column:1/-1;height:7px}
+#playerModal .pf-line i i {background:linear-gradient(90deg,#56a787,#8dd8b1)}
+#playerModal .pf-peak i i {background:linear-gradient(90deg,#be9958,#e5cc8b)}
+#playerModal .pf-peak b {color:var(--pf-gold)}
+#playerModal .pf-lines p,#playerModal .pf-history p {font-size:13px;color:var(--pf-soft);margin:16px 0 23px}
+#playerModal .pf-shell .pf-drill,#playerModal .pf-shell .pf-back {font:630 14px Manrope,sans-serif;color:var(--pf-ink);background:none;border:0;border-top:var(--pf-line);padding:12px 2px;width:100%;border-radius:0;box-shadow:none;text-align:left}
+#playerModal .pf-drill b {margin-left:auto;color:var(--pf-mint)}
+#playerModal .pf-drill:after {transform:rotate(-45deg);margin:0 4px}
+#playerModal .pf-shell .pf-back {color:var(--pf-mint);margin-bottom:9px}
+#playerModal .pf-captain {background:#102f26;padding:14px 16px;border-radius:12px;display:grid;grid-template-columns:1fr auto;gap:4px;margin-bottom:12px}
+#playerModal .pf-captain small {grid-column:1/-1;color:var(--pf-soft)}
+#playerModal .pf-captain b {color:var(--pf-mint)}
+#playerModal .pf-highlights {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:18px;padding:20px 0}
+/* Awards and history. */
+#playerModal .pf-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+#playerModal .pf-heading span {color:var(--pf-soft);font-size:14px;text-align:right}
+#playerModal .profile-season-ranking {gap:0}
+#playerModal .profile-season-rank-card {
+  border:0;border-radius:0;border-bottom:var(--pf-line);background:none;padding:12px 0;gap:6px;
+}
+#playerModal .profile-season-rank-player {gap:8px}
+#playerModal .profile-season-rank-card .profile-season-player-photo {width:37px;height:38px;border-radius:9px}
+#playerModal .profile-season-rank-card .profile-season-player-copy small {font-size:11px;color:var(--pf-soft)}
+#playerModal .profile-season-rank-metrics>div {background:none;padding:0;border:0}
+#playerModal .profile-season-rank-metrics>div+div {border-left:var(--pf-line);border-radius:0}
+#playerModal .profile-season-rank-metrics span {color:var(--pf-soft);font-size:11px;text-transform:none}
+#playerModal .profile-season-rank-metrics b {font-size:14px}
+#playerModal .profile-season-rank-foot {
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;padding:0;border:none;
+  color:var(--pf-soft);font-size:11px;
+}
+#playerModal .pf-awards {border:none;border-radius:0;background:none!important;overflow:visible}
+#playerModal .pf-shell .pf-prize:after {content:none}
+#playerModal .pf-shell .pf-prize>small {margin:0;text-transform:none;letter-spacing:0;font-weight:560}
+#playerModal .pf-shell .pf-prize>.pf-medal {margin:6px 0 12px;flex:none}
+#playerModal .pf-shell .pf-prize>.pf-medal img {width:48%;height:48%;max-width:none;max-height:none}
+#playerModal .pf-medals {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:22px 0;padding:0 0 22px;margin:0 0 19px;border-bottom:var(--pf-line)}
+#playerModal .pf-shell .pf-prize {
+  display:flex;align-items:center;justify-content:flex-start;flex-direction:column;gap:6px;
+  padding:0 15px;background:none!important;box-shadow:none;border:0;border-radius:0;white-space:normal;text-align:center;
+  font:550 14px/1.35 Manrope,sans-serif;color:var(--pf-soft);height:auto;min-height:0;
+}
+#playerModal .pf-prize strong {font-size:20px;color:var(--pf-ink)}
+#playerModal .pf-prize small,#playerModal .pf-locked small {color:var(--pf-gold);font-size:12px;display:block}
+#playerModal .pf-prize .pf-medal {
+  display:grid;place-items:center;position:relative;width:145px;height:145px;flex-shrink:0;margin:5px 0 12px;
+  border:5px double #f3d18a;border-radius:50%;color:#ecd089;
+  background:radial-gradient(ellipse at 35% 14%,#286b51,#073627 54%,#041a14 82%);
+  box-shadow:inset 0 0 0 3px #704c2a,inset 0 0 18px #010e0b,0 0 0 1px #86612b,0 9px 16px #00110c66;
+}
+#playerModal .pf-medal .pf-laurel {position:absolute;width:100%;height:100%;filter:drop-shadow(0 2px 1px #091810)}
+#playerModal .pf-medal>:last-child {width:48%;height:48%;object-fit:contain;color:#f5d48a;filter:drop-shadow(0 4px 3px #020e07)}
+#playerModal .pf-locked {display:grid;grid-template-columns:26px 28% 1fr 19px;align-items:center;gap:12px;font-size:14px;color:var(--pf-soft);padding:17px 0;border-bottom:var(--pf-line)}
+#playerModal .pf-locked strong {font-size:15px;color:var(--pf-ink)}
+#playerModal .pf-locked i {position:relative;width:14px;height:12px;border:1.5px solid;border-radius:3px}
+#playerModal .pf-locked i:before {position:absolute;content:'';inset:-8px 2px 100%;border:1.5px solid;border-bottom:none;border-radius:7px 7px 0 0}
+#playerModal .pf-totals {border-bottom:var(--pf-line);padding-bottom:23px;grid-template-columns:1.1fr 1fr 1fr .7fr}
+#playerModal .pf-totals b {font-size:33px}
+#playerModal .pf-history .evolution-chart-scroll {background:none;border:0;padding:0;max-width:100%;overflow-x:auto}
+#playerModal .pf-history .evolution-chart {width:100%;height:auto;display:block}
+#playerModal .pf-history .evo-line {stroke:#8adbb4;stroke-width:2.25}
+#playerModal .pf-history .evo-dot {fill:#b6ebd1;stroke:#0b3026;stroke-width:2;r:4.5}
+#playerModal .pf-history .evo-dot.pf-best {fill:var(--pf-gold);r:6}
+#playerModal .pf-history .evo-value {fill:#e2f4e8;font-size:13px}
+#playerModal .pf-history .evo-label {fill:#c3d8cc;font-size:11px}
+#playerModal .pf-history .evo-second-marker {fill:#0e2c25;stroke:#45675a;stroke-dasharray:4}
+#playerModal .pf-history .evo-second-text {font-size:11px;fill:#c2dacc}
+#playerModal .pf-history .evo-grid {stroke:#a7cabb2d;stroke-dasharray:4}
+#playerModal .pf-highlight {display:flex;align-items:center;gap:22px;padding:18px 22px;margin:17px 0;background:linear-gradient(104deg,#1a392a,#0e3026);border-radius:14px}
+#playerModal .pf-highlight .ui-icon {width:32px;height:32px;color:var(--pf-gold)}
+#playerModal .pf-highlight div+div {border-left:var(--pf-line);padding-left:5%;margin-left:4%}
+#playerModal .pf-archive {border-top:var(--pf-line);margin-bottom:12px}
+#playerModal .pf-history .manager-board-shell {margin-top:0}
+@media(max-width:800px){
+  #playerModal .pf-performance {grid-template-columns:1fr;gap:16px}
+  #playerModal .pf-score small {display:block;margin:4px 0 0}
+  #playerModal .pf-head .pf-year {font-size:13px}
+}
+@media(max-width:700px){
+  #playerModal .modal-card.player-profile-modal {
+    --pf-pad:clamp(13px,4.8vw,22px);width:100%!important;max-width:none!important;
+    height:100dvh;max-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;border:none;border-radius:0;
+  }
+  #playerModal #closeModal {top:7px!important;margin:25px 12px -68px 0;width:34px;height:34px;font-size:14px}
+  #playerModal .pf-head {min-height:86px;gap:12px;padding:11px 58px 11px var(--pf-pad)}
+  #playerModal .pf-head img {width:54px;height:62px}
+  #playerModal #profileTitle {font-size:clamp(20px,6vw,27px)}
+  #playerModal .pf-head span,#playerModal .pf-head .pf-year {font-size:12.5px}
+  #playerModal .pf-shell .profile-view-tabs {justify-content:space-between;gap:5px;height:48px;padding-right:56px}
+  #playerModal .pf-shell .profile-view-tabs button {font-size:clamp(12px,3.55vw,15px)}
+  #playerModal .pf-shell .profile-view-panel {padding-block:20px}
+  #playerModal .pf-shell h3 {font-size:19px}
+  #playerModal .pf-score {grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:17px;align-items:start}
+  #playerModal .pf-score>div+div,#playerModal .pf-totals>div+div {padding-left:0}
+  #playerModal .pf-score>div>b,#playerModal .pf-score>div:first-child>b {font-size:clamp(27px,8.7vw,37px)}
+  #playerModal .pf-score>div:first-child b.pf-out {font-size:16px}
+  #playerModal .pf-score .pf-gaps {grid-column:1/-1;display:flex;align-items:center;justify-content:center;border:none;margin-top:14px;gap:12px}
+  #playerModal .pf-score .pf-gaps:empty {display:none}
+  #playerModal .pf-score .pf-gaps>span {font-size:clamp(10px,3.15vw,13px);gap:4px}
+  #playerModal .pf-score .pf-gaps>span+span {padding-left:12px;border-left:var(--pf-line)}
+  #playerModal .pf-gaps .ui-icon {width:14px;height:14px}
+  #playerModal .pf-score small {font-size:10.5px}
+  #playerModal .pf-score small:empty {display:none}
+  #playerModal .pf-metrics {grid-template-columns:1fr .78fr 1.25fr 1fr;padding:13px 0;align-items:start}
+  #playerModal .pf-metrics div {flex-direction:column;gap:6px;text-align:center;line-height:1.2}
+  #playerModal .pf-metrics b {font-size:20px}
+  #playerModal .pf-metrics span {font-size:clamp(10px,2.85vw,12px)}
+  #playerModal .pf-chart {margin-top:23px;display:flex;flex-direction:column}
+  #playerModal .pf-chart .profile-chart-column small {font-size:10px;letter-spacing:-.45px}
+  #playerModal .pf-chart .profile-score-chart {padding:23px 0 5px}
+  #playerModal .pf-chart .profile-chart-plot {height:159px}
+  #playerModal .pf-chart .profile-chart-plot i {width:52%;max-width:22px;border-radius:3px 3px 0 0}
+  #playerModal .pf-chart .profile-chart-plot b {font-size:11px}
+  #playerModal .pf-chart .profile-chart-legend {justify-content:space-between;font-size:11.5px;gap:4px;margin-top:14px}
+  #playerModal .profile-chart-legend li {gap:4px}
+  #playerModal .profile-chart-legend li:before {width:7px;height:7px}
+  #playerModal .pf-chart-caption {order:3;display:flex;justify-content:space-between;gap:9px;margin-top:12px;font-size:11px}
+  #playerModal .pf-chart-caption small {position:static;flex:none}
+  #playerModal .pf-chart-caption span {float:none;text-align:right;margin:0}
+  #playerModal .pf-team-tabs {width:100%;margin-bottom:18px}
+  #playerModal .pf-shell .pf-team-tabs button {flex:1;padding:8px 5px;font-size:13px}
+  #playerModal #profileCurrentTeamContent .market-team-summary {justify-content:center;gap:20px}
+  #playerModal #profileCurrentTeamContent .market-team-summary>div+div {padding-left:20px}
+  #playerModal #profileCurrentTeamContent .market-team-summary strong {font-size:clamp(19px,6vw,25px)}
+  #playerModal .pf-roster .market-table :is(th,td) {font-size:clamp(10px,3vw,13px);padding:9px 1px;width:26%;letter-spacing:-.25px}
+  #playerModal .pf-roster .market-table th:first-child {width:48%}
+  #playerModal .pf-roster .market-table thead th {font-size:11px;padding:8px 3px}
+  #playerModal .pf-roster .market-player {gap:6px}
+  #playerModal .pf-roster .market-player strong {font-size:13px}
+  #playerModal .pf-roster .market-player-visual {width:30px;height:auto}
+  #playerModal .profile-ideal-pitch {gap:15px;padding:20px 3px}
+  #playerModal .profile-ideal-line {gap:12px 2px;min-height:75px}
+  #playerModal .profile-ideal-player {--shirt:clamp(33px,9.6vw,46px)}
+  #playerModal .profile-ideal-name {font-size:clamp(10px,2.7vw,13px);padding:3px 2px}
+  #playerModal .profile-ideal-points {font-size:10px;min-width:19px;padding:1px 3px;top:calc(var(--shirt) - 14px)}
+  #playerModal .profile-ideal-appearances {font-size:9px}
+  #playerModal .profile-season-rank-card {grid-template-columns:20px minmax(0,1fr);gap:7px;padding:11px 0}
+  #playerModal .pf-medals {grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr))}
+  #playerModal .pf-shell .pf-prize {padding:0 6px;font-size:12px}
+  #playerModal .pf-prize .pf-medal {width:106px;height:106px}
+  #playerModal .pf-prize strong {font-size:16px}
+  #playerModal .pf-locked {grid-template-columns:22px 1fr 17px;gap:6px 10px;font-size:13px}
+  #playerModal .pf-locked span {grid-area:2/2}
+  #playerModal .pf-locked i {grid-area:1/3}
+  #playerModal .pf-totals {text-align:center;grid-template-columns:1.32fr 1fr 1fr .85fr;padding-bottom:17px;margin-bottom:17px}
+  #playerModal .pf-totals b {font-size:23px}
+  #playerModal .pf-totals>div>span:first-child {font-size:11px;line-height:1.2}
+  #playerModal .pf-heading span {font-size:12px}
+  #playerModal .pf-highlight {display:grid;grid-template-columns:auto 1fr 1fr;gap:12px;padding:14px}
+  #playerModal .pf-highlight div+div {padding:0;border:none;margin:0}
+  #playerModal .pf-highlight div:last-child:nth-child(4) {grid-column:2/-1}
+  #playerModal .pf-highlight>div>span:first-child {font-size:12px}
+  #playerModal .pf-history .evolution-chart {min-width:450px!important}
+  #playerModal .pf-history .evo-label,#playerModal .pf-history .evo-value {font-size:15px}
+  #playerModal .pf-highlights {grid-template-columns:1fr 1fr}
+}
+@media(max-width:355px){
+  #playerModal .pf-head .pf-year {display:none}
+  #playerModal .pf-score .pf-gaps {gap:6px}
+  #playerModal .pf-score .pf-gaps>span+span {padding-left:6px}
+  #playerModal .pf-chart .profile-chart-legend {font-size:10px}
+}
