@@ -51,16 +51,16 @@ test('six midfielders, no forwards, formation ties and empty published seasons a
   assert.equal(build({rows:[{players:Array(11).fill({position:'PT'})}],players:[]}),null);
  }finally{dom.window.close();}
 });
-test('Equipo opens on the XI, retains other tabs, escapes player names and rebuilds after a published correction',()=>{
+test('Equipo / Temporada opens on the XI, retains drill-downs, escapes player names and rebuilds after a published correction',()=>{
  const {dom,w,api}=setup();try{
   api.openPlayer('Ernesto');assert.equal(api.state().section,'ideal');
   const row=lineup();row.lineup[8].player_name='<img src=x onerror=alert(1)>';
   const data=api.buildProfileSeasonStats('Ernesto',[row]);api.render(data);
-  const d=w.document;assert.equal(d.querySelector('[data-profile-season-section="ideal"]').getAttribute('aria-selected'),'true');
+  const d=w.document;assert.ok(d.querySelector('.pf-performance .profile-ideal-xi'));
   assert.equal(d.querySelectorAll('.profile-ideal-player').length,11);assert.equal(d.querySelector('[onerror]'),null);
   assert.ok([...d.querySelectorAll('.profile-ideal-name')].some(el=>el.textContent===row.lineup[8].player_name));
-  assert.equal(d.querySelectorAll('[data-profile-season-section]').length,4);
-  api.setProfileSeasonSection('players');assert.ok(d.querySelector('.profile-season-ranking'));api.setProfileSeasonSection('ideal');
+  assert.deepEqual([...d.querySelectorAll('[data-profile-season-section]')].map(el=>el.dataset.profileSeasonSection),['players','captains','summary']);
+  api.setProfileSeasonSection('players');assert.ok(d.querySelector('.profile-season-ranking'));assert.ok(d.querySelector('[data-profile-season-section="ideal"]'));api.setProfileSeasonSection('ideal');
   row.lineup[8].displayed_points=30;row.lineup[8].is_captain=true;row.lineup[8].captain_multiplier=3;
   api.render(api.buildProfileSeasonStats('Ernesto',[row]));assert.equal(d.querySelector('[data-ideal-player="p8"] .profile-ideal-points').textContent,'30');
   assert.equal(d.querySelector('.profile-ideal-total b').textContent,'50 pts');
@@ -68,8 +68,8 @@ test('Equipo opens on the XI, retains other tabs, escapes player names and rebui
 });
 test('historical XI assets load before app, are cached offline, and are refreshed with profile publications',()=>{
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js');
- for(const file of ['ideal-xi.js','ideal-xi.css','app.js']){assert.ok(html.includes(file+'?v='+(file==='app.js'?'277-20261214-liga':'246-20261118-ideal-xi')));assert.ok(sw.includes(file+'?v='+(file==='app.js'?'277-20261214-liga':'246-20261118-ideal-xi')));}
+ for(const file of ['ideal-xi.js','ideal-xi.css','app.js']){assert.ok(html.includes(file+'?v='+(file==='app.js'?'278-20261214-perfiles':'246-20261118-ideal-xi')));assert.ok(sw.includes(file+'?v='+(file==='app.js'?'278-20261214-perfiles':'246-20261118-ideal-xi')));}
  assert.ok(html.indexOf('<script src="ideal-xi.js')<html.indexOf('<script src="app.js'));
- assert.match(app,/if\(liveStatsChanged\)ensureProfileSeasonData\(\{force:true\}\)/);
+ assert.match(app,/if\(PROFILE_SEASON_STATE.view==='squad'&&PROFILE_SEASON_STATE.teamView==='team'\)ensureProfileSeasonData\(\{force:true\}\)/);
 });
 

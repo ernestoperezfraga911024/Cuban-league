@@ -7,7 +7,7 @@ function setup(){
  w.fetch=()=>assert.fail('The chart reuses the published scores');
  w.eval(read('app.js').replace(/init\(\);\s*$/,`DATA=${read('data.json')};window.chartTest={profileCurrentSnapshot,profileFormCardMarkup,profileMatchdayScoreTone,openPlayer,refreshOpenProfileCurrentSummary,
  set(rows){LIVE_MATCHDAY_ROWS=normalizeMatchdayRows(rows);PUBLISHED_MATCHDAYS=[...new Set(LIVE_MATCHDAY_ROWS.map(r=>r.matchday))].sort((a,b)=>a-b);},
- render(){const snapshot=profileCurrentSnapshot('Ernesto');document.getElementById('modalContent').innerHTML=profileFormCardMarkup(snapshot);return snapshot;}};`));
+ render(){const snapshot=profileCurrentSnapshot('Ernesto');openPlayer('Ernesto');return snapshot;}};`));
  return {dom,w,api:w.chartTest};
 }
 const row=(matchday,points,name='Ernesto')=>({participant_name:name,matchday,points,goals:0,clean_sheets:0,red_cards:0});
@@ -17,7 +17,7 @@ test('all 38 published jornadas remain chronological, with exact totals and the 
   api.set([...rows].reverse());const snapshot=api.render(),bars=w.document.querySelectorAll('.profile-chart-column');
   assert.equal(snapshot.matchdays.length,38);assert.equal(bars.length,38);
   assert.equal(bars[0].textContent,'40J1');assert.equal(bars[37].textContent,'77J38');
-  assert.equal(w.document.querySelector('.profile-chart-footer b').textContent,'58,5');assert.equal(JSON.stringify(rows),before);
+  assert.equal(w.document.querySelector('.pf-average b').textContent,'58,5');assert.equal(JSON.stringify(rows),before);
   assert.equal(w.document.querySelector('.profile-chart-scroll').tabIndex,0);
  }finally{dom.window.close();}
 });
@@ -33,7 +33,7 @@ test('pending rows stay visible without counting as zero; real zero and negative
   assert.equal(d.querySelectorAll('.profile-chart-column').length,4);assert.equal(d.querySelector('.profile-chart-column.is-pending b').textContent,'—');
   assert.match(d.querySelector('.profile-chart-column.is-pending').getAttribute('aria-label'),/pendiente/);
   assert.equal(d.querySelector('.profile-chart-column.is-negative b').textContent,'-20');
-  assert.equal(d.querySelector('.profile-chart-footer b').textContent,'26,7');
+  assert.equal(d.querySelector('.pf-average b').textContent,'26,7');
   assert.ok(parseFloat(chart.style.getPropertyValue('--chart-baseline'))>0);
   assert.equal(d.querySelectorAll('.is-red.profile-chart-column').length,2);
   api.set([]);api.render();assert.match(d.getElementById('profileCurrentForm').textContent,/Todavía no hay jornadas/);
@@ -45,7 +45,7 @@ test('an open profile updates the whole chart after corrections without adding c
   const scroll=w.document.querySelector('.profile-chart-scroll');scroll.scrollLeft=120;scroll.focus();
   rows[0].points=105;api.set(rows);api.refreshOpenProfileCurrentSummary();
   const d=w.document;assert.equal(d.querySelector('.profile-chart-column b').textContent,'105');assert.ok(d.querySelector('.profile-chart-column.is-brilliant'));
-  assert.equal(d.querySelector('.profile-chart-footer b').textContent,'54,6');
+  assert.equal(d.querySelector('.pf-average b').textContent,'54,6');
   assert.equal(d.querySelector('.profile-chart-scroll').scrollLeft,120);assert.equal(d.activeElement,d.querySelector('.profile-chart-scroll'));
  }finally{dom.window.close();}
 });
