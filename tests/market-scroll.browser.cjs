@@ -117,3 +117,19 @@ test('el detalle de euros admite el importe completo sin tocar créditos, compra
     assert.equal(context.pages().length,1);
   }finally{await browser.close();}
 });
+
+test('inspección deportiva acotada al perfil y liga sin saldo, pujas o movimientos',async()=>{
+ const {pointLayout}=require('../scripts/mister-market/points.cjs');
+ const browser=await require('../scripts/mister-market/node_modules/playwright').chromium.launch({headless:true});
+ try{
+  const p=await browser.newPage();
+  await p.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<main><a class="active" href="/action/change?id_community=649733">Liga</a><button class="balance">1234567</button><div class="section-title">Historial de puntos</div><ul><li>J1</li><li>-2</li></ul><div class="section-title">Últimos movimientos</div><div>PRIVATE</div></main>'}));
+  await p.goto('https://mister.mundodeportivo.com/players/42/a');
+  const opts={id:'42',league:'649733'};
+  const result=await p.evaluate(pointLayout,opts);
+  assert.match(JSON.stringify(result),/J1/);assert.match(JSON.stringify(result),/-2/);
+  assert.doesNotMatch(JSON.stringify(result),/PRIVATE|1234567/);
+  assert.equal(await p.evaluate(pointLayout,{...opts,id:'11'}),null);
+  assert.equal(await p.evaluate(pointLayout,{...opts,league:'11'}),null);
+ }finally{await browser.close();}
+});

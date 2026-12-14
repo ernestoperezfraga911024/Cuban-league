@@ -245,3 +245,29 @@ test('private balance is owner-only, tied to a published capture and never in th
   assert.equal((await q('select count(*)::int n from private.director_context')).n,1);
  }finally{await db.close();}
 });
+
+test('score profiles require their own manual run, preserve lease, archive and published market',async()=>{
+ const {db,q,rpc,finish}=await setup();
+ try{
+  await db.exec("create schema private");
+  const file=fs.readdirSync(migrations).find(x=>x.endsWith('_director_mister_points.sql'));
+  await db.exec(fs.readFileSync(path.join(migrations,file),'utf8'));
+  const sample={event:'workflow_dispatch',mode:'test',points:'score_sample'};
+  const before=await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config');
+  await db.exec('set role service_role');
+  await assert.rejects(q('select * from private.director_point_reads'));
+  await assert.rejects(rpc('begin','900:1',{...sample,mode:'sync'}),/score_mode_denied/);
+  await assert.rejects(rpc('begin','900:1',{...sample,event:'schedule'}),/score_mode_denied/);
+  assert.equal((await rpc('begin','900:1',sample)).pointMode,'score_sample');
+  const data={points:'score_sample',sealedSession:{...finish.sealedSession,key:'test',iv:'test',body:'test'},profiles:[{id:'1',segments:[]}]};
+  await assert.rejects(rpc('finish','901:1',data));
+  await assert.rejects(rpc('finish','900:1',finish),/score_mode_denied/);
+  await assert.rejects(rpc('finish','900:1',{...data,profiles:[...data.profiles,...data.profiles]}),/invalid_score_packet/);
+  assert.deepEqual(await rpc('finish','900:1',data),{outcome:'tested',count:1});
+  await assert.rejects(rpc('finish','900:1',data),/worker_fence/);
+  await db.exec('reset role');
+  assert.deepEqual(await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config'),before);
+  for(const role of ['authenticated','anon']){await db.exec('set role '+role);await assert.rejects(q('select * from private.director_point_reads'));await db.exec('reset role');}
+  await db.exec('set role service_role');await rpc('begin','902:1',{mode:'test'});assert.equal((await rpc('finish','902:1',finish)).outcome,'tested');
+ }finally{await db.close();}
+});
