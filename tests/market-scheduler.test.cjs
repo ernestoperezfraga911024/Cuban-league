@@ -263,6 +263,7 @@ test('score profiles require their own manual run, preserve lease, archive and p
   await db.exec(fs.readFileSync(path.join(migrations,file),'utf8'));
   await db.exec(fs.readFileSync(path.join(migrations,fs.readdirSync(migrations).find(x=>x.endsWith('_director_mister_scores.sql'))),'utf8'));
   await apply('director_scoring_engine');
+  await apply('director_league_sports');
   const sample={event:'workflow_dispatch',mode:'test',points:'score_sample'};
   const before=await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config');
   await db.exec('set role service_role');
@@ -290,6 +291,33 @@ test('score profiles require their own manual run, preserve lease, archive and p
   const follow=await rpc('begin','904:1',request);assert.equal(follow.pointIds.length,99);assert.ok(!follow.pointIds.includes('1'));
   await rpc('fail','904:1',{code:'simulated'});
   await db.exec('reset role');
+  const sports=async()=>await q('select * from public.director_league_sports');
+  const first=await sports();
+  assert.equal(first.scoring.cards['1'],'1:0:3,2:x:5,3:-2:2');
+  assert.equal(Object.keys(first.venues).length,20);
+  assert.equal(first.calendar.length,2);
+  assert.equal(first.calendar[0].games.length,10);
+  assert.deepEqual(Object.keys(first).sort(),['calendar','scoring','season','venue_at','venues']);
+  await db.exec(`update private.director_context set balance=7654321,checks='{"secret":"hidden-test"}',
+    venues=jsonb_set(venues,'{getafe,private}','"hidden-test"'),venue_at=venue_at+interval '1 hour';
+    update private.director_scoring set packet=packet||'{"reports":["hidden-test"],"estimate":7654321}'::jsonb||
+     jsonb_build_object('cards',packet->'cards'||'{"private":"hidden-test","2":"1:0:3,hidden-test","3":"2:-1s:14,3:6b:1"}'::jsonb);`);
+  const safe=await sports();
+  assert.notEqual(safe.venue_at.toISOString(),first.venue_at.toISOString());
+  assert.deepEqual(safe.venues,first.venues);
+  assert.deepEqual(safe.scoring.cards,{'1':'1:0:3,2:x:5,3:-2:2','3':'2:-1s:14,3:6b:1'});
+  assert.doesNotMatch(JSON.stringify(safe),/hidden-test|7654321|owner|estimate|balance|reports|checks/);
+  await db.exec(`update private.director_scoring set packet=$packet$${JSON.stringify(first.scoring)}$packet$::jsonb;
+    update private.director_calendar set checked_at=now() where day=17;`);
+  for(const role of ['anon','authenticated']){
+    await db.exec('set role '+role);
+    assert.deepEqual((await sports()).scoring,first.scoring);
+    await assert.rejects(q('select private.publish_director_sports()'));
+    await assert.rejects(q('delete from public.director_league_sports'));
+    await assert.rejects(q("update public.director_league_sports set scoring='{}'"));
+    await assert.rejects(q("insert into public.director_league_sports values ('2026-27','{}','[]',null,null)"));
+    await db.exec('reset role');
+  }
   const packet=(await q('select private.director_packet(17,48) p')).p;
   assert.equal(packet.scoring.cards['1'],'1:0:3,2:x:5,3:-2:2');
   assert.doesNotMatch(JSON.stringify(packet),/balance|estimate|observedAt|profiles|sealedSession/i);

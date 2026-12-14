@@ -20,11 +20,11 @@ const clamp=(x,limit)=>Math.max(-limit,Math.min(x,limit));
 const average=(values,prior=0,strength=0)=>(values.reduce((sum,x)=>sum+x,0)+prior*strength)/(values.length+strength||1);
 const change=(values,prior,count)=>values.length?average(values,prior,count)-prior:0;
 
-// Restrict the search to formations actually fielded by this manager.
-export function formations(rows,day){
+// Only use shapes seen in complete, settled line-ups.
+export function formations(rows,day,name='Ernesto'){
   const shapes=new Map();
   for(const r of rows){
-    if(r.participant_name!=='Ernesto'||r.matchday>=day||r.has_postponed_matches||r.negative_balance_no_score||
+    if((name!==null&&r.participant_name!==name)||r.matchday>=day||r.has_postponed_matches||r.negative_balance_no_score||
        !Array.isArray(r.lineup)||r.lineup.length!==11)continue;
     const counts=positions.map(pos=>r.lineup.filter(p=>p.position===pos).length);
     const [pt,df,mc,dl]=counts;
@@ -55,7 +55,13 @@ function officialIndex(past,day,now){
 export function prepare(input){
   const {market,model,catalog,round,health=[],past=[],rows,now}=input;
   const owners=new Map(market.managers.filter(m=>m.participantId!==20).map(m=>[m.id,m]));
-  if(owners.get('4776132')?.participantId!==1||owners.get('4776132').name!=='Ernesto')throw Error('owner_mismatch');
+  const peer=input.participant;
+  if(peer!==undefined&&(!Number.isInteger(peer?.id)||peer.id<2||peer.id>19||!peer.name||peer.active===false))
+    throw Error('invalid_participant');
+  const selected=market.managers.filter(m=>m.participantId===(peer?.id??1));
+  const manager=selected[0];
+  if(selected.length!==1||manager.name!==(peer?.name??'Ernesto')||(!peer&&manager.id!=='4776132')||
+    !manager.id||market.managers.filter(m=>m.id===manager.id).length!==1)throw Error('owner_mismatch');
   const {teams,games}=officialIndex(past,round.day,now);
   const statuses=new Map(health.filter(r=>r.season===market.season&&r.matchday===round.day)
     .map(r=>[r.team+'/'+r.player_id,r.status]));
@@ -95,11 +101,18 @@ export function prepare(input){
     const likelihood=probability===null?(starts+1)/(last.length+2):probability/100;
     const chance=status==='injured'||status==='suspended'?0:status==='doubt'?Math.min(.5,likelihood):likelihood;
     const owner=owners.get(p.ownerId);
-    raw.push({...p,owner:owner?.name,own:owner?.participantId===1,team,person,fixture,
+    raw.push({...p,owner:owner?.name,own:owner===manager,team,person,fixture,
       rival:catalog.clubsById.get(fixture?.opponent)?.name,probability,chance,status,starts,
       games:last.length,scores:scores.slice(-5),recent:recent.slice(-5)});
   }
-  const shared={shapes:formations(rows,round.day),round,capturedAt:Date.parse(market.capturedAt)};
+  const shapes=formations(rows,round.day,manager.name);
+  if(peer){
+    // A manager may never have played a formation their current roster needs.
+    const active=new Set([...owners.values()].map(m=>m.name));
+    for(const [shape,counts] of formations(rows.filter(r=>active.has(r.participant_name)),round.day,null))
+      if(!shapes.has(shape))shapes.set(shape,counts);
+  }
+  const shared={shapes,round,capturedAt:Date.parse(market.capturedAt),participantId:manager.participantId};
   const projection=project(raw,input);
   if(projection)return {...shared,...projection};
   const prior=new Map();
@@ -160,23 +173,40 @@ export function bestXI(players,shapes){
   }
   return best;
 }
+// A shortage is a vacancy, never a fabricated player or a zero-point XI.
+// Rank by slots covered first, then by the subtotal of supported players.
+function incompleteTeam(own,shapes){
+  const have=positions.map(pos=>own.filter(p=>p.position===pos&&p.supported&&p.chance>0).length);
+  let best=null;
+  for(const [shape,counts] of shapes){
+    const used=counts.map((n,i)=>Math.min(n,have[i]));
+    const gaps=counts.flatMap((n,i)=>Array(n-used[i]).fill(positions[i]));
+    if(!gaps.length||gaps.length===11||best&&gaps.length>best.gaps.length)continue;
+    const draft=bestXI(own,[[shape,used]]);
+    if(draft&&(!best||gaps.length<best.gaps.length||draft.total>best.total))best={...draft,gaps};
+  }
+  return best;
+}
 export function analyze(base,prices=new Map()){
   const all=base.players.map(p=>reprice(p,p.own&&prices.has(p.id)?prices.get(p.id):p.value));
   const own=all.filter(p=>p.own);
   const xi=bestXI(own,base.shapes);
-  const captains=own.filter(p=>p.eligible&&(!xi||xi.lineup.includes(p))).sort(byBonus);
+  const draft=!xi&&base.participantId>1?incompleteTeam(own,base.shapes):null;
+  const plan=xi||draft;
+  const captains=own.filter(p=>p.eligible&&(!plan||plan.lineup.includes(p))).sort(byBonus);
   const deals=[];
   for(const p of all){
     if(p.own)continue;
     const free=p.ownerId===null,cost=free?p.value:p.clause;
     if(!Number.isSafeInteger(cost)||cost<=0)continue;
-    const after=xi&&p.supported&&p.chance>0?bestXI([...own,p],base.shapes):null;
-    const gain=after?Math.max(0,after.total-xi.total):null;
+    const after=(xi||draft?.gaps.length===1)&&p.supported&&p.chance>0?bestXI([...own,p],base.shapes):null;
+    const completes=!!(!xi&&after?.lineup.includes(p));
+    const gain=xi&&after?Math.max(0,after.total-xi.total):null;
     const replaced=after&&gain>0?xi.lineup.find(q=>!after.lineup.includes(q)):null;
-    deals.push({...p,free,cost,gain,replaced,asCaptain:after?.captain?.id===p.id});
+    deals.push({...p,free,cost,gain,replaced,completes,asCaptain:after?.captain?.id===p.id});
   }
-  deals.sort((a,b)=>(b.gain??-1)-(a.gain??-1)||rank(a,b)||a.cost-b.cost);
-  return {...base,own,xi,captains,deals};
+  deals.sort((a,b)=>Number(b.completes)-Number(a.completes)||(b.gain??-1)-(a.gain??-1)||rank(a,b)||a.cost-b.cost);
+  return {...base,own,xi,draft,captains,deals};
 }
 export function shortlist(result,funds,free,now,position=''){
   const list=funds?result.deals.filter(p=>p.free===free&&p.cost<=funds.available&&(!position||p.position===position)):[];
