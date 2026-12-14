@@ -1,4 +1,4 @@
-const APP_VERSION='263-20261204-primera';
+const APP_VERSION='270-20261214-probabilities';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -543,12 +543,14 @@ async function syncLiveCurrentStats({render=true}={}){
       if(SHARE_CARD_BOUND)renderShareCardStudio();
     }
     const activeStandingsView=document.querySelector('[data-standings-view][aria-selected="true"]')?.dataset.standingsView;
+    if(activeStandingsView==='probabilities')openProbabilities();
     if(publishedStatsChanged&&document.body.dataset.section==='current'&&['statistics','comparator'].includes(activeStandingsView)){
       ensureLeagueStatsData({force:true});
     }
     return {synced:true,changed:publishedStatsChanged};
   }catch{
     LIVE_STATS_STATUS=LIVE_STATS_HAS_SYNCED?'stale':'error';
+    if($('current')?.classList.contains('is-projecting'))openProbabilities();
     if(render)renderHomeLive();
     return {synced:false,changed:false};
   }
@@ -751,6 +753,7 @@ function applySectionChange(target,selectedHistoryView){
     else tab.removeAttribute('aria-current');
   });
   document.body.dataset.section=target;
+  if(target==='current'&&$('current')?.classList.contains('is-projecting'))openProbabilities();
   if(target==='matchdays')renderMatchdayGeneral();
   const hero=document.querySelector('.hero-photo');
   if(hero){
@@ -789,6 +792,7 @@ function go(id,historyView){
   document.documentElement.classList.remove('section-transition-active');
   document.querySelectorAll('.page-entering,.page-leaving').forEach(page=>page.classList.remove('page-entering','page-leaving'));
   if(current===next){
+    if(target==='current'&&current.classList.contains('is-projecting'))setStandingsView('general');
     if(target==='history'&&selectedHistoryView)setHistoryHubView(selectedHistoryView);
     scrollToSectionStart();
     focusCompetitionCalendarDestination(target);
@@ -1018,6 +1022,33 @@ function renderSeasonStatRanking(rows,latest,{metric,label,unit,icon,tone,heroId
   }).join('');
 }
 
+let probabilitiesAssets=null;
+function openProbabilities(){
+  const host=$('probContent');
+  if(!host||$('currentProbabilitiesPanel').hidden||document.body.dataset.section!=='current')return;
+  if(!probabilitiesAssets){
+    probabilitiesAssets=Promise.all(['css','js'].map(type=>new Promise((resolve,reject)=>{
+      const css=type==='css',node=document.createElement(css?'link':'script');
+      if(css)node.rel='stylesheet';
+      node[css?'href':'src']='probabilities.'+type+'?v='+APP_VERSION;
+      node.onload=resolve;
+      node.onerror=()=>{node.remove();reject();};
+      document.head.append(node);
+    })));
+  }
+  probabilitiesAssets.then(()=>{
+    if(!$('currentProbabilitiesPanel').hidden&&document.body.dataset.section==='current'){
+      window.CubanProbabilities.open(host,activeParticipants(),LIVE_MATCHDAY_ROWS,LIVE_STATS_STATUS);
+    }
+  },()=>{
+    probabilitiesAssets=null;
+    const retry=document.createElement('button');
+    retry.textContent='No se pudo cargar la proyección. Reintentar';
+    retry.onclick=openProbabilities;
+    host.replaceChildren(retry);
+  });
+}
+
 function setStandingsView(view,{focus=false}={}){
   const tabs=[...document.querySelectorAll('[data-standings-view]')];
   const validView=tabs.some(tab=>tab.dataset.standingsView===view)?view:'general';
@@ -1032,10 +1063,18 @@ function setStandingsView(view,{focus=false}={}){
     panel.hidden=panel.dataset.standingsPanel!==validView;
   });
   document.querySelector('.relegation-legend')?.toggleAttribute('hidden',validView!=='general');
+  $('current')?.classList.toggle('is-projecting',validView==='probabilities');
+  if(validView==='probabilities'){
+    openProbabilities();
+    $('probBack')?.focus({preventScroll:true});
+    scrollToSectionStart();
+  }
   if(['statistics','comparator'].includes(validView))ensureLeagueStatsData();
 }
 
 function setupStandingsSwitcher(){
+  const back=$('probBack');
+  if(back)back.onclick=()=>setStandingsView('general',{focus:true});
   const tabs=[...document.querySelectorAll('[data-standings-view]')];
   tabs.forEach((tab,index)=>{
     tab.onclick=()=>setStandingsView(tab.dataset.standingsView);
