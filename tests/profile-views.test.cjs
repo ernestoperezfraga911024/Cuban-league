@@ -20,6 +20,8 @@ function setup(t) {
     DATA = window.CubanRoster.project(${read('data.json')});
     window.testProfile = {
       activeParticipants, openPlayer, closePlayer, setProfileView, refreshOpenProfileCurrentSummary,
+      catalog: ACHIEVEMENT_CATALOG, profileAchievementsPanelMarkup, setProfileTeamView, setProfileSeasonSort,
+      setCatalog(value) { PLAYER_CATALOG = value; },
       snapshot: () => JSON.stringify(DATA),
       load(rows) {
         LIVE_MATCHDAY_ROWS = normalizeMatchdayRows(rows);
@@ -30,7 +32,7 @@ function setup(t) {
   return { api: w.testProfile, d: w.document, teams };
 }
 
-test('each active profile has four labelled panels and one location for each earned badge', t => {
+test('each active profile has five labelled panels and one location for each earned badge', t => {
   const { api, d, teams } = setup(t);
   const before = api.snapshot();
   const players = api.activeParticipants();
@@ -40,7 +42,7 @@ test('each active profile has four labelled panels and one location for each ear
     const root = d.getElementById('modalContent');
     assert.equal(root.querySelector('#profileTitle').textContent, player.name);
     const tabs = [...root.querySelectorAll('[data-profile-view]')];
-    assert.deepEqual(tabs.map(tab => tab.textContent), ['Resumen', 'Equipo', 'Logros', 'Historia']);
+    assert.deepEqual(tabs.map(tab => tab.textContent), ['Resumen', 'Equipo', 'Capitanes', 'Logros', 'Historia']);
     for (const tab of root.querySelectorAll('[role=tab]')) {
       const panel = d.getElementById(tab.getAttribute('aria-controls'));
       assert.ok(panel, tab.id);
@@ -49,6 +51,8 @@ test('each active profile has four labelled panels and one location for each ear
     assert.equal(root.querySelectorAll('[data-profile-panel]:not([hidden])').length, 1);
     assert.equal(root.querySelector('#profileSummaryPanel').hidden, false);
     assert.equal(root.querySelector('.dd-entry'), null);
+    assert.equal(root.querySelector('#profileDirectorAccess').hidden, false);
+    assert.ok(root.querySelector('#profileDirectorAccess [data-director-choose]'));
     const buttons = [...root.querySelectorAll('[data-profile-achievement-detail]')];
     assert.ok(buttons.every(button => button.closest('#profileAchievementsPanel')));
     assert.equal(new Set(buttons.map(b => b.dataset.profileAchievementDetail)).size, buttons.length);
@@ -109,4 +113,78 @@ test('the installed app caches the same profile styles and scripts as the page',
     assert.ok(url, file);
     assert.ok(sw.includes(`'./${url}'`), url);
   }
+});
+
+test('all badges use the original catalog artwork in earned and locked states', t => {
+  const { api, d } = setup(t);
+  const root = d.createElement('div');
+  for (const earned of [false, true]) {
+    const items = api.catalog.map(item => ({ ...item, earned }));
+    root.innerHTML = api.profileAchievementsPanelMarkup(items, earned ? items : [], 'Ernesto');
+    for (const item of items) {
+      const icon = root.querySelector(earned
+        ? `[data-profile-achievement-detail="${item.id}"] .profile-featured-achievement-icon`
+        : `[data-achievement-id="${item.id}"] .profile-achievement-icon`);
+      assert.ok(icon, item.name);
+      if (item.iconAsset) assert.equal(icon.querySelector('img').getAttribute('src'), item.iconAsset);
+      else assert.equal(icon.textContent, item.icon);
+    }
+  }
+});
+
+test('selecting the administrator without a session only offers sign-in and never mounts private data', t => {
+  const { api, d } = setup(t);
+  d.defaultView.CubanLeagueViewer = { getChoice: () => ({participantId: 1}) };
+  d.defaultView.CUBAN_LEAGUE_SUPABASE = {url: 'https://league.test'};
+  api.openPlayer('Ernesto');
+  const gate = d.getElementById('profileDirectorAccess');
+  assert.equal(gate.hidden, false);
+  assert.equal(gate.querySelector('a').getAttribute('href'), 'admin.html');
+  assert.equal(d.querySelector('#dd-content'), null);
+  assert.equal(d.querySelector('#profileSummaryPanel .profile-summary-grid').firstElementChild, gate);
+});
+
+test('captains share the XI request and retain bonuses, averages, best rounds, ties, player photos and provisional fixtures', async t => {
+  const { api, d } = setup(t);
+  const w = d.defaultView;
+  w.eval(read('ideal-xi.js'));
+  api.setCatalog({ clubsById: new Map(), resolve: ({playerId}) => ({photo: 'catalog/faces/' + playerId + '.webp'}) });
+  function round(day, captain, points, multiplier) {
+    const lineup = ['PT','DF','DF','DF','DF','MC','MC','MC','MC','DL','DL'].map((position, index) => ({
+      player_id: 'p'+index, player_name: 'Nombre '+index, position,
+      displayed_points: index === captain ? points : 2, is_captain: index === captain,
+      captain_multiplier: index === captain ? multiplier : 1
+    }));
+    return {participant_name: 'Ernesto', matchday: day, points: 20 + points, lineup, has_postponed_matches: day === 3};
+  }
+  const rows = [round(1, 9, 30, 3), round(2, 10, -4, 2), round(3, 9, 3, 1.5), round(4, 8, 0, 2)];
+  rows[3].lineup.pop();
+  let reads = 0;
+  w.CUBAN_LEAGUE_SUPABASE = {url:'https://league.test', publishableKey:'fixture'};
+  w.fetch = async () => { reads++; return {ok:true, json: async () => rows}; };
+  api.openPlayer('Ernesto');
+  api.setProfileView('captains');
+  api.setProfileView('squad');
+  api.setProfileTeamView('team');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(d.querySelectorAll('.profile-ideal-photo img').length, 11);
+  assert.equal(d.querySelector('[data-ideal-player=p9] img').getAttribute('src'), 'catalog/faces/p9.webp');
+  api.setProfileView('captains');
+  assert.equal(reads, 1);
+  const panel = d.getElementById('profileCaptainsPanel');
+  assert.equal(panel.hidden, false);
+  assert.deepEqual([...panel.querySelectorAll('.pf-cap-summary b')].map(b => b.textContent), ['29', '+19', '2/3']);
+  assert.match(panel.textContent, /3 de 4 jornadas/);
+  assert.match(panel.textContent, /J3 provisional/);
+  const first = panel.querySelector('.is-captain');
+  assert.deepEqual([...first.querySelectorAll('.profile-season-rank-metrics b')].map(b => b.textContent), ['33','2','16,5','+21']);
+  assert.match(first.textContent, /J1 · 30 pts \(×3\)/);
+  assert.equal(first.querySelector('.profile-season-player-photo img').getAttribute('src'), 'catalog/faces/p9.webp');
+  assert.equal(panel.querySelectorAll('[data-matchday-lineup-player]').length, 3);
+  assert.match(panel.querySelector('.pf-cap-days').textContent, /×1,5/);
+  first.querySelector('details').open = true;
+  api.setProfileSeasonSort('captains','bonus');
+  assert.ok(panel.querySelector('details[open]'));
+  assert.equal(panel.querySelectorAll('.is-captain').length, 2);
+  assert.equal(reads, 1);
 });

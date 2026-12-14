@@ -228,3 +228,15 @@ test('Confirmed free absence archives the exact old row and keeps all clause dat
  assert.deepEqual(prepare(restored,participants,{reconciled:true}).payload,prepared.payload);
  const invalid=structuredClone(next);invalid.rosterVerification.teams.pop();assert.throws(()=>prepare(invalid,participants),/unverified_teams/);
 });
+
+test('a profile squad keeps the source photo and existing missing-photo fallback',async()=>{
+ const p=fixture(),player=p.players[0];
+ player.photo='https://cdn-mister.mundodeportivo.com/file/cdn-common/players/'+player.id+'.png';
+ const dom=setup(async()=>({ok:true,json:async()=>[{payload:p}]})),w=dom.window;
+ try{
+  const host=w.document.getElementById('team');
+  await w.CubanLeagueMarket.showTeam(host,1);
+  assert.equal(host.querySelector('.market-player-visual img').getAttribute('src'),player.photo);
+  assert.equal(host.querySelectorAll('.market-avatar').length,3);
+ }finally{w.close();}
+});

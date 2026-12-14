@@ -1,4 +1,4 @@
-const APP_VERSION='278-20261214-perfiles';
+const APP_VERSION='279-20261214-capitanes';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -641,7 +641,7 @@ function prefersReducedMotion(){
 function animateProfileAchievementUnlocks(){
   if(prefersReducedMotion())return;
   const section=document.querySelector('.profile-achievements-section');
-  const cards=[...document.querySelectorAll('.profile-achievement-card.is-earned')];
+  const cards=[...document.querySelectorAll('#profileEarnedAchievements [data-profile-achievement-detail]')];
   section?.classList.add('is-unlock-revealing');
   cards.forEach((card,index)=>{
     card.style.setProperty('--unlock-delay',`${Math.min(index,7)*75}ms`);
@@ -3242,11 +3242,14 @@ function profileMatchdayChartMarkup(snapshot){
   <ul class="profile-chart-legend" aria-label="Colores por puntuación"><li class="is-red">&lt;40</li><li class="is-orange">40–49</li><li class="is-green">50–79</li><li class="is-gold">80–99</li><li class="is-brilliant">100+</li></ul>`;
 }
 
-function profileMedal(item){
-  const icons={champion:'trophy',dynasty:'crown',podium_regular:'medal',season_record:'sparkles',matchday_king:'calendar',on_fire:'sparkles',manita:'ball',leader:'star',golden_glove:'shield',king_europe:'trophy',winter_champion:'crown'};
-  const gem='<path fill="#96e9d6" d="M10 29 21 15h38l11 14-30 34Z"/><path fill="#5ccab7" d="m10 29 30 34-14-34 14-14 14 14-14 34 30-34Z"/><path fill="#ecfff5" d="m21 15 5 14-16 0Zm5 14 14-14 14 14Z"/><path d="M10 29h60M26 29l14 34 14-34-14-14z" fill="none" stroke="#146753"/>';
-  const symbol=item.id==='two_thousand'?`<svg viewBox="0 0 80 80">${gem}</svg>`:item.id==='pichichi'?achievementIconMarkup(item):uiIcon(item.id==='player_month'?'ball':icons[item.id]||'medal');
-  return `<span class="pf-medal" aria-hidden="true"><svg class="pf-laurel" viewBox="0 0 100 100">${[1,-1].map(dir=>`<g transform="translate(50,50) scale(${dir},1)"><path d="M0 39Q-45 29-32-17" fill="none" stroke="currentColor"/>${[0,1,2,3,4,5].map(i=>`<path transform="rotate(${i*15-15})" fill="currentColor" d="M-34 1Q-42-3-39-13Q-33-9-34 1M-34 1Q-33-8-26-10Q-26-3-34 1"/>`).join('')}</g>`).join('')}</svg>${symbol}</span>`;
+function profileAchievementPreviewMarkup(name,earnedAchievements){
+  const visible=sortFeaturedAchievements(earnedAchievements);
+  if(!visible.length)return '<p class="profile-summary-empty">Aún no tiene insignias desbloqueadas.</p>';
+  return visible.map(item=>`<button type="button" class="profile-featured-achievement achievement-${item.rarity}" data-profile-achievement-detail="${item.id}" aria-description="${profileAttr([item.requirement,item.detail].filter(Boolean).join(' '))}" aria-haspopup="dialog" aria-controls="achievementDetailModal" aria-label="Abrir la insignia ${profileAttr(item.name)} de ${profileAttr(name)}">
+      <span class="profile-featured-achievement-icon" aria-hidden="true">${achievementIconMarkup(item)}</span>
+      <span class="profile-featured-achievement-copy"><small>${item.type}</small><b>${item.name}</b></span>
+      <span class="profile-featured-achievement-open" aria-hidden="true">›</span>
+    </button>`).join('');
 }
 
 function profileCurrentLabel(m,current){
@@ -3313,7 +3316,10 @@ function refreshOpenProfileCurrentSummary(){
   }
   if(achievementPanel){
     const expanded=achievementPanel.querySelector('details')?.open;
+    const scroll=achievementPanel.querySelector('.profile-featured-achievement-grid')?.scrollLeft||0;
     achievementPanel.innerHTML=profileAchievementsPanelMarkup(achievements,earnedAchievements,name);
+    const strip=achievementPanel.querySelector('.profile-featured-achievement-grid');
+    if(strip)strip.scrollLeft=scroll;
     const pending=achievementPanel.querySelector('details');
     if(expanded&&pending)pending.open=true;
     if(focusedAchievementId)(achievementPanel.querySelector(`[data-profile-achievement-detail="${focusedAchievementId}"]`)||$('profileAchievementsTab')).focus({preventScroll:true});
@@ -4025,6 +4031,10 @@ function buildProfileSeasonStats(name,rawRows){
         existing.captainBasePoints+=basePoints;
         existing.captainBonus+=bonus;
         captainBonus+=bonus;
+        (existing.captainDays??=[]).push({
+          matchday:row.matchday,basePoints,multiplier,bonus,finalPoints,
+          provisional:row.hasPostponedMatches,perfect:false
+        });
         if(existing.bestCaptainPoints===null||finalPoints>existing.bestCaptainPoints){
           existing.bestCaptainPoints=finalPoints;
           existing.bestCaptainMatchday=row.matchday;
@@ -4052,6 +4062,7 @@ function buildProfileSeasonStats(name,rawRows){
       const maximumBase=Math.max(...playerBases.values());
       if(captainRecord&&Math.abs((playerBases.get(captainKey)||0)-maximumBase)<.0001){
         captainRecord.captainSuccesses+=1;
+        captainRecord.captainDays.at(-1).perfect=true;
       }
     }
   });
@@ -4112,6 +4123,7 @@ function profileSeasonSortedRows(rows,sort,kind){
   const usesKey=kind==='captains'?'captainUses':'appearances';
   const averageKey=kind==='captains'?'captainAverage':'average';
   return [...rows].sort((a,b)=>{
+    if(kind==='captains'&&sort==='bonus')return b.captainBonus-a.captainBonus||b[pointsKey]-a[pointsKey]||a.playerName.localeCompare(b.playerName,'es');
     if(sort==='uses')return b[usesKey]-a[usesKey]||b[pointsKey]-a[pointsKey]||a.playerName.localeCompare(b.playerName,'es');
     if(sort==='average')return b[averageKey]-a[averageKey]||b[usesKey]-a[usesKey]||a.playerName.localeCompare(b.playerName,'es');
     return b[pointsKey]-a[pointsKey]||b[usesKey]-a[usesKey]||a.playerName.localeCompare(b.playerName,'es');
@@ -5163,7 +5175,8 @@ function profileSeasonSortControls(kind,active){
     ${[
       ['points','Puntos'],
       ['uses','Jornadas'],
-      ['average','Promedio']
+      ['average','Promedio'],
+      ...(kind==='captains'?[['bonus','Bono']]:[])
     ].map(([value,text])=>`<button type="button" data-profile-season-sort="${kind}" data-profile-season-sort-value="${value}" aria-pressed="${active===value?'true':'false'}">${text}</button>`).join('')}
   </div>`;
 }
@@ -5174,14 +5187,12 @@ function profileSeasonSummaryMarkup(data){
   return `<div class="pf-highlights">
     <div><span>Mejor jornada</span><b>${day(data.bestMatchday)}</b></div>
     <div><span>Menor puntuación</span><b>${day(data.worstMatchday)}</b></div>
-    <div><span>Jornadas con la formación favorita</span><b>${favorite?favorite.uses:'—'}</b></div>
-    <div><span>Alineaciones completas</span><b>${data.lineupMatchdays} de ${data.publishedMatchdays}</b></div>
+    <div><span>Formación favorita</span><b>${favorite?`${favorite.formation} · ${favorite.uses} ${favorite.uses===1?'jornada':'jornadas'}`:'—'}</b></div>
+    <div><span>Alineaciones completas</span><b>${data.lineupMatchdays} de ${data.publishedMatchdays}${data.publishedMatchdays?` · ${Math.round(100*data.lineupMatchdays/data.publishedMatchdays)} %`:''}</b></div>
   </div>`;
 }
 
 function profileSeasonBreakdown(data){
-  const leaders=[...data.captains].sort((a,b)=>b.captainBonus-a.captainBonus||a.playerName.localeCompare(b.playerName,'es'));
-  const top=leaders[0];
   const scale=Math.max(1,...Object.values(data.positionTotals).map(Math.abs));
   const provisional=data.rows.filter(r=>r.hasPostponedMatches).map(r=>'J'+r.matchday);
   const link=(section,label,value)=>`<button type="button" class="pf-drill" data-profile-season-section="${section}"><span>${label}</span><b>${value}</b></button>`;
@@ -5189,35 +5200,67 @@ function profileSeasonBreakdown(data){
     ${['PT','DF','MC','DL'].map(pos=>{
       const value=data.positionTotals[pos];
       const peak=data.strongestLine?.positions.includes(pos);
-      return `<div class="pf-line${peak?' pf-peak':''}"><span>${MANAGER_LEGACY_LINES[pos]}</span><b>${data.lineupMatchdays?profileSeasonFormat(value):'—'}</b>
+      return `<div class="pf-line${peak?' pf-peak':''}"><span>${MANAGER_LEGACY_LINES[pos]}${peak?'<small class="pf-line-best">Mayor aporte</small>':''}</span><b>${data.lineupMatchdays?profileSeasonFormat(value):'—'}</b>
         <i aria-hidden="true"><i style="width:${Math.abs(value)*100/scale}%"></i></i></div>`;
     }).join('')}
     <p>Incluye el bono de capitán${provisional.length?` · Provisional (${provisional.join(', ')})`:''}</p>
     ${link('players','Futbolistas alineados',data.uniquePlayers)}
-    ${link('captains','Bono de capitanes',profileSeasonFormat(data.captainBonus,{signed:true})+' pts')}
-    ${top?`<div class="pf-captain"><small>Mayor bono como capitán</small><span>${profileAttr(top.playerName)}</span><b>${profileSeasonFormat(top.captainBonus,{signed:true})} pts</b></div>`:''}
     ${link('summary','Balance de jornadas','')}
   </aside>`;
+}
+
+function profileCaptainDaysMarkup(name,player){
+  return `<details class="pf-cap-days" data-captain-days="${profileAttr(player.key)}">
+    <summary>Detalle por jornada</summary>
+    <table aria-label="Jornadas de ${profileAttr(player.playerName)} como capitán">
+      <thead><tr><th scope="col">Jornada</th><th scope="col" title="Puntos estimados antes del multiplicador">Base</th><th scope="col">Factor</th><th scope="col">Bono</th><th scope="col">Total</th></tr></thead>
+      <tbody>${player.captainDays.map(day=>`<tr>
+        <th scope="row"><button type="button" data-matchday-lineup-player="${profileAttr(name)}" data-matchday="${day.matchday}" aria-haspopup="dialog" aria-label="Ver alineación de la jornada ${day.matchday}${day.provisional?', provisional':''}${day.perfect?', acierto perfecto':''}">J${day.matchday}${day.provisional?'*':''}${day.perfect?' <span title="Acierto perfecto">✓</span>':''}</button></th>
+        <td>${profileSeasonFormat(day.basePoints)}</td><td>×${matchdayLineupMultiplier(day.multiplier)}</td>
+        <td class="${day.bonus<0?'is-negative':'is-positive'}">${profileSeasonFormat(day.bonus,{signed:true})}</td>
+        <td><b>${profileSeasonFormat(day.finalPoints)}</b></td>
+      </tr>`).join('')}</tbody>
+    </table>
+    <small>Base estimada al dividir los puntos por el factor. ✓ Acierto perfecto.</small>
+  </details>`;
 }
 
 function profileSeasonCaptainsMarkup(data){
   const sort=PROFILE_SEASON_STATE?.captainSort||'points';
   const captains=profileSeasonSortedRows(data.captains,sort,'captains');
   if(!captains.length){
-    return `${profileSeasonSortControls('captains',sort)}<div class="profile-season-empty"><span>C</span><h4>Sin capitanes registrados</h4><p>Se mostrarán cuando exista una alineación publicada con brazalete.</p></div>`;
+    return '<div class="profile-season-empty"><h4>Sin capitanes registrados</h4><p>Aparecerán cuando se publique una alineación completa con capitán.</p></div>';
   }
-  return `${profileSeasonSortControls('captains',sort)}
+  const uses=captains.reduce((sum,p)=>sum+p.captainUses,0);
+  const points=captains.reduce((sum,p)=>sum+p.captainPoints,0);
+  const hits=captains.reduce((sum,p)=>sum+p.captainSuccesses,0);
+  const bestBonus=Math.max(...captains.map(p=>p.captainBonus));
+  const provisional=captains.flatMap(p=>p.captainDays).filter(d=>d.provisional).sort((a,b)=>a.matchday-b.matchday);
+  const missing=data.publishedMatchdays-uses;
+  return `<div class="pf-heading"><h3>Capitanes</h3><span>${captains.length} ${captains.length===1?'futbolista':'futbolistas'}</span></div>
+    <div class="pf-cap-summary" aria-label="Rendimiento de los capitanes">
+      <div><span>Puntos</span><b>${profileSeasonFormat(points)}</b></div>
+      <div><span>Bono total</span><b class="${data.captainBonus<0?'is-negative':'is-positive'}">${profileSeasonFormat(data.captainBonus,{signed:true})}</b></div>
+      <div><span>Aciertos perfectos</span><b>${hits}/${uses}</b></div>
+    </div>
+    <p class="pf-cap-note">Los puntos incluyen el bono. Hay acierto perfecto si el capitán iguala o supera la mejor puntuación base del resto del once.</p>
+    ${missing>0?`<p class="pf-cap-note">${uses} de ${data.publishedMatchdays} jornadas con capitán en un once completo.</p>`:''}
+    ${provisional.length?`<p class="pf-cap-note">* ${provisional.map(d=>'J'+d.matchday).join(', ')} ${provisional.length===1?'provisional':'provisionales'}</p>`:''}
+    ${profileSeasonSortControls('captains',sort)}
     <div class="profile-season-ranking" role="list" aria-label="Capitanes utilizados por ${profileAttr(data.name)}">
       ${captains.map((player,index)=>`<article class="profile-season-rank-card is-captain" role="listitem">
         <span class="profile-season-rank">${index+1}</span>
-        <div class="profile-season-rank-player">${profileSeasonPlayerVisual(player)}</div>
+        <div class="profile-season-rank-player">${profileSeasonPlayerVisual(player)}
+          ${player.captainBonus===bestBonus?'<span class="pf-cap-best">Mayor bono</span>':''}
+        </div>
         <div class="profile-season-rank-metrics">
           <div><span>Puntos</span><b>${profileSeasonFormat(player.captainPoints)}</b></div>
           <div><span>Jornadas</span><b>${player.captainUses}</b></div>
           <div><span>Promedio</span><b>${profileSeasonFormat(player.captainAverage)}</b></div>
           <div><span>Bono</span><b class="${player.captainBonus<0?'is-negative':'is-positive'}">${profileSeasonFormat(player.captainBonus,{signed:true})}</b></div>
         </div>
-        <div class="profile-season-rank-foot"><span>Mejor: J${player.bestCaptainMatchday} · ${profileSeasonFormat(player.bestCaptainPoints)} pts ×${matchdayLineupMultiplier(player.bestCaptainMultiplier)}</span><span>${player.captainSuccesses}/${player.captainUses} ${player.captainUses===1?'acierto perfecto':'aciertos perfectos'}</span></div>
+        <div class="profile-season-rank-foot"><span>Mejor jornada · J${player.bestCaptainMatchday} · ${profileSeasonFormat(player.bestCaptainPoints)} pts (×${matchdayLineupMultiplier(player.bestCaptainMultiplier)})</span><span>${player.captainSuccesses}/${player.captainUses} ${player.captainUses===1?'acierto perfecto':'aciertos perfectos'}</span></div>
+        ${profileCaptainDaysMarkup(data.name,player)}
       </article>`).join('')}
     </div>`;
 }
@@ -5244,34 +5287,11 @@ function profileSeasonPlayersMarkup(data){
     </div>`;
 }
 
-// Local shirt illustrations use a neutral kit for unknown clubs.
-function profileKitMarkup(club,position){
-  const key=String(club||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const kits=[
-    ['rayo vallecano','#fcfcfa','#d73939','sash'],['atletico','#fff','#d23342','bars'],
-    ['athletic','#fff','#d23342','bars'],['betis','#fff','#209562','bars'],
-    ['levante','#163e78','#c33849','bars'],['barcelona','#244494','#a5224d','bars'],
-    ['real madrid','#fff','#c3a164'],['valencia','#faf9f4','#212934'],
-    ['real sociedad|deportivo|espanyol|malaga|alaves','#fafafa','#3276c9','bars'],
-    ['racing','#fff','#266953'],['celta','#83c8f3','#fafafa'],['villarreal','#f7db40','#184476'],
-    ['sevilla','#f8f8f8','#ac2230'],['getafe','#1b5ac5','#fcfcfc'],['osasuna|mallorca','#d53138','#182536'],
-    ['girona','#fefefe','#d13543','bars'],['elche','#fff','#09623d','stripe']
-  ];
-  const [,base,trim,pattern]=position==='PT'?['','#f4bc54','#183344']:
-    kits.find(([names])=>names.split('|').some(n=>key.includes(n)))||['','#c9e5d9','#356351'];
-  const detail=pattern==='bars'?'M21 6v50M32 8v49M43 6v50':pattern==='sash'?'M45 6 17 51':pattern==='stripe'?'M15 31h34':'M4 23l9 5m38 0 9-5';
-  return `<svg class="pf-shirt" viewBox="0 0 64 64" aria-hidden="true"><path fill="${base}" d="M24 3Q32 9 40 3L54 9 63 23 51 30 49 26 49 57Q32 61 15 57V26L13 30 1 23 10 9Z"/>
-    <path d="${detail}" fill="none" stroke="${trim}" stroke-width="${pattern?6:4}"/>
-    <path d="M24 3Q32 19 40 3" fill="#13271f" stroke="${trim}" stroke-width="2.5"/>
-    <path d="M11 10 16 27 16 57 21 54 19 26ZM53 10 48 27 48 57 43 54 45 26Z" fill="#000" opacity=".1"/>
-    <path d="M38 17h5v4l-2.5 2-2.5-2Z" fill="#d1b87e" stroke="#745e2a" stroke-width=".7"/></svg>`;
-}
-
 function profileSeasonIdealMarkup(data){
   const xi=window.CubanLeagueIdealXI?.build(data);
   if(!xi)return '<div class="profile-season-empty"><h4>Todavía no hay un XI histórico</h4><p>Aparecerá con la primera alineación completa publicada.</p></div>';
   const number=value=>Math.round(value).toLocaleString('es');
-  const playerMarkup=player=>`<li class="profile-ideal-player" data-ideal-player="${profileAttr(player.playerId||player.key)}" title="${profileAttr(player.playerName)} · ${profileSeasonFormat(player.contributionPoints)} puntos con bonus · ${player.appearances} jornadas">${profileKitMarkup(player.clubName,player.position)}<b class="profile-ideal-points" aria-label="${profileSeasonFormat(player.contributionPoints)} puntos con bonus">${number(player.contributionPoints)}</b><span class="profile-ideal-name">${profileAttr(player.playerName)}</span><small class="profile-ideal-appearances">${player.appearances} ${player.appearances===1?'jornada':'jornadas'}</small></li>`;
+  const playerMarkup=player=>`<li class="profile-ideal-player" data-ideal-player="${profileAttr(player.playerId||player.key)}" title="${profileAttr(player.playerName)} · ${profileSeasonFormat(player.contributionPoints)} puntos con bonus · ${player.appearances} jornadas"><span class="profile-ideal-photo" aria-hidden="true">${profileAttr(matchdayLineupInitials(player.playerName))}${player.photo?`<img data-player-catalog-image src="${profileAttr(player.photo)}" alt="" loading="lazy" decoding="async">`:''}</span><b class="profile-ideal-points" aria-label="${profileSeasonFormat(player.contributionPoints)} puntos con bonus">${number(player.contributionPoints)}</b><span class="profile-ideal-name">${profileAttr(player.playerName)}</span><small class="profile-ideal-appearances">${player.appearances} ${player.appearances===1?'jornada':'jornadas'}</small></li>`;
   return `<section class="profile-ideal-xi" aria-label="XI histórico de ${profileAttr(data.name)}"><header class="profile-ideal-head"><div><h4>XI ideal</h4></div><span>Formación más usada <b class="profile-ideal-formation">${xi.formation}</b></span></header><div class="profile-ideal-pitch">${xi.lines.map(line=>`<ul class="profile-ideal-line" aria-label="${MATCHDAY_LINEUP_POSITION_LABELS[line.position]}" style="--xi-cols:${line.count>5?3:line.count}">${line.players.map(playerMarkup).join('')}${Array.from({length:line.missing},()=>'<li class="profile-ideal-player is-empty"><span class="profile-ideal-photo" aria-hidden="true">—</span><span class="profile-ideal-name">Sin datos</span></li>').join('')}</ul>`).join('')}</div><details class="pf-method"><summary>Cómo se calcula el XI</summary><div class="profile-ideal-total"><span>Aporte acumulado del XI</span><b>${number(xi.total)} pts</b></div><p class="profile-ideal-note">Los que más puntos aportaron a ${profileAttr(data.name)} en cada posición, incluido el bonus de capitán. Incluye futbolistas que ya no están en su plantilla.</p><p class="profile-ideal-note">Puntos acumulados en distintas jornadas; no es una alineación de un único partido. En empate de puntos, primero quien más jornadas fue alineado.${xi.provisional?' Hay jornadas provisionales.':''}${xi.missingLineups?` Faltan XI en ${xi.missingLineups} jornadas publicadas.`:''}${!xi.complete?' No hay suficientes futbolistas registrados en alguna posición.':''}</p></details></section>`;
 }
 
@@ -5284,8 +5304,8 @@ function profileSeasonErrorMarkup(message){
 }
 
 function renderProfileSeasonContent(){
-  const host=$('profileSeasonContent');
   const state=PROFILE_SEASON_STATE;
+  const host=state?.view==='captains'?$('profileCaptainsContent'):$('profileSeasonContent');
   if(!host||!state)return;
   if(state.status==='loading'){
     host.innerHTML=profileSeasonLoadingMarkup();
@@ -5304,23 +5324,29 @@ function renderProfileSeasonContent(){
   const updated=data.latestUpdate
     ?new Intl.DateTimeFormat('es',{dateStyle:'medium',timeStyle:'short'}).format(data.latestUpdate)
     :'Sin actualizaciones registradas';
+  if(state.view==='captains'){
+    const expanded=new Set([...host.querySelectorAll('[data-captain-days][open]')].map(el=>el.dataset.captainDays));
+    host.innerHTML=profileSeasonCaptainsMarkup(data);
+    host.querySelectorAll('[data-captain-days]').forEach(el=>{el.open=expanded.has(el.dataset.captainDays)});
+    return;
+  }
   if(section==='ideal'){
     host.innerHTML=`<div class="pf-performance">${profileSeasonIdealMarkup(data)}${profileSeasonBreakdown(data)}</div>
       <p class="profile-season-updated">Actualizado · ${updated}</p>`;
     return;
   }
-  const title={summary:'Balance de jornadas',players:'Futbolistas alineados',captains:'Capitanes'}[section];
+  const title={summary:'Balance de jornadas',players:'Futbolistas alineados'}[section];
   host.innerHTML=`<button class="pf-back" type="button" data-profile-season-section="ideal">‹ Volver a la temporada</button>
     <section id="profileSeasonSectionPanel" class="profile-season-section-panel">
       <h3>${title}</h3>
-      ${section==='captains'?profileSeasonCaptainsMarkup(data):section==='players'?profileSeasonPlayersMarkup(data):profileSeasonSummaryMarkup(data)}
+      ${section==='players'?profileSeasonPlayersMarkup(data):profileSeasonSummaryMarkup(data)}
     </section>`;
 }
 
 async function ensureProfileSeasonData({force=false}={}){
   const state=PROFILE_SEASON_STATE;
   if(!state?.name)return;
-  if(!force&&state.status==='loading')return;
+  if(!force&&state.status==='loading'){renderProfileSeasonContent();return;}
   const season=window.CUBAN_LEAGUE_SUPABASE?.season||DATA.currentSeason;
   const cacheKey=`${season}|${state.name}`;
   if(!force&&PROFILE_SEASON_CACHE.has(cacheKey)){
@@ -5392,19 +5418,20 @@ function setProfileTeamView(value,focus=false){
 function setProfileView(view,{focus=false}={}){
   const state=PROFILE_SEASON_STATE;
   if(!state)return;
-  const next=['summary','squad','achievements','history'].includes(view)?view:'summary';
+  const next=['summary','squad','captains','achievements','history'].includes(view)?view:'summary';
   const scroller=document.querySelector('#playerModal .player-profile-modal');
   state.view=next;
   selectProfilePanel('profile',next,focus);
   if(scroller)scroller.scrollTop=0;
   if(next==='squad')setProfileTeamView(state.teamView);
+  if(next==='captains')ensureProfileSeasonData();
   if(next==='achievements')requestAnimationFrame(animateProfileAchievementUnlocks);
 }
 
 function setProfileSeasonSection(section,{focus=false}={}){
   if(!PROFILE_SEASON_STATE)return;
   const previous=PROFILE_SEASON_STATE.section;
-  PROFILE_SEASON_STATE.section=['ideal','summary','captains','players'].includes(section)?section:'ideal';
+  PROFILE_SEASON_STATE.section=['ideal','summary','players'].includes(section)?section:'ideal';
   renderProfileSeasonContent();
   if(focus){
     const target=section==='ideal'?previous:'ideal';
@@ -5414,7 +5441,7 @@ function setProfileSeasonSection(section,{focus=false}={}){
 }
 
 function setProfileSeasonSort(kind,sort,{focus=false}={}){
-  if(!PROFILE_SEASON_STATE||!['points','uses','average'].includes(sort))return;
+  if(!PROFILE_SEASON_STATE||!(['points','uses','average'].includes(sort)||(kind==='captains'&&sort==='bonus')))return;
   if(kind==='captains')PROFILE_SEASON_STATE.captainSort=sort;
   else if(kind==='players')PROFILE_SEASON_STATE.playerSort=sort;
   renderProfileSeasonContent();
@@ -5553,21 +5580,55 @@ function syncModalLock(){
 // The profile picker selects a team, never a credential. Only the owner
 // route can enter the authenticated pilot. Everyone else gets public sports.
 let directorVisit=null;
+function profileDirectorAccess(participantId,mode){
+  const gate=$('profileDirectorAccess');
+  if(!gate)return;
+  gate.dataset.mode=mode;
+  const own=activeParticipants().find(person=>person.id===window.CubanLeagueViewer?.getChoice()?.participantId);
+  const choose='<button type="button" data-director-choose aria-haspopup="dialog" aria-controls="viewerDialog">Elegir mi perfil</button>';
+  const options={
+    select:['Mi perfil','El Director deportivo se abre en tu propio perfil.',(own?'<button type="button" data-director-own>Ir a mi perfil</button>':'')+choose],
+    private:['Privado','Para ver tu saldo e informes, inicia sesión en Administración. Al volver, pulsa «Comprobar acceso».','<a href="admin.html" target="_blank" rel="noopener">Iniciar sesión</a><button type="button" data-director-retry>Comprobar acceso</button>'],
+    loading:['Conectando…','Comprobando el acceso a tu equipo.',''],
+    retry:['Reintentar','No se pudo abrir el Director deportivo.','<button type="button" data-director-retry>Reintentar</button>']
+  };
+  const [label,notice,buttons]=options[mode];
+  gate.innerHTML=`<summary>Director deportivo<small>${label}</small></summary>
+    <p role="status">${notice}</p><div>${buttons}</div>`;
+  gate.querySelector('[data-director-choose]')?.addEventListener('click',()=>$('viewerChoose')?.click());
+  gate.querySelector('[data-director-own]')?.addEventListener('click',()=>{
+    const player=activeParticipants().find(person=>person.id===window.CubanLeagueViewer?.getChoice()?.participantId);
+    if(player)openPlayer(player.name);
+  });
+  gate.querySelector('[data-director-retry]')?.addEventListener('click',()=>connectDirector(participantId));
+}
+
 function connectDirector(participantId){
   directorVisit?.abort();
   directorVisit=null;
   const own=()=>window.CubanLeagueViewer?.getChoice()?.participantId===participantId;
-  if(!Number.isInteger(participantId)||participantId<1||participantId>19||!own())return;
+  if(!Number.isInteger(participantId)||participantId<1||participantId>19||!activeParticipants().some(p=>p.id===participantId))return;
+  const gate=$('profileDirectorAccess');
+  const host=$('profileSummaryPanel');
+  if(!gate||!host)return;
+  gate.hidden=false;
+  const access=mode=>{
+    if(gate.isConnected&&PROFILE_SEASON_STATE?.participantId===participantId)profileDirectorAccess(participantId,mode);
+  };
+  if(!own())return access('select');
   const config=window.CUBAN_LEAGUE_SUPABASE;
   try{
     const privatePilot=participantId===1;
     const team=privatePilot?null:activeParticipants().find(p=>p.id===participantId);
     if(!privatePilot&&!team)return;
     const key=privatePilot?'sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token':null;
-    if(privatePilot&&!localStorage.getItem(key))return;
+    if(privatePilot&&!localStorage.getItem(key))return access('private');
+    access('loading');
     const visit=directorVisit=new AbortController();
     const {signal}=visit;
-    window.addEventListener('cuban-viewer-change',()=>{if(!own())visit.abort();},{signal});
+    signal.addEventListener('abort',()=>{
+      if(directorVisit===visit)access(!own()?'select':privatePilot?'private':'retry');
+    },{once:true});
     if(privatePilot)window.addEventListener('storage',event=>{
       if(event.key===null)return visit.abort();
       if(event.key===key){
@@ -5578,15 +5639,18 @@ function connectDirector(participantId){
       }
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
-    const host=$('profileSummaryPanel');
     const route=privatePilot?import('./director/access.mjs?v=277'):import('./director/league.mjs?v=277');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
         host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
         catalog:()=>PLAYER_CATALOG,...(team?{participant:{id:team.id,name:team.name},selected:own}:{})
       });
-    }).catch(()=>visit.abort());
-  }catch{/* The public profile must remain usable if the director is unavailable. */}
+    }).catch(()=>{
+      if(signal.aborted)return;
+      visit.abort();
+      access('retry');
+    });
+  }catch{access('retry');}
 }
 function closePlayer(){
   const modal=$('playerModal');
@@ -5604,18 +5668,24 @@ function closePlayer(){
 }
 
 function profileAchievementsPanelMarkup(achievements,earnedAchievements,name){
-  const earned=sortFeaturedAchievements(earnedAchievements);
-  const locked=achievements.filter(a=>!a.earned);
-  const row=item=>`<div class="pf-locked">${uiIcon('medal')}<strong>${profileAttr(item.name)}</strong><span>${profileAttr(item.requirement)}${item.progress?`<small>${profileAttr(item.detail)}</small>`:''}</span><i aria-hidden="true"></i></div>`;
-  return `<section id="profileEarnedAchievements" class="profile-achievements-section pf-awards">
-    <div class="pf-heading"><h3>Insignias</h3><span>${earned.length} de ${achievements.length}</span></div>
-    <div class="pf-medals">${earned.map(item=>`<button class="pf-prize profile-achievement-card is-earned" type="button" data-profile-achievement-detail="${item.id}" aria-haspopup="dialog" aria-controls="achievementDetailModal">
-      ${profileMedal(item)}<strong>${profileAttr(item.name)}</strong>
-      <span>${profileAttr(item.requirement)}</span>
-      ${item.detail&&item.detail!==item.requirement?`<small>${profileAttr(item.detail)}</small>`:''}
-    </button>`).join('')||`<p>${profileAttr(name)} todavía no ha conseguido insignias.</p>`}</div>
-    ${locked.length?`<h3>Por conseguir</h3>${locked.slice(0,2).map(row).join('')}`:''}
-    ${locked.length>2?`<details class="pf-more"><summary>Ver el resto (${locked.length-2})</summary>${locked.slice(2).map(row).join('')}</details>`:''}
+  const locked=achievements.filter(item=>!item.earned);
+  const pending=items=>`<div class="profile-achievement-grid">${items.map(item=>`<article class="profile-achievement-card achievement-${item.rarity} achievement-${item.id} is-locked" data-achievement-id="${item.id}">
+        <div class="profile-achievement-card-top">
+          <span class="profile-achievement-icon" aria-hidden="true">${achievementIconMarkup(item)}</span>
+          <span class="profile-achievement-status">BLOQUEADA</span>
+        </div>
+        <small>${item.type}</small>
+        <h4>${item.name}</h4>
+        <p>${item.requirement}</p>
+        ${item.progress?`<span class="profile-achievement-detail">${profileAttr(item.detail)}</span>`:''}
+      </article>`).join('')}</div>`;
+  return `<section class="profile-achievements-section pf-awards">
+    <div id="profileEarnedAchievements" class="profile-featured-achievements profile-earned-achievements" aria-labelledby="profileEarnedAchievementsTitle">
+      <div class="pf-heading"><h3 id="profileEarnedAchievementsTitle">Insignias ganadas</h3><span>${earnedAchievements.length} de ${achievements.length}</span></div>
+      <div class="profile-featured-achievement-grid${earnedAchievements.length?'':' is-empty'}">${profileAchievementPreviewMarkup(name,earnedAchievements)}</div>
+    </div>
+    ${locked.length?`<h3>Por conseguir</h3>${pending(locked.slice(0,3))}`:''}
+    ${locked.length>3?`<details class="pf-more"><summary>Ver el resto (${locked.length-3})</summary>${pending(locked.slice(3))}</details>`:''}
   </section>`;
 }
 
@@ -5631,7 +5701,7 @@ function profileHistoryPanelMarkup(name,s,honours,m,seasonRows){
     <div class="pf-heading"><h3>Posición por temporada</h3><span>${m.first.length} en Primera · ${m.second.length} en Segunda</span></div>
     ${buildEvolutionSVG(m.history)}
     ${gap?'<p>Los tramos discontinuos indican temporadas sin posición en Primera.</p>':''}
-    ${m.best?`<div class="pf-highlight">${uiIcon('trophy')}${stat('Mejor temporada',profileAttr(m.best.season))}${stat('Puntos',fmt(m.best.points))}
+    ${m.best?`<div class="pf-highlight">${uiIcon('trophy')}${stat('Mejor temporada',profileAttr(m.best.season)+' · '+ordinal(m.best.position))}${stat('Puntos',fmt(m.best.points))}
       ${mvp?.name?stat('Jugador más valioso',profileAttr(mvp.name)+(mvp.points!=null?` · ${fmt(mvp.points)} pts`:'')):''}</div>`:''}
     <details class="pf-archive">
       <summary>${uiIcon('landmark')} Archivo de temporadas</summary>
@@ -5640,7 +5710,7 @@ function profileHistoryPanelMarkup(name,s,honours,m,seasonRows){
         ${stat('Segundos · Terceros',(s.seconds||0)+' · '+(s.thirds||0))}
         ${stat('Ranking histórico',ordinal(m.historicalRank))}
         ${stat('Posición media',m.avgPos?m.avgPos.toFixed(1).replace('.',',')+'º':'—')}
-        ${stat('Peor puesto en Primera',m.worst?`${m.worst.season} · ${ordinal(m.worst.position)}`:'—')}
+        ${stat('Peor puesto en Primera',m.worst?`${m.worst.season} · ${ordinal(m.worst.position)}${m.worst.points!=null?' · '+fmt(m.worst.points)+' pts':''}`:'—')}
         ${stat('Mayor puntuación',m.bestPoints?`${fmt(m.bestPoints.points)} · ${m.bestPoints.season}`:'—')}
       </div>
       <div class="profile-season-table">
@@ -5702,12 +5772,14 @@ function openPlayer(name){
     <nav class="profile-view-tabs" role="tablist" aria-label="Perfil de ${profileAttr(name)}">
       <button id="profileSummaryTab" class="is-active" type="button" role="tab" data-profile-view="summary" aria-controls="profileSummaryPanel" aria-selected="true" tabindex="0">Resumen</button>
       <button id="profileTeamTab" type="button" role="tab" data-profile-view="squad" aria-controls="profileSquadPanel" aria-selected="false" tabindex="-1">Equipo</button>
+      <button id="profileCaptainsTab" type="button" role="tab" data-profile-view="captains" aria-controls="profileCaptainsPanel" aria-selected="false" tabindex="-1">Capitanes</button>
       <button id="profileAchievementsTab" type="button" role="tab" data-profile-view="achievements" aria-controls="profileAchievementsPanel" aria-selected="false" tabindex="-1">Logros</button>
       <button id="profileHistoryTab" type="button" role="tab" data-profile-view="history" aria-controls="profileHistoryPanel" aria-selected="false" tabindex="-1">Historia</button>
     </nav>
 
     <section id="profileSummaryPanel" class="profile-view-panel is-active" role="tabpanel" aria-labelledby="profileSummaryTab" data-profile-panel="summary">
       <div class="profile-summary-grid">
+        <details id="profileDirectorAccess" class="pf-director-access" hidden></details>
         ${profileScoreHeroMarkup(snapshot,current,currentLabel)}
         ${profileSummaryMetricsMarkup(current)}
         ${profileFormCardMarkup(snapshot)}
@@ -5725,6 +5797,10 @@ function openPlayer(name){
       <section id="profileTeamPanel" class="profile-season-panel" role="tabpanel" aria-labelledby="profilePerformanceTab" data-team-panel="team" hidden>
         <div id="profileSeasonContent">${profileSeasonLoadingMarkup()}</div>
       </section>
+    </section>
+
+    <section id="profileCaptainsPanel" class="profile-view-panel" role="tabpanel" aria-labelledby="profileCaptainsTab" data-profile-panel="captains" hidden>
+      <div id="profileCaptainsContent"></div>
     </section>
 
     <section id="profileAchievementsPanel" class="profile-view-panel" role="tabpanel" aria-labelledby="profileAchievementsTab" data-profile-panel="achievements" hidden>
@@ -7558,7 +7634,8 @@ function syncPublishedData(){
     if((liveStatsChanged||milestonesChanged)&&PROFILE_SEASON_STATE&&!$('playerModal')?.hidden){
       refreshOpenProfileCurrentSummary();
       if(liveStatsChanged){
-        if(PROFILE_SEASON_STATE.view==='squad'&&PROFILE_SEASON_STATE.teamView==='team')ensureProfileSeasonData({force:true});
+        const {view,teamView}=PROFILE_SEASON_STATE;
+        if(view==='captains'||(view==='squad'&&teamView==='team'))ensureProfileSeasonData({force:true});
         else if(PROFILE_SEASON_ABORT_CONTROLLER){
           PROFILE_SEASON_ABORT_CONTROLLER.abort();
           PROFILE_SEASON_ABORT_CONTROLLER=null;
@@ -7786,6 +7863,7 @@ async function init(){
       setMatchdayView(views[next],{focus:true});
       return;
     }
+    if($('viewerDialog')?.open)return;
     trapAchievementDetailFocus(e);
     trapMatchdayLineupFocus(e);
     if(e.key==='Escape'&&!$('achievementDetailModal').hidden){
@@ -7841,6 +7919,9 @@ async function init(){
   if(['home','current','matchdays','seasons','players','history','records','cup','champions','rules','cards','second-division','forecasts','news','market'].includes(launchSection)){
     requestAnimationFrame(()=>go(launchSection,launchHistoryView));
   }
+  window.addEventListener('cuban-viewer-change',()=>{
+    if(PROFILE_SEASON_STATE&&!$('playerModal').hidden)connectDirector(PROFILE_SEASON_STATE.participantId);
+  });
   window.CubanLeagueViewer?.init(activeParticipants());
   window.CubanMonthAward?.init();
 }
