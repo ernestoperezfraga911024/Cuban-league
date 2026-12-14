@@ -211,3 +211,83 @@ test('la vista no envía el saldo, se recalcula localmente y se borra al cerrar'
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
 });
+
+const {venueContext,balanceReading,captainAdvice,purchaseAdvice,matchup}=require('../director/advice.mjs');
+function stadiums(){
+  return {venueAt:new Date(now).toISOString(),venues:Object.fromEntries([
+    'valencia','espanyol',...Array.from({length:18},(_,i)=>'team'+i)
+  ].map(key=>[key,{home:[8,12,5],away:[8,5,12]}]))};
+}
+test('goles en el campo correcto, riesgo por posición y descarte de estadísticas dudosas',()=>{
+  const data=stadiums(),context=venueContext(data,now);
+  const player={club:'Valencia',team:'valencia',rival:'Espanyol',fixture:{home:true,opponent:'espanyol'},position:'DF'};
+  assert.match(matchup(player,context),/Espanyol ha marcado 5 goles en 8 partidos fuera de casa/);
+  player.position='PT';player.fixture.home=false;
+  assert.match(matchup(player,context),/Espanyol ha marcado 12 goles en 8 partidos en casa/);
+  player.position='DL';
+  assert.match(matchup(player,context),/Espanyol ha encajado 5 goles en 8 partidos en casa/);
+  assert.match(matchup(player,context),/Valencia ha marcado 5 goles en 8 partidos fuera/);
+  player.position='MC';player.fixture.home=true;
+  assert.match(matchup(player,context),/Espanyol ha encajado 12 goles en 8 partidos fuera/);
+  assert.equal(matchup(player,null),'');
+  assert.equal(venueContext(data,now+7*86400000),null);
+  data.venues.valencia.home[2]++;
+  assert.equal(venueContext(data,now),null);
+  assert.equal(matchup(player,venueContext(data,now)),'');
+});
+test('compara extras con una alternativa real y explica quién sale y qué queda tras el cobro',()=>{
+  const input=fixture();input.market.players[0].value=2200000;
+  const result=analyze(prepare(input)),leader=result.xi.captain;
+  const lines=captainAdvice(leader,result.captains[1],venueContext(stadiums(),now)).flat().join(' ');
+  assert.ok(lines.includes(leader.name)&&lines.includes(result.captains[1].name));
+  assert.match(lines,/×3/);assert.match(lines,/×2/);assert.match(lines,/90 %/);
+  const funds=budget(-2000000,5000000,250000);
+  const pick=shortlist(result,funds,false,now).pick;
+  const words=purchaseAdvice(pick,funds,null).flat().join(' ');
+  assert.ok(words.includes(pick.replaced.name));
+  assert.match(words,/Esperaría a cobrar/);assert.match(words,/500.000 €/);assert.match(words,/250.000 €/);
+});
+test('solo una cifra entera verificada de la misma captura sirve de saldo, incluido el cero',()=>{
+  const observedAt=new Date(now).toISOString();
+  const data={status:'ok',marketAt:observedAt,observedAt,balance:0};
+  assert.equal(balanceReading(data,now,now).value,0);
+  for(const fields of [{status:'ambiguous'},{balance:null},{balance:'-1'},{balance:1.5},{balance:NaN},
+    {observedAt:new Date(now+360000).toISOString()},{marketAt:new Date(now+1000).toISOString()}])
+    assert.equal(balanceReading({...data,...fields},now,now),null);
+  assert.equal(balanceReading(data,now,now+12*3600000),null);
+  assert.equal(balanceReading(null,now,now),null);
+});
+test('el saldo automático admite simulaciones, evita contar un ingreso dos veces y se limpia al salir',async t=>{
+  const dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'});
+  const w=dom.window;
+  t.after(()=>w.close());
+  const input=fixture(),original=global.document,visit=new w.AbortController();
+  t.mock.method(Date,'now',()=>now);
+  global.document=w.document;t.after(()=>{global.document=original;});
+  t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>[]}));
+  let count=0,amount=-2687001;
+  const readPrivate=async()=>{
+    count++;
+    if(amount==null)throw Error('offline');
+    return {status:'ok',observedAt:input.market.capturedAt,marketAt:input.market.capturedAt,balance:amount};
+  };
+  const el=w.document.querySelector('#panel'),find=sel=>el.querySelector(sel);
+  const wait=()=>new Promise(resolve=>setImmediate(resolve));
+  start(el,{visit,readPrivate,config:{url:'https://example.test',publishableKey:'test'},verify:async()=>true,
+    market:{read:async()=>input.market},points:{readRows:async()=>input.rows,snapshot:()=>({model:input.model})},
+    catalog:()=>input.catalog});
+  await wait();find('[data-view=deals]').click();
+  const balance=find('[data-field=balance]'),income=find('[data-field=income]');
+  assert.equal(balance.value,'-2,687001');
+  const set=(field,value)=>{field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}));};
+  set(balance,'5');assert.equal(find('[data-act=auto]').hidden,false);
+  find('[data-act=auto]').click();assert.equal(balance.value,'-2,687001');
+  set(income,'5,687001');assert.match(find('[data-text=net]').textContent,/3.000.000/);
+  assert.equal(count,1);assert.equal(w.localStorage.length+w.sessionStorage.length,0);
+  amount=3000000;
+  find('[data-act=refresh]').click();await wait();
+  assert.equal(balance.value,'3');assert.equal(income.value,'0');
+  amount=null;find('[data-act=refresh]').click();await wait();
+  assert.equal(balance.value,'');assert.match(find('[data-text=reading]').textContent,/Sin saldo verificado/);
+  visit.abort();assert.equal(el.textContent,'');
+});

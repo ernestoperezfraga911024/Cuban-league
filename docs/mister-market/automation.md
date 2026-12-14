@@ -58,3 +58,11 @@ La reparación de la paginación queda verificada por regresión con Chromium y 
 ## Disparador interno preparado (16/11/2026)
 
 La implementación y su activación por etapas están en [internal-scheduler.md](internal-scheduler.md). Conserva el lector y los cinco horarios, añade un reloj privado en Supabase y deduplica el respaldo nativo. Nace deshabilitado y en modo test; no confundir las regresiones locales con una ejecución real del nuevo reloj.
+
+### Director deportivo privado
+
+La lectura opcional de saldo comparte los turnos de mercado en modo `sync`. Solo se admite un importe entero en euros que permanece estable en dos lecturas de la liga activa. Se verifica el titular mediante el perfil propio o la coincidencia de al menos nueve jugadores de su plantilla. La consulta solo sigue enlaces personales de la misma web. Una cifra dudosa, el valor del equipo, el saldo de cláusulas y las pujas quedan fuera. No se llama a modelos de IA.
+
+El campo privado se separa del informe, el archivo, las métricas y los mensajes del lector. La migración `mister_market_director` asocia un único registro al administrador existente y exige a la vez esa identidad y el permiso vigente. Un segundo administrador no hereda el acceso. El registro se sustituye solo tras una publicación verificada. Para comprobar el estado sin revelar el importe, consultar únicamente `status`, `observed_at`, `venue_at` y `checks` en `private.director_context`. Los contadores de diagnóstico se descartan al tener éxito. Un fallo no debe interrumpir el mercado. La vista solo admite un saldo de la misma captura y de menos de doce horas. Los cobros previstos, las reservas y las simulaciones son locales.
+
+Los goles a favor y en contra se leen de la [clasificación oficial de LaLiga](https://www.laliga.com/laliga-easports/clasificacion) en un contexto aislado. Se validan temporada, veinte clubes, totales y sumas cruzadas entre locales y visitantes. Los datos caducan a los siete días. Se usan para explicar el contexto de juego sin duplicar el ajuste por rival y campo en los puntos. La comprobación de la primera lectura real requiere una ejecución de main y es independiente de las pruebas con importes ficticios.

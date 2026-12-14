@@ -60,3 +60,25 @@ test('Worker DB gates activation, isolates credentials, fences jobs and publishe
   assert.equal((await q("select status from mister_market.worker_runs where run_id='126:1'")).status,'failed');
  }finally{await db.close();}
 });
+
+test('clasificación oficial 2026/27 exige veinte clubes únicos, desgloses completos y goles cruzados',()=>{
+ const {JSDOM}=require('jsdom'),{standingsDocument,validateStandings}=require('../scripts/mister-market/standings.cjs');
+ const {clubs}=require('../catalog/players.json');
+ const context=new JSDOM('',{runScripts:'outside-only'});
+ try{
+  const parse=context.window.eval('('+standingsDocument.toString()+')');
+  const header=['POS','EQUIPO','PTS','PJ','PG','PE','PP','GF','GC','DG'];
+  const row=fields=>'<div>'+fields.map((field,i)=>i===1?'<div data-team="true"><span>'+field+'</span></div>':'<div>'+field+'</div>').join('')+'</div>';
+  const table=(n,f,a)=>'<div><div><div>'+row(header)+clubs.map(c=>row([1,c.name,0,n,0,0,0,f,a,0])).join('')+'</div></div></div>';
+  const html='<title>Clasificación de LALIGA EA SPORTS 2026/27 | LALIGA</title><div>Partidos totalesPartidos en casaPartidos fuera de casa</div><div>'+
+    table(16,20,20)+table(8,12,8)+table(8,8,12)+'</div>';
+  const valid=parse(html);
+  assert.equal(validateStandings(valid).osasuna.home[1],12);
+  for(const bad of [html.replace('2026/27','2025/26'),html.replace('en casa','lejos'),html.replace('>GF<','>GC<'),
+     html.replace('>20<','>21<'),html.replace('>20<','>2,0<'),html.replace('Real Madrid','Valencia CF')]){
+    assert.equal(validateStandings(parse(bad)),null);
+  }
+  valid[1][0][2]++;valid[0][0][2]++;
+  assert.equal(validateStandings(valid),null);
+ }finally{context.window.close();}
+});
