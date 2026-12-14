@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'test y score_sample son privados. sync publica si está habilitado'
+        description: 'test, score_sample y scores son privados. sync publica si está habilitado'
         type: choice
-        options: [test, sync, score_sample]
+        options: [test, sync, score_sample, scores]
         default: test
       dispatch_id:
         description: 'Identificador privado del disparador; dejar vacío para ejecución manual'

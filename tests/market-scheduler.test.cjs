@@ -252,6 +252,7 @@ test('score profiles require their own manual run, preserve lease, archive and p
   await db.exec("create schema private");
   const file=fs.readdirSync(migrations).find(x=>x.endsWith('_director_mister_points.sql'));
   await db.exec(fs.readFileSync(path.join(migrations,file),'utf8'));
+  await db.exec(fs.readFileSync(path.join(migrations,fs.readdirSync(migrations).find(x=>x.endsWith('_director_mister_scores.sql'))),'utf8'));
   const sample={event:'workflow_dispatch',mode:'test',points:'score_sample'};
   const before=await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config');
   await db.exec('set role service_role');
@@ -268,6 +269,18 @@ test('score profiles require their own manual run, preserve lease, archive and p
   await db.exec('reset role');
   assert.deepEqual(await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config'),before);
   for(const role of ['authenticated','anon']){await db.exec('set role '+role);await assert.rejects(q('select * from private.director_point_reads'));await db.exec('reset role');}
+  await db.exec('set role service_role');
+  const request={...sample,points:'scores'};
+  const plan=await rpc('begin','903:1',request);assert.equal(plan.pointIds.length,100);
+  const entry={id:'1',rows:[[1,0,'3','played','',[]],[2,null,'5','played','red:bench',[]],[3,-2,'2','played','',[]]],summary:{}};
+  const batch={...data,points:'scores',profiles:[entry]};
+  await assert.rejects(rpc('finish','903:1',{...batch,profiles:[{...entry,rows:entry.rows.concat([entry.rows[0]])}]}),/invalid_score_packet/);
+  assert.equal((await rpc('finish','903:1',batch)).count,1);
+  const follow=await rpc('begin','904:1',request);assert.equal(follow.pointIds.length,99);assert.ok(!follow.pointIds.includes('1'));
+  await rpc('fail','904:1',{code:'simulated'});
+  await db.exec('reset role');
+  assert.deepEqual((await q("select card from private.director_scorecards where id='1'")).card,entry);
+  assert.deepEqual(await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config'),before);
   await db.exec('set role service_role');await rpc('begin','902:1',{mode:'test'});assert.equal((await rpc('finish','902:1',finish)).outcome,'tested');
  }finally{await db.close();}
 });

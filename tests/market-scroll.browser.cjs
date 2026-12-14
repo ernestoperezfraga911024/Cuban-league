@@ -133,3 +133,21 @@ test('inspección deportiva acotada al perfil y liga sin saldo, pujas o movimien
   assert.equal(await p.evaluate(pointLayout,{...opts,league:'11'}),null);
  }finally{await browser.close();}
 });
+
+test('Mister separa cero, negativo, sin dato y futuro con identidad y jornada únicas',async()=>{
+ const {scorecard}=require('../scripts/mister-market/scorecard.cjs');
+ const browser=await chromium.launch({headless:true});
+ try{
+  const p=await browser.newPage(), league='649733',id='42';
+  const day=(d,score,klass='gw-played')=>'<div class="gw btn btn-player-gw '+klass+'">'+
+   (score===null?'':'<div class="bar bg--poor"><div class="bg--poor">'+score+'</div><div class="events"></div></div>')+
+   '<div class="rival"><img class="team-logo" src="/teams/14.png"><svg class="red"><use href="#out"></use></svg></div><div class="title">J'+d+'</div></div>';
+  await p.route('**/*',route=>route.request().resourceType()==='document'?route.fulfill({contentType:'text/html',body:'<main><a class="active" href="/action/change?id_community=649733">Liga</a><div class="sw-profile"><div class="section-title">Puntos</div><div class="player-points">'+day(1,'0')+day(2,'-2')+day(3,null)+day(4,8,'gw-next')+'</div><div class="section-title">Historial de puntos</div></div></main>'}):route.abort());
+  await p.goto('https://mister.mundodeportivo.com/players/42/foo');
+  const out=await p.evaluate(scorecard,{league,id});
+  assert.deepEqual(out.rows.map(r=>r[1]),[0,-2,null,null]);assert.equal(out.rows[2][4],'red:out');
+  assert.equal(await p.evaluate(scorecard,{league,id:'4'}),null);
+  await p.evaluate(()=>document.querySelector('.title').textContent='J2');
+  assert.equal(await p.evaluate(scorecard,{league,id}),null);
+ }finally{await browser.close();}
+});

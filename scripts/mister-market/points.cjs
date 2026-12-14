@@ -58,10 +58,11 @@ async function scoreRun({request,mode}){
  if(state.skipped)return state;
  let browser,finishing=false;
  try{
-  if(state.pointMode!==mode||mode!=='score_sample')fail('score_mode_disabled');
+  if(state.pointMode!==mode||!['score_sample','scores'].includes(mode))fail('score_mode_disabled');
   const backup=require('./restore-archive.cjs').restoreArchive(state.archive);
   const market=backup.captures.at(-1);
-  const players=market.players.filter(p=>['59593','29403','58954'].includes(p.playerId));
+  const ids=new Set(mode==='scores'?state.pointIds:['59593','29403','58954']);
+  const players=market.players.filter(p=>ids.has(p.playerId)).sort((a,b)=>Number(b.ownerId==='4776132')-Number(a.ownerId==='4776132'));
   if(!players.length)fail('score_players_not_found');
   browser=await require('playwright').chromium.launch({headless:true});
   const ctx=await browser.newContext({storageState:state.storageState,locale:'es-ES',timezoneId:'America/New_York',viewport:{width:1280,height:900}});
@@ -70,8 +71,8 @@ async function scoreRun({request,mode}){
   await tab.goto(ORIGIN+'/feed',{waitUntil:'domcontentloaded',timeout:30000});
   if(new URL(tab.url()).origin!==ORIGIN)fail('login_required');
   await selectLeague(tab,DEFAULTS,{wait:waitStable});
-  const profiles=[];
-  for(const p of players)profiles.push(await openProfile(tab,p));
+  const profiles=mode==='scores'?await require('./scorecard.cjs').readCards(ctx,tab,players,openProfile):[];
+  if(mode==='score_sample')for(const p of players)profiles.push(await openProfile(tab,p));
   const packet={points:mode,profiles,sealedSession:sealSession(await ctx.storageState(),state.publicKey)};
   if(Buffer.byteLength(JSON.stringify(packet))>3650000)fail('score_size_exceeded');
   finishing=true;
