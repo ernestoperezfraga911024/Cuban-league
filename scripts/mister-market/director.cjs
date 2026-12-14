@@ -29,8 +29,8 @@ function accountDocument({origin,league,owner,roster,detail=false}){
   const verified=self.has(owner)||(players.size>=9&&[...players].every(id=>roster.includes(id)));
   const labels=/^(?:(?:mi |tu )?saldo(?: actual| disponible| de tu cuenta| en cuenta)?|dinero disponible|presupuesto disponible|balance(?: actual)?)\s*:?\s*/i;
   const number=/^(?:€\s*)?([+\-−]?)\s*(?:€\s*)?(0|[1-9]\d{0,9}|[1-9]\d{0,2}(?:\.\d{3}){1,3})\s*€?$/;
-  const amounts=new Set();
-  const dialog='#popup-content, .popup-balance, .balance-popup, [role="dialog"], .modal-content, .panel-balance';
+  const amounts=new Set(),short=new Map();
+  const dialog='#popup-content, .popup-balance, .balance-popup, [role="dialog"], .modal-content, .panel-balance, .swal2-popup, .swal-modal, [role="tooltip"], .tooltip, .toast, .balance-details, .balance-info, .popover';
   const credit='.credits, .credit, .btn-credits, .coins, .btn-coins, .btn-credit, .store, .shop, [class*="credit-"]';
   // Fixed counters only. A failed reading must never export free text, classes,
   // screenshots, account identifiers or an amount through diagnostics.
@@ -44,6 +44,18 @@ function accountDocument({origin,league,owner,roster,detail=false}){
     if(root.closest(exclude)||!visible(root))continue;
     nodes.add(root);
     for(const el of root.querySelectorAll('div,li,span,b,strong,p,small,a,button,dt,dd,label,h2,h3,h4,th,td,tr,section'))nodes.add(el);
+  }
+  if(detail){
+    // Different versions render the detail as a full screen, tooltip or sheet.
+    // Match only visible, explicitly labelled totals, never a transaction list.
+    for(const el of document.querySelectorAll('div,li,span,p,dt,td,b,h2,h3,strong')){
+      if(el.childElementCount>5||el.closest(exclude)||!visible(el))continue;
+      const text=(el.innerText||'').trim();
+      if(text.length<=70&&labels.test(text)){
+        nodes.add(el);
+        if(el.parentElement)nodes.add(el.parentElement);
+      }
+    }
   }
   for(const el of nodes){
     if(el.closest(exclude)||!visible(el))continue;
@@ -79,13 +91,28 @@ function accountDocument({origin,league,owner,roster,detail=false}){
     hints.amountLabel||=labels.test(text)||titled;
     hints.currencyControl||=!!currency;
     if(el.closest(credit)||el.querySelector(credit))continue;
-    if(!labels.test(text)&&!titled&&!field&&!currency&&!directMoney)continue;
+    const popupMoney=detail&&el.closest(dialog)&&text.includes('€')&&el.closest(dialog).innerText.trim().length<75;
+    if(!labels.test(text)&&!titled&&!field&&!currency&&!directMoney&&!popupMoney)continue;
     const predecessor=el.previousElementSibling?.innerText?.trim()||'';
     const prefix=el.parentElement?.firstChild?.nodeType===3?el.parentElement.firstChild.textContent:'';
     if(el.closest('.credits,.max-bid,.estimated,.forecast,.projected,.team-value,.bid-limit,.transactions')||
        /(?:estimado|previsto|proyectado|futuro|puja|créditos|valor del equipo|límite)/i.test(
          [el.title,el.getAttribute('aria-label'),prefix,predecessor.length<32?predecessor:''].join(' '))&&!labels.test(text)&&!titled)continue;
     if((text.match(/€/g)||[]).length>1)continue;
+    // The header abbreviates euros. Preserve the displayed unit and never
+    // pass a shortened number to the exact balance path.
+    if(field&&el.matches('button,a,.btn,[role="button"]')){
+      const compact=text.replace(labels,'').replace(/[\s€\u200b\u200e\u200f]/gu,'')
+        .replace(/[−–—]/g,'-').match(/^([+-]?)(\d{1,4})(?:[,.](\d{1,6}))?([mk])$/i);
+      if(compact){
+        const [,sign,whole,fraction='',suffix]=compact;
+        const unit=10**((suffix.toLowerCase()==='m'?6:3)-fraction.length);
+        const negative=sign==='-'||el.matches('.negative,.is-negative,.debt')||!!el.querySelector('.negative,.is-negative');
+        const estimate=Number(whole+fraction)*unit*(negative?-1:1);
+        if(Number.isSafeInteger(unit)&&Math.abs(estimate)<=9999999999&&!(negative&&sign==='+'))
+          short.set(estimate+'/'+unit,{estimate,unit});
+      }
+    }
     const clean=text.replace(labels,'').trim();
     // Some renderings separate the thousands with non-breaking spaces.
     const m=(/^(?:€\s*)?[+\-−]?\s*(?:€\s*)?[1-9]\d{0,2}(?: \d{3})+\s*€?$/.test(clean)?
@@ -96,7 +123,8 @@ function accountDocument({origin,league,owner,roster,detail=false}){
     amounts.add(value&&['-','−'].includes(m[1])?-value:value);
   }
   hints.layout=[...formats].slice(0,5).join('/')+'|'+[...structure].slice(0,3).join('/');
-  return {verified,hints,paths:[...paths],status:amounts.size>1?'ambiguous':amounts.size===1?'found':'not_found',
+  return {verified,hints,paths:[...paths],status:amounts.size>1||short.size>1?'ambiguous':amounts.size===1?'found':short.size?'rounded':'not_found',
+    ...(short.size===1?[...short.values()][0]:{}),
     ...(amounts.size===1?{balance:[...amounts][0]}:{})};
 }
 
@@ -138,6 +166,7 @@ async function readBalance(feed,current){
   const failed=status=>({status,checks:checks.map(({rosterMatches,amountLabel,currencyControl,layout,detail})=>
     ({rosterMatches,amountLabel,currencyControl,layout,detail}))});
   const amounts=new Set();
+  let display=null;
   async function sample(tab,detail=false){
     const opts={...args,detail};
     const a=await tab.evaluate(accountDocument,opts);
@@ -145,9 +174,13 @@ async function readBalance(feed,current){
     if(!a.paths||a.status==='ambiguous')return {error:a.status};
     await tab.waitForTimeout(550);
     const b=await tab.evaluate(accountDocument,opts);
-    if(!b.paths||a.verified!==b.verified||a.balance!==b.balance||a.status!==b.status)return {error:'unstable'};
+    if(!b.paths||a.verified!==b.verified||a.balance!==b.balance||a.estimate!==b.estimate||a.unit!==b.unit||a.status!==b.status)return {error:'unstable'};
     verified||=a.verified;
     if(a.status==='found')amounts.add(a.balance);
+    if(a.unit){
+      if(display&&(display.estimate!==a.estimate||display.unit!==a.unit))return {error:'unstable'};
+      display={estimate:a.estimate,unit:a.unit};
+    }
     if(amounts.size>1)return {error:'ambiguous'};
     return a;
   }
@@ -158,7 +191,7 @@ async function readBalance(feed,current){
     const team=first.paths.find(s=>/^\/(team|squad|lineup)\/?$/.test(s));
     const market=first.paths.find(s=>/^\/market\/?$/.test(s));
     for(const path of [team,market]){
-      if(!path||verified&&amounts.size)continue;
+      if(!path||verified&&(amounts.size||display&&opened))continue;
       page??=await feed.context().newPage();
       await page.goto(ORIGIN+path,{waitUntil:'domcontentloaded',timeout:8000});
       if(page.url()!==ORIGIN+path)return {status:'unverified_league'};
@@ -172,7 +205,7 @@ async function readBalance(feed,current){
           if(button){
             opened=true;
             await button.click({timeout:2200});
-            await page.waitForTimeout(900);
+            await page.waitForTimeout(1500);
             const detail=await sample(page,true);
             if(detail.error)return failed(detail.error);
           }
@@ -180,8 +213,10 @@ async function readBalance(feed,current){
       }
     }
     if(!verified)return failed('unverified_owner');
-    if(!amounts.size)return failed('not_found');
-    return {status:'ok',balance:[...amounts][0]};
+    if(!amounts.size)return display?{status:'rounded',...display}:failed('not_found');
+    const [balance]=amounts;
+    if(display&&(Math.abs(balance-display.estimate)>=display.unit||balance*display.estimate<0))return failed('ambiguous');
+    return {status:'ok',balance};
   }catch{return failed('unavailable');}
   finally{if(page)await page.close().catch(()=>{});}
 }

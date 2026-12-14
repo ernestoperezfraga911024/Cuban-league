@@ -184,6 +184,8 @@ test('private balance is owner-only, tied to a published capture and never in th
       select exists(select from private.league_admins where user_id=auth.uid())$$;`);
   const file=fs.readdirSync(migrations).find(x=>x.endsWith('_mister_market_director.sql'));
   await db.exec(fs.readFileSync(path.join(migrations,file),'utf8'));
+  const display=fs.readdirSync(migrations).find(x=>x.endsWith('_mister_market_director_display.sql'));
+  await db.exec(fs.readFileSync(path.join(migrations,display),'utf8'));
   const read=async()=>(await q('select public.get_director_context() as context')).context;
   const account={league:'649733',owner:'4776132',season:'2026-27',balance:-2345678,status:'ok'};
   const sync=async(run,director,mode='sync')=>{
@@ -223,6 +225,21 @@ test('private balance is owner-only, tied to a published capture and never in th
    await sync(String(n++)+':1',{...account,...bad});
    assert.equal((await read()).balance,null);
   }
+  const rounded={...account,status:'rounded',balance:undefined,estimate:-2500000,unit:100000};
+  await sync('815:1',rounded);
+  const ctx=await read();
+  assert.equal(ctx.status,'rounded');assert.equal(ctx.balance,null);assert.equal(ctx.estimate,rounded.estimate);assert.equal(ctx.unit,100000);
+  await db.exec('set role authenticated');
+  assert.equal(await read(),null);
+  await db.exec("reset role;update private.director_context set observed_at=now()-interval '13 hours'");
+  assert.equal((await read()).estimate,null);
+  await sync('816:1',{...rounded,unit:23});
+  assert.equal((await read()).estimate,null);
+  await sync('817:1',{...rounded,estimate:-2500001});
+  assert.equal((await read()).estimate,null);
+  await sync('818:1',rounded);
+  await sync('819:1',account);
+  assert.equal((await read()).estimate,null);assert.equal((await read()).balance,-2345678);
   await sync('820:1',undefined);
   assert.equal((await read()).balance,null);
   assert.equal((await q('select count(*)::int n from private.director_context')).n,1);

@@ -1,7 +1,7 @@
 import {upcoming} from './round.mjs?v=271';
 import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=271';
 
-import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=272';
+import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=273';
 
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
@@ -39,7 +39,7 @@ function row(p,mode,funds,venues){
     ${game?'<div>'+escape(game)+'</div>':''}
     ${buy&&p.gain!==null&&p.gain<1?'<div>Con los datos actuales no ganaría ni un punto en tu once.</div>':''}
     <div>${p.position} · ${match(p)} · Valor ${millions(p.value)}</div>
-    ${buy?`<div>${p.free?'Libre · valor de referencia':'De '+escape(p.owner)+' · cláusula'} ${euro(p.cost)} · Quedarían ${euro(funds.net-p.cost)}</div>`:''}
+    ${buy?`<div>${p.free?'Libre · valor de referencia':'De '+escape(p.owner)+' · cláusula'} ${euro(p.cost)} · Quedarían ${funds.margin?'al menos ':''}${euro(funds.net-p.cost)}</div>`:''}
     ${change?`<div>${change}</div>`:''}
     <div>${p.recent.length?p.recent.map(r=>'J'+r.day+' <b>'+r.base+'</b>').join(' · '):'Sin puntuaciones verificadas'}</div>
     <div>${p.supported?'Base '+num(p.base)+' · Extra '+added(p.extra)+' · Total de capitán '+num(p.base+p.extra):'Faltan datos para estimar los puntos.'}</div>
@@ -131,7 +131,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(reading&&now>=reading.at+12*hour){reading=null;if(!manual)useReading();}
     if(venues&&now>=venues.at+7*24*hour)venues=null;
     find('act="auto"').hidden=!reading||!manual;
-    message('reading',manual?'Simulación manual':reading?'Saldo de Mister · '+time(reading.at)+' Miami':
+    const margin=manual?0:reading?.margin||0;
+    message('reading',manual?'Simulación manual':reading?(margin?'Saldo aproximado de Mister':'Saldo de Mister')+' · '+time(reading.at)+' Miami'+
+      (margin?'. Descuento '+euro(margin)+' del presupuesto por redondeo. Puedes escribir el saldo exacto.':''):
       'Sin saldo verificado. Puedes introducirlo manualmente.');
     const buy=['free','deals'].includes(mode);
     area('funds').hidden=!buy;
@@ -148,8 +150,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       (venues?'<small>Goles · <a href="https://www.laliga.com/laliga-easports/clasificacion" target="_blank" rel="noreferrer">LaLiga</a> · '+time(venues.at)+' Miami</small>':'<small>Sin datos recientes de goles por campo.</small>');
     if(buy){
       const balance=euros(field('balance').value),income=euros(field('income').value),reserve=euros(field('reserve').value);
-      funds=budget(balance,income,reserve);
-      message('net',funds?'Disponible hoy '+euro(Math.max(0,balance-reserve))+(income?' · Tras cobrar '+euro(funds.available):''):
+      funds=budget(balance===null?null:balance-margin,income,reserve);
+      if(funds)funds.margin=margin;
+      message('net',funds?'Disponible hoy '+euro(Math.max(0,balance-margin-reserve))+(income?' · Tras cobrar '+euro(funds.available):''):
         field('balance').value?'Revisa las cantidades. Cobro y reserva deben ser positivos o cero.':'Escribe tu saldo en millones. Usa ± si tienes deuda.');
       if(!funds){output.innerHTML=html;return;}
       const free=mode==='free';
@@ -181,8 +184,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(loneForward.length===1&&!free&&!field('position').value&&!shown.some(p=>p.position==='DL')){
         html+='<p class="dd-note">'+escape(loneForward[0].name)+' es tu único delantero. No hay cláusulas de DL en este presupuesto. Revisa Libres.</p>';
       }
-      if(funds.net<0)html+='<p class="dd-alert">Aún te faltan '+euro(-funds.net)+' para salir de números rojos.</p>';
-      else if(income>0)html+='<p class="dd-alert">Hoy tienes '+euro(balance)+'. Espera al ingreso antes de contar con él.</p>';
+      if(funds.net<0)html+='<p class="dd-alert">'+(margin?'Con el margen de redondeo te faltarían ':'Aún te faltan ')+euro(-funds.net)+' para salir de números rojos.</p>';
+      else if(income>0)html+='<p class="dd-alert">Hoy tienes '+(margin?'aproximadamente ':'')+euro(balance)+'. Espera al ingreso antes de contar con él.</p>';
       html+='<p class="dd-note">'+(free?'Sin propietario en la captura. La subasta y el precio final pueden variar.':
         'Cierre '+time(round.cutoff)+' en Miami. Verifica la protección en Mister.')+'</p>';
       html+=shown.slice(0,limit).map(p=>row(p,mode,funds,venues)).join('');
