@@ -59,7 +59,7 @@ test('Equipo / Temporada opens on the XI, retains drill-downs, escapes player na
   const d=w.document;assert.ok(d.querySelector('.pf-performance .profile-ideal-xi'));
   assert.equal(d.querySelectorAll('.profile-ideal-player').length,11);assert.equal(d.querySelector('[onerror]'),null);
   assert.ok([...d.querySelectorAll('.profile-ideal-name')].some(el=>el.textContent===row.lineup[8].player_name));
-  assert.deepEqual([...d.querySelectorAll('[data-profile-season-section]')].map(el=>el.dataset.profileSeasonSection),['players','captains','summary']);
+  assert.deepEqual([...d.querySelectorAll('[data-profile-season-section]')].map(el=>el.dataset.profileSeasonSection),['players','summary']);
   api.setProfileSeasonSection('players');assert.ok(d.querySelector('.profile-season-ranking'));assert.ok(d.querySelector('[data-profile-season-section="ideal"]'));api.setProfileSeasonSection('ideal');
   row.lineup[8].displayed_points=30;row.lineup[8].is_captain=true;row.lineup[8].captain_multiplier=3;
   api.render(api.buildProfileSeasonStats('Ernesto',[row]));assert.equal(d.querySelector('[data-ideal-player="p8"] .profile-ideal-points').textContent,'30');
@@ -68,8 +68,8 @@ test('Equipo / Temporada opens on the XI, retains drill-downs, escapes player na
 });
 test('historical XI assets load before app, are cached offline, and are refreshed with profile publications',()=>{
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js');
- for(const file of ['ideal-xi.js','ideal-xi.css','app.js']){assert.ok(html.includes(file+'?v='+(file==='app.js'?'278-20261214-perfiles':'246-20261118-ideal-xi')));assert.ok(sw.includes(file+'?v='+(file==='app.js'?'278-20261214-perfiles':'246-20261118-ideal-xi')));}
+ for(const file of ['ideal-xi.js','ideal-xi.css','app.js']){assert.ok(html.includes(file+'?v='+(file==='app.js'?'279-20261214-capitanes':'246-20261118-ideal-xi')));assert.ok(sw.includes(file+'?v='+(file==='app.js'?'279-20261214-capitanes':'246-20261118-ideal-xi')));}
  assert.ok(html.indexOf('<script src="ideal-xi.js')<html.indexOf('<script src="app.js'));
- assert.match(app,/if\(PROFILE_SEASON_STATE.view==='squad'&&PROFILE_SEASON_STATE.teamView==='team'\)ensureProfileSeasonData\(\{force:true\}\)/);
+ assert.match(app,/if\(view==='captains'\|\|\(view==='squad'&&teamView==='team'\)\)ensureProfileSeasonData\(\{force:true\}\)/);
 });
 
