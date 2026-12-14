@@ -51,17 +51,55 @@
 }
 #playerModal .pf-shell #profileSummaryPanel {display:flex;flex-direction:column;gap:0}
 #playerModal #profileSummaryPanel .profile-summary-grid {display:block;min-width:0;order:0;margin:0}
-#playerModal #profileSummaryPanel .director {order:-1;margin:0 0 18px}
-#playerModal .director + .profile-summary-grid .pf-director-access {display:none}
-#playerModal .pf-director-access {margin:0 0 18px;border-radius:15px;background:#102f24;overflow:hidden}
-#playerModal .pf-director-access summary {
-  display:flex;align-items:center;cursor:pointer;gap:8px;padding:12px 15px;min-height:52px;
-  background:linear-gradient(110deg,#12442e,#1f573c);color:white;font-weight:800;font-size:16px;
+/* Both the access prompt and the authorized panel share this masthead. */
+#playerModal #profileSummaryPanel :is(.director,.pf-director-access) {
+  --dd-accent:#ebd39e;
+  margin:0 0 18px;border:1px solid #456451;border-radius:16px;background:#102b21;
 }
+#playerModal #profileSummaryPanel .director {order:-1}
+#playerModal .director + .profile-summary-grid .pf-director-access {display:none}
 #playerModal .pf-director-access summary::-webkit-details-marker {display:none}
-#playerModal .pf-director-access summary small {margin-left:auto;color:#e0f2d9;font-size:12px;border:1px solid #ffffff42;border-radius:14px;padding:3px 8px}
-#playerModal .pf-director-access summary:after {content:'+';font-weight:500;font-size:21px;line-height:1}
-#playerModal .pf-shell .pf-director-access[open]>summary:after {content:'−';transform:none;margin:0}
+#playerModal #profileSummaryPanel :is(.director .dd-entry,.pf-director-access>summary) {
+  --portrait:74px;--inset:19px;--control:33px;
+  --play:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22280%22 height=%2280%22 viewBox=%220 0 280 80%22 fill=%22none%22 stroke=%22%23bcddc2%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cg opacity=%22.22%22%3E%3Cpath d=%22M83 74Q123 40 170 45M183 43Q204 37 216 13%22 stroke-dasharray=%224 6%22/%3E%3Cpath d=%22m159 39 10 6-11 4m47-31 11-5 1 11M121 20l7 7m0-7-7 7m85 35 7 7m0-7-7 7%22/%3E%3Ccircle cx=%2269%22 cy=%2264%22 r=%224%22/%3E%3Ccircle cx=%22250%22 cy=%2233%22 r=%224%22/%3E%3C/g%3E%3Ccircle cx=%22175%22 cy=%2245%22 r=%224%22 fill=%22%23e6c788%22 stroke=%22none%22 opacity=%22.55%22/%3E%3C/svg%3E");
+  display:grid;grid-template-columns:minmax(0,1fr) var(--control);grid-template-rows:auto auto;
+  align-content:center;align-items:center;gap:5px 8px;box-sizing:border-box;
+  width:100%;min-height:calc(var(--portrait) + 6px);
+  padding:9px var(--inset) 9px calc(var(--inset) + var(--portrait) + 16px);
+  background:
+    url("./director-deportivo.webp") var(--inset) bottom / var(--portrait) auto no-repeat,
+    radial-gradient(circle closest-side,#e6c57952 0%,#d1bd783d 87%,transparent 88% 95%,#edcc8496 96% 97%,transparent 99%)
+      var(--inset) calc(100% + var(--portrait)*.16) / var(--portrait) var(--portrait) no-repeat,
+    var(--play) right 12% center / auto 100% no-repeat,
+    linear-gradient(108deg,#214b38,#113b30 52%,#0d332a);
+  font:800 19px/1.2 Manrope,Inter,system-ui,sans-serif;text-align:left;letter-spacing:-.45px;
+  color:var(--pf-ink);border:0;border-radius:15px;box-shadow:none;cursor:pointer;
+}
+#playerModal #profileSummaryPanel :is(.director .dd-entry,.pf-director-access>summary) small {
+  grid-area:2/1;display:flex;align-items:center;gap:8px;
+  color:var(--dd-accent);font:700 12px/1.2 Manrope,Inter,system-ui,sans-serif;letter-spacing:.15px;
+  border:0;margin:0;padding:0;
+}
+#playerModal #profileSummaryPanel :is(.director .dd-entry,.pf-director-access>summary) small::before {
+  content:"";width:15px;height:1px;background:currentColor;opacity:.75;
+}
+#playerModal .pf-director-access>summary::after {content:'+'}
+#playerModal .pf-shell .pf-director-access[open]>summary::after {content:'−';transform:none;margin:0}
+#playerModal #profileSummaryPanel .pf-director-access>summary::after,
+#playerModal #profileSummaryPanel .director .dd-entry>span:last-child {
+  grid-area:1/2/3/3;display:grid;place-items:center;
+  width:var(--control);height:var(--control);border-radius:50%;
+  background:#103027;color:var(--dd-accent);border:1px solid #e3ca8c73;
+  font:500 21px/1 Manrope,Inter,system-ui,sans-serif;letter-spacing:0;
+}
+#playerModal #profileSummaryPanel .pf-director-access[open]>summary,
+#playerModal #profileSummaryPanel .director .dd-entry[aria-expanded=true] {
+  border-radius:15px 15px 0 0;box-shadow:inset 0 -1px #eed18b42;
+}
+#playerModal #profileSummaryPanel .pf-director-access>summary:is(:hover,:focus-visible)::after,
+#playerModal #profileSummaryPanel .director .dd-entry:is(:hover,:focus-visible)>span:last-child {
+  background:var(--dd-accent);color:#123426;
+}
 #playerModal .pf-director-access p {margin:12px 15px 0;color:var(--pf-soft);font-size:14px}
 #playerModal .pf-director-access>div {display:flex;gap:8px;flex-wrap:wrap;padding:12px 15px}
 #playerModal .pf-director-access :is(a,button) {
@@ -287,8 +325,12 @@
   #playerModal .pf-chart-caption {order:3;display:flex;justify-content:space-between;gap:9px;margin-top:12px;font-size:11px}
   #playerModal .pf-chart-caption small {position:static;flex:none}
   #playerModal .pf-chart-caption span {float:none;text-align:right;margin:0}
-  #playerModal .pf-director-access summary {font-size:clamp(13px,3.85vw,15px);padding:9px 11px;gap:6px}
-  #playerModal .pf-director-access summary small {font-size:11px;padding:3px 6px}
+  #playerModal #profileSummaryPanel :is(.director .dd-entry,.pf-director-access>summary) {
+    --portrait:clamp(54px,15.5vw,65px);--inset:10px;--control:28px;
+    font-size:clamp(14px,4.15vw,17px);letter-spacing:-.35px;padding-left:calc(var(--portrait) + 20px);
+    gap:4px 6px;background-position:var(--inset) bottom,var(--inset) calc(100% + var(--portrait)*.16),right -70px center,center;
+  }
+  #playerModal #profileSummaryPanel :is(.director .dd-entry,.pf-director-access>summary) small {font-size:11px}
   #playerModal .pf-team-tabs {width:100%;margin-bottom:18px}
   #playerModal .pf-shell .pf-team-tabs button {flex:1;padding:8px 5px;font-size:13px}
   #playerModal #profileCurrentTeamContent .market-team-summary {justify-content:center;gap:20px}

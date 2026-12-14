@@ -188,3 +188,12 @@ test('captains share the XI request and retain bonuses, averages, best rounds, t
   assert.equal(panel.querySelectorAll('.is-captain').length, 2);
   assert.equal(reads, 1);
 });
+
+test('the Director portrait ships with the profile and is available offline', () => {
+  const portrait = 'director-deportivo.webp';
+  const image = fs.readFileSync(path.join(__dirname, '..', portrait));
+  assert.equal(image.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(image.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(read('profile-views.css').includes('./' + portrait));
+  assert.ok(read('sw.js').split('self.addEventListener')[0].includes('./' + portrait));
+});

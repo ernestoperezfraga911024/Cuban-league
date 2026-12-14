@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v279-capitanes';
+const CACHE_NAME = 'cuban-league-v280-director';
 const APP_SHELL = [
   './',
   './index.html',
@@ -16,7 +16,8 @@ const APP_SHELL = [
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
   './ideal-xi.js?v=246-20261118-ideal-xi',
-  './profile-views.css?v=279-20261214-capitanes',
+  './profile-views.css?v=280-20261214-director',
+  './director-deportivo.webp',
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
