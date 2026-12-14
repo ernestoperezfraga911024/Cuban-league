@@ -1,3 +1,4 @@
+import {pitch,playerReport} from './pitch.mjs?v=274';
 import {upcoming} from './round.mjs?v=271';
 import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=271';
 
@@ -137,7 +138,10 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       'Sin saldo verificado. Puedes introducirlo manualmente.');
     const buy=['free','deals'].includes(mode);
     area('funds').hidden=!buy;
-    area('price').hidden=buy;
+    const price=area('price');
+    price.hidden=buy;
+    if(mode==='team'&&output.nextElementSibling!==price)output.after(price);
+    else if(mode!=='team'&&output.nextElementSibling===price)find('text="scenario"').before(price);
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
     const simulated=own.filter(p=>p.price!==p.value);
     message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
@@ -191,11 +195,11 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       html+=shown.slice(0,limit).map(p=>row(p,mode,funds,venues)).join('');
       if(shown.length>limit)html+='<button type="button" data-act="more">Ver más fichajes</button>';
     }else if(mode==='team'){
-      html+=xi?`<div class="dd-verdict"><b>${xi.formation} · ${num(xi.total)} pts estimados</b><small>${leader?'Incluye el extra de '+escape(leader.name):'Sin capitán recomendado'}</small></div>`:
+      html+=xi?pitch(result,{escape,portrait,state}):
         '<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p>';
-      const starters=xi?.lineup??[];
-      html+=starters.map(p=>row(p,mode,null,venues)).join('');
-      html+='<h4>'+(xi?'Resto de la plantilla':'Plantilla')+'</h4>'+own.filter(p=>!starters.includes(p)).map(p=>row(p,mode,null,venues)).join('');
+      const bench=own.filter(p=>!xi?.lineup.includes(p));
+      if(bench.length)html+='<h4>'+(xi?'Banquillo · '+bench.length:'Plantilla')+'</h4>'+
+        bench.map(p=>row(p,mode,null,venues)).join('');
     }else{
       if(leader){
         const alt=captains.find(p=>p!==leader);
@@ -263,19 +267,39 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
   }
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden&&result)render();
+    if(document.hidden)output.querySelector('.dd-report[open]')?.close();
+    else if(result)render();
   },{signal});
   panel.addEventListener('input',event=>{
     if(event.target.dataset.field==='balance')manual=true;
     if(['balance','income','reserve','position'].includes(event.target.dataset.field)){limit=10;render();}
   },{signal});
   field('player').addEventListener('change',priceInput,{signal});
+  panel.addEventListener('keydown',event=>{
+    // Keep Escape inside the player sheet instead of closing the whole profile.
+    if(event.key==='Escape'&&event.target.closest('.dd-report')){
+      event.stopPropagation();
+      event.preventDefault();
+      event.target.closest('.dd-report').close();
+    }
+  },{signal});
   panel.addEventListener('click',event=>{
+    if(event.target.matches('.dd-report')){event.target.close();return;}
     const button=event.target.closest('button');
     if(!button)return;
     const {view,act}=button.dataset;
     if(act==='refresh'){void load(true);return;}
     if(!result)return;
+    if(act==='close-report'){button.closest('.dd-report').close();return;}
+    if(mode==='team'&&button.hasAttribute('data-starter')){
+      const player=result.own[Number(button.dataset.starter)];
+      if(!result.xi?.lineup.includes(player))return;
+      const sheet=output.querySelector('.dd-report');
+      sheet.innerHTML=playerReport(result,player,venues,{escape,portrait,match,limits,millions});
+      sheet.showModal();
+      sheet.scrollTop=0;
+      return;
+    }
     if(view){mode=view;limit=10;}
     if(act==='auto'&&reading)useReading();
     if(act==='sign'){
