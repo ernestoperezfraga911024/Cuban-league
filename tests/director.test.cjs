@@ -1,0 +1,213 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const {JSDOM}=require('jsdom');
+const {factor,bonus,euros,budget,bestXI,prepare,analyze,shortlist}=require('../director/core.mjs');
+const {upcoming}=require('../director/round.mjs');
+const {authorized}=require('../director/access.mjs');
+const {start}=require('../director/panel.mjs');
+const now=Date.parse('2026-12-16T17:00Z');
+const read=name=>fs.readFileSync(require.resolve('../'+name),'utf8');
+const shapes=new Map([['4-4-2',[1,4,4,2]],['3-5-2',[1,3,5,2]],['4-5-1',[1,4,5,1]]]);
+const roles=['PT','DF','MC','DL'];
+const lineup=['PT','DF','DF','DF','DF','MC','MC','MC','MC','DL','DL'];
+function fixture(){
+  const round=upcoming([],now);
+  const players=[...lineup,'DL','DL','MC','PT'].map((position,i)=>({
+    id:String(i+1),position,name:'Jugador '+i,club:'Valencia',value:7000000,
+    ownerId:i<11?'4776132':i===12?null:i===14?'404':'2',clause:i===12?null:2500000
+  }));
+  const entries=players.map(p=>({id:'p'+p.id,misterId:p.id,clubId:'valencia'}));
+  const catalog={players:entries,clubsById:new Map([['espanyol',{name:'Espanyol'}]])};
+  const market={season:'2026-27',capturedAt:new Date(now).toISOString(),players,
+    managers:[{id:'4776132',participantId:1,name:'Ernesto'},{id:'2',participantId:2,name:'Otro'},{id:'404',participantId:20,name:'Retirado'}]};
+  const model={playersByMisterId:new Map(players.map((p,i)=>[p.id,{matchdays:[1,2,3,4,5,6,15,16,23].map(matchday=>({
+    matchday,points:matchday>=16?99:i===11?12:i===12?5:3,provisional:matchday===16
+  }))}]))};
+  for(const p of entries)round.clubs.get('valencia').odds.set(p.id,90);
+  const rows=[{participant_name:'Ernesto',matchday:15,lineup:lineup.map(position=>({position}))}];
+  return {market,catalog,model,rows,round,now};
+}
+test('límites del piloto, puntos negativos, ceros y redondeo de medias unidades',()=>{
+  assert.deepEqual([4999999,5000000,10000000,10000001].map(factor),[3,2,2,1.5]);
+  assert.equal(bonus(-3,2000000),-6);
+  assert.equal(bonus(0,5000000),0);
+  assert.equal(bonus(13,21000000),7);
+  assert.equal(bonus(1,21000000),1);
+});
+test('euros exactos, coma, deuda, reserva y entradas inválidas',()=>{
+  assert.equal(euros('-0,123456'),-123456);
+  assert.equal(euros('.9'),900000);
+  for(const value of ['-','','2e5','1.2345678','1,2,3','Infinity'])assert.equal(euros(value),null);
+  assert.equal(budget(-1,0,0).available,0);
+  assert.equal(budget(1,0,-1),null);
+  assert.equal(budget(null,0,0),null);
+  assert.equal(budget(-2500000,5500000,500000).available,2500000);
+});
+test('la J23 adelantada, J16 provisional y un pronóstico viejo nunca sustituyen a la siguiente jornada',()=>{
+  const input=fixture();
+  const round=upcoming([{team:'valencia',home:'valencia',away:'espanyol',matchday:16,status:'published',season:'2026-27',kickoff_at:'2026-12-15T20:00Z'}],now);
+  assert.equal(round.day,17);
+  assert.equal(round.clubs.size,20);
+  assert.equal(round.clubs.get('valencia').odds.size,0);
+  assert.equal(round.start-round.cutoff,86400000);
+  assert.equal(upcoming([],round.start).day,18);
+  assert.equal(upcoming([],Date.parse('2027-02-01')),null);
+  const original=JSON.stringify(input.market);
+  const data=prepare(input);
+  assert.ok(data.players.every(p=>p.scores.length===5&&p.scores.every(s=>s<99)));
+  assert.equal(data.players.length,14);
+  assert.equal(JSON.stringify(input.market),original);
+});
+test('una jornada nueva viene de los 20 clubes publicados, no de un partido aislado',()=>{
+  const rows=[];
+  for(let i=0;i<10;i++){
+    const home='a'+i,away='b'+i;
+    for(const team of [home,away])rows.push({team,home,away,matchday:22,season:'2026-27',status:'published',
+      kickoff_at:'2027-02-10T18:00Z',players:Array.from({length:11},(_,i)=>({id:'p'+i,probability:72})),
+      candidates:[{id:'supp',probability:0}]});
+  }
+  const date=Date.parse('2027-02-04');
+  assert.equal(upcoming(rows.slice(1),date),null);
+  const r=upcoming(rows,date);
+  assert.equal(r.day,22);
+  assert.equal(r.clubs.get('b2').opponent,'a2');
+  assert.equal(r.clubs.get('a2').odds.get('supp'),0);
+  assert.equal(r.clubs.get('a2').odds.get('p1'),72);
+});
+test('se excluyen bajas, dudas, datos ausentes y un 0 % de la selección de capitanes',()=>{
+  const input=fixture();
+  input.health=['injured','doubt'].map((status,i)=>({player_id:'p'+(i+1),status,team:'valencia',season:'2026-27',matchday:17}));
+  input.round.clubs.get('valencia').odds.set('p3',0);
+  input.model.playersByMisterId.delete('4');
+  const result=analyze(prepare(input));
+  assert.equal(result.xi,null);
+  assert.equal(result.own[2].chance,0);
+  assert.equal(result.own[3].supported,false);
+  assert.ok(result.captains.every(p=>Number(p.id)>4));
+});
+test('un pronóstico pendiente usa titularidades oficiales, nunca cuenta una ausencia como cero puntos',()=>{
+  const input=fixture();
+  input.round.clubs.get('valencia').odds.clear();
+  input.past=[13,14,15,16].map(matchday=>({team:'valencia',home:'valencia',away:'espanyol',matchday,
+    status:'evaluated',kickoff_at:'2026-12-01T17:00Z',official_starters:input.catalog.players.slice(0,11)}));
+  const p=prepare(input).players[0];
+  assert.equal(p.probability,null);assert.equal(p.starts,4);assert.equal(p.chance,5/6);
+  assert.equal(p.scores.at(-1),3);
+});
+test('un cambio de tramo recalcula el capitán y el once sin contaminar el siguiente cálculo',()=>{
+  const data=prepare(fixture());
+  const real=analyze(data),trial=analyze(data,new Map([['9',4900000]]));
+  assert.equal(trial.xi.captain.id,'9');
+  assert.equal(trial.xi.captain.price,4900000);
+  assert.equal(trial.xi.captain.value,7000000);
+  assert.ok(trial.xi.total>real.xi.total);
+  assert.equal(analyze(data).xi.total,real.xi.total);
+});
+test('cláusula y valor no se confunden, el incremento cuenta el capitán una vez y se respeta el cierre',()=>{
+  const data=analyze(prepare(fixture())),funds=budget(2500000,0,0);
+  const {list,pick}=shortlist(data,funds,false,now);
+  assert.equal(list.length,2);
+  assert.equal(pick.id,'12');assert.equal(pick.mult,2);assert.equal(pick.cost,2500000);
+  assert.equal(pick.asCaptain,true);assert.equal(pick.replaced.position,'DL');
+  assert.ok(Math.abs(pick.gain-(pick.base+pick.extra-pick.replaced.base-data.xi.captain.extra))<1e-8);
+  assert.equal(shortlist(data,funds,false,now,'PT').list.length,0);
+  assert.equal(shortlist(data,budget(2499999,0,0),false,now).list.length,0);
+  assert.equal(shortlist(data,budget(7000000,0,0),true,now).list.length,1);
+  data.capturedAt=data.round.cutoff;
+  assert.equal(shortlist(data,funds,false,data.round.cutoff).pick,null);
+  assert.ok(shortlist(data,funds,false,data.round.cutoff-1).pick);
+  assert.equal(shortlist(data,funds,true,data.round.cutoff).locked,false);
+  assert.equal(shortlist(data,funds,false,data.capturedAt+86400001).pick,null);
+});
+test('óptimo frente a enumerar todos los onces y capitanes en 40 plantillas',()=>{
+  let seed=321;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let run=0;run<40;run++){
+    const squad=[...lineup,'DF','MC','PT','DL'].map((position,i)=>{
+      const base=Math.floor(random()*15)-2;
+      return {id:String(i),position,base,chance:1,supported:true,eligible:base>0&&random()>.3,extra:base*[2,1,.5][Math.floor(random()*3)]};
+    });
+    let optimum=-Infinity;
+    function enumerate(index,picked){
+      if(picked.length===11){
+        const shape=roles.map(pos=>picked.filter(p=>p.position===pos).length);
+        if(shape[0]===1&&shapes.has(shape.slice(1).join('-'))){
+          const ordinary=picked.reduce((s,p)=>s+p.base,0);
+          optimum=Math.max(optimum,ordinary,...picked.filter(p=>p.eligible).map(p=>ordinary+p.extra));
+        }
+        return;
+      }
+      if(squad.length-index+picked.length<11)return;
+      enumerate(index+1,[...picked,squad[index]]);
+      enumerate(index+1,picked);
+    }
+    enumerate(0,[]);
+    const best=bestXI(squad,shapes);
+    assert.equal(best.total,optimum);assert.equal(new Set(best.lineup).size,11);
+    if(best.captain)assert.ok(best.lineup.includes(best.captain));
+  }
+});
+test('invitados, perfiles ajenos y un selector sin credenciales no inician el director',()=>{
+  const src=read('app.js');
+  for(const [profile,viewer,token] of [[1,undefined,true],[2,1,true],[1,2,true],[1,1,false]]){
+    let imports=0;
+    vm.runInNewContext(src.slice(src.indexOf('let directorVisit=null;'),src.indexOf('function closePlayer()'))+';connectDirector('+profile+')',{
+      window:{CubanLeagueViewer:{getChoice:()=>({participantId:viewer})},CUBAN_LEAGUE_SUPABASE:{url:'https://x.test'}},
+      URL,localStorage:{getItem:()=>token},AbortController,
+    },{importModuleDynamically:()=>{imports++;}});
+    assert.equal(imports,0);
+  }
+  assert.ok(!read('sw.js').split('self.addEventListener')[0].includes('./director/'));
+  assert.ok(!read('index.html').includes('director/'));
+});
+test('solo una identidad verificada con permiso de servidor abre el piloto',async()=>{
+  for(const [user,data,error,expected] of [
+    [null,true,null,false],[{id:'fixture'},false,null,false],[{id:'fixture'},true,{},false],
+    [{id:'fixture'},true,null,true],[{id:'fixture'},'true',null,false]
+  ]){
+    let calls=0;
+    const client={auth:{getUser:async()=>({data:{user}})},rpc:key=>{
+      assert.equal(key,'is_league_admin');
+      calls++;
+      return {abortSignal:async()=>({data,error})};
+    }};
+    const visit=new AbortController();
+    assert.equal(await authorized(client,visit.signal),expected);
+    assert.equal(calls,user?1:0);
+    visit.abort();
+    assert.equal(await authorized(client,visit.signal),false);
+  }
+});
+test('la vista no envía el saldo, se recalcula localmente y se borra al cerrar',async t=>{
+  const dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'});
+  const w=dom.window;
+  t.after(()=>w.close());
+  const input=fixture(),requests=[];
+  t.mock.method(Date,'now',()=>now);
+  const original=global.document;
+  global.document=w.document;t.after(()=>{global.document=original;});
+  t.mock.method(global,'fetch',async(url,options)=>{
+    requests.push(url.href);
+    assert.equal(options.body,undefined);assert.equal(options.method,undefined);
+    return {ok:true,json:async()=>[]};
+  });
+  const el=w.document.querySelector('#panel'),visit=new w.AbortController();
+  start(el,{visit,config:{url:'https://example.test',publishableKey:'test'},verify:async()=>true,
+    market:{read:async()=>input.market},points:{readRows:async()=>input.rows,snapshot:()=>({model:input.model})},
+    catalog:()=>input.catalog});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests.length,3);
+  el.querySelector('[data-view=deals]').click();
+  const fill=(id,value)=>{
+    const field=el.querySelector('[data-field='+id+']');
+    field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}));
+  };
+  fill('balance','-2,5');fill('income','5,5');fill('reserve','0,5');
+  assert.equal(el.querySelectorAll('.dd-row').length,2);
+  fill('reserve','0,500001');
+  assert.equal(el.querySelectorAll('.dd-row').length,0);
+  assert.equal(requests.length,3);
+  assert.equal(w.localStorage.length+w.sessionStorage.length,0);
+  visit.abort();assert.equal(el.innerHTML,'');
+});

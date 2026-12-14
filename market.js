@@ -408,5 +408,5 @@
  document.addEventListener('visibilitychange',()=>{if(active&&!document.hidden)load();});
  section.addEventListener('toggle',e=>{if(e.target.matches('details.market-price')&&e.target.open)section.querySelectorAll('details.market-price[open]').forEach(other=>{if(other!==e.target)other.open=false;});},true);
  section.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.player){const id=state.player;togglePlayer(id);section.querySelector(`[data-market-player="${id}"]`)?.focus();}if(e.key==='Escape')section.querySelectorAll('details.market-price[open]').forEach(detail=>{detail.open=false;detail.querySelector('summary').focus();});});
- window.CubanLeagueMarket={showTeam};observe();
+ window.CubanLeagueMarket={showTeam,read};observe();
 })();

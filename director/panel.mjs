@@ -1,0 +1,253 @@
+import {upcoming} from './round.mjs?v=271';
+import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=271';
+
+const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(n,digits=1)=>n.toLocaleString('es-ES',{maximumFractionDigits:digits,minimumFractionDigits:digits});
+const euro=n=>n.toLocaleString('es-ES',{useGrouping:'always'})+' €';
+const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
+const added=n=>n==null?'—':(n>0?'+':'')+num(n);
+const time=n=>new Date(n).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
+const mult=p=>'×'+String(p.mult).replace('.',',');
+const state=p=>p.status==='injured'?'Lesionado':p.status==='suspended'?'Sancionado':p.status==='doubt'?'Duda':
+  p.probability!==null?p.probability+' % titular':p.games?p.starts+'/'+p.games+' titular':'Sin pronóstico';
+const match=p=>p.rival?(p.fixture.home?'Recibe a ':'Visita a ')+escape(p.rival):'Rival pendiente';
+function limits(p){
+  if(p.price<5e6)return 'Con una subida de '+euro(5e6-p.price)+' pasaría a ×2.';
+  if(p.price<=1e7)return 'Para ×3 debe bajar más de '+euro(p.price-5e6)+'. A más de 10 M pasa a ×1,5.';
+  return 'Para ×2 debe bajar a 10 M o menos.';
+}
+function portrait(p){
+  const path=p.person?.photo;
+  return path&&/^catalog\/faces\/[a-z0-9-]+\.webp$/.test(path)?
+    '<img src="'+path+'" alt="" loading="lazy" width="40" height="40">':'<span>'+p.position+'</span>';
+}
+function row(p,mode,funds){
+  const buy=mode==='deals'||mode==='free',cap=mode==='captains';
+  const right=buy?(p.cost%1000===0?millions(p.cost):euro(p.cost)):!p.supported?'—':cap?added(p.extra):num(p.base);
+  const secondary=buy?(p.gain===null?'Sin cálculo':added(p.gain)+' al XI'):cap?'extra':'base';
+  const change=p.gain>0&&p.replaced?'Entraría por '+escape(p.replaced.name)+(p.asCaptain?' y sería capitán.':'.'):'';
+  return `<details class="dd-row"><summary>
+    <span class="dd-face">${portrait(p)}</span>
+    <span><b>${escape(p.name)} <em>${mult(p)}</em></b><small>${escape(p.club)} · ${state(p)}</small></span>
+    <span class="dd-right"><b>${right}</b><small>${secondary}</small></span>
+    </summary><div class="dd-detail">
+    <div>${p.position} · ${match(p)} · Valor ${millions(p.value)}</div>
+    ${buy?`<div>${p.free?'Libre · valor de referencia':'De '+escape(p.owner)+' · cláusula'} ${euro(p.cost)} · Quedarían ${euro(funds.net-p.cost)}</div>`:''}
+    ${change?`<div>${change}</div>`:''}
+    <div>${p.recent.length?p.recent.map(r=>'J'+r.day+' <b>'+r.base+'</b>').join(' · '):'Sin puntuaciones verificadas'}</div>
+    <div>${p.supported?'Base '+num(p.base)+' · Extra '+added(p.extra)+' · Total de capitán '+num(p.base+p.extra):'Faltan datos para estimar los puntos.'}</div>
+    ${p.supported?`<div>${p.scores.length} muestras · Ajuste por rival y campo ${added(p.adjustment)} antes de ponderar la titularidad.</div>`:''}
+    <div>${limits(p)}</div></div></details>`;
+}
+
+async function readContext(config,signal){
+  const read=async(table,select,filters={})=>{
+    const url=new URL(config.url+'/rest/v1/'+table);
+    url.search=new URLSearchParams({select,...filters});
+    const response=await fetch(url,{cache:'no-store',signal,headers:{apikey:config.publishableKey}});
+    if(!response.ok)throw Error('context_unavailable');
+    const data=await response.json();
+    if(!Array.isArray(data))throw Error('context_invalid');
+    return data;
+  };
+  const [forecasts,health,past]=await Promise.all([
+    read('forecast_season_public','team,status,matchday:payload->matchday,home:payload->>home,away:payload->>away,season:payload->>season,kickoff_at:payload->>kickoff_at,players:payload->players,candidates:payload->candidates',{limit:'20'}),
+    read('forecast_health_public','team,player_id,matchday:payload->matchday,season:payload->>season,status:payload->>status'),
+    read('forecast_history_public','matchday,team,home,away,kickoff_at,status,official_starters',
+      {season:'eq.2026-27',status:'eq.evaluated',order:'kickoff_at.desc',limit:'120'})
+  ]);
+  return {forecasts,health,past};
+}
+
+const markup=`
+  <div class="dd-head"><div><b data-text="week"></b><small data-text="source"></small></div>
+    <button type="button" data-act="refresh">Actualizar</button></div>
+  <div class="dd-tabs" role="group" aria-label="Director deportivo">
+    <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
+    <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
+  </div>
+  <div data-area="funds" hidden>
+    <div class="dd-fields">
+      <label>Saldo (M)<span class="dd-signed"><button type="button" data-act="sign" aria-label="Cambiar signo del saldo">±</button>
+      <input aria-label="Saldo actual en millones" inputmode="decimal" autocomplete="off" placeholder="0" data-field="balance"></span></label>
+      <label>Por cobrar (M)<input inputmode="decimal" autocomplete="off" value="0" data-field="income"></label>
+      <label>Reserva (M)<input inputmode="decimal" autocomplete="off" value="0" data-field="reserve"></label>
+    </div>
+    <div data-text="net" aria-live="polite"></div>
+    <div class="dd-options"><label>Posición <select data-field="position"><option value="">Todas</option><option>PT</option><option>DF</option><option>MC</option><option>DL</option></select></label>
+      <button type="button" data-act="clear">Borrar saldo</button></div>
+  </div>
+  <div data-area="price">
+    <details class="dd-sim"><summary>Simular un cambio de valor</summary>
+      <div class="dd-fields"><label>Futbolista<select data-field="player"></select></label>
+      <label>Valor (M)<input inputmode="decimal" autocomplete="off" data-field="value"></label>
+      <button type="button" data-act="apply">Calcular</button></div>
+      <button type="button" data-act="restore">Volver a precios reales</button></details>
+  </div>
+  <div data-text="scenario" aria-live="polite"></div>
+  <div data-area="output"></div>
+  <details class="dd-help"><summary>Cómo se calcula</summary>
+    <p>El extra es lo que añade el brazalete al once. Se redondea cada puntuación histórica multiplicada antes de restar su base. Usamos ×3 por debajo de 5 M, ×2 de 5 a 10 M y ×1,5 por encima. Comprueba el multiplicador en Mister al inicio.</p>
+    <p>Hasta cinco puntuaciones base de los onces publicados, sin aplazados ni suplencias conocidas. Suavizamos con dos observaciones de la media por posición. Campo y rival ajustan hasta un punto según los titulares oficiales. El último registro puede no coincidir con el último partido.</p>
+    <p>Se pondera por el pronóstico de titularidad. En su ausencia usamos los últimos cuatro onces oficiales del club, con un acierto y un fallo adicionales para suavizar. El cálculo es orientativo y no suma minutos de suplente. Las dudas se limitan al 50 % y no optan al brazalete. Exigimos dos muestras y un 60 % para recomendar capitán.</p>
+    <p>Comparamos tus esquemas anteriores con el mejor capitán antes y después de cada fichaje individual. Para aconsejar la compra pedimos al menos un punto de mejora, dos muestras y un pronóstico publicado de al menos el 70 %. Los precios de jugadores libres son referencias. Verifica subasta y protección en Mister.</p>
+    <p>El saldo se borra al cerrar tu perfil. No se hacen pujas ni cambios de equipo.</p>
+  </details>`;
+
+export function start(panel,{visit,config,market,points,catalog,verify}){
+  const {signal}=visit;
+  let result,base,mode='captains',funds,limit=10,loading=false,timer;
+  const prices=new Map();
+  panel.innerHTML=markup;
+  const find=key=>panel.querySelector('[data-'+key+']');
+  const field=key=>find('field="'+key+'"');
+  const area=key=>find('area="'+key+'"');
+  const message=(key,text)=>{find('text="'+key+'"').textContent=text;};
+  const output=area('output');
+  const tabs=panel.querySelector('.dd-tabs');
+  const player=()=>result.own.find(p=>p.id===field('player').value);
+  function priceInput(){field('value').value=String(player().price/1e6).replace('.',',');}
+  function render(){
+    if(!result||signal.aborted)return;
+    const {round,xi,captains,own}=result;
+    const now=Date.now();
+    if(now>=round.start){void load(true);return;}
+    const buy=['free','deals'].includes(mode);
+    area('funds').hidden=!buy;
+    area('price').hidden=buy;
+    for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
+    const simulated=own.filter(p=>p.price!==p.value);
+    message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
+    const leader=xi?xi.captain:captains[0];
+    const totalKnown=own.filter(p=>p.probability!==null).length;
+    const provisional=totalKnown!==own.length;
+    const warning=now-result.capturedAt>86400000?'Precios de hace más de 24 h. Actualiza antes de decidir.':'';
+    let html=warning?'<p class="dd-alert">'+warning+'</p>':'';
+    html+='<p class="dd-note">'+(provisional?'Provisional · ':'')+totalKnown+'/'+own.length+' con pronóstico de J'+round.day+'. Las fracciones indican titularidades recientes.</p>';
+    if(buy){
+      const balance=euros(field('balance').value),income=euros(field('income').value),reserve=euros(field('reserve').value);
+      funds=budget(balance,income,reserve);
+      message('net',funds?'Tras el cobro '+euro(funds.net)+' · Para fichar '+euro(funds.available):
+        field('balance').value?'Revisa las cantidades. Cobro y reserva deben ser positivos o cero.':'Escribe tu saldo en millones. Usa ± si tienes deuda.');
+      if(!funds){output.innerHTML=html;return;}
+      const free=mode==='free';
+      const {list:shown,pick:choice,stale,locked}=shortlist(result,funds,free,now,field('position').value);
+      const pending=shown.some(p=>p.probability===null&&p.gain>=1);
+      const advice=locked?'Plazo cerrado':stale?'Revisa los precios':!xi?'Once incompleto':
+        choice?(free?'Vigilar a ':'Estudiar a ')+escape(choice.name):pending?'Esperar a los pronósticos':'Conservar el saldo';
+      html+=`<div class="dd-verdict"><b>${advice}</b><small>${shown.length} ${free?'libres por valor de mercado':'cláusulas dentro del presupuesto'}${!locked&&!stale&&choice?' · '+added(choice.gain)+' pts al once':''}</small></div>`;
+      if(!choice&&!locked&&!stale&&xi&&shown.length&&shown.every(p=>p.gain===null||p.gain<1)){
+        const evaluated=shown.filter(p=>p.gain!==null).length;
+        html+='<p class="dd-note">'+(evaluated?'Ninguno de los '+evaluated+' evaluados mejora tu once en un punto.':'Sin datos suficientes para comparar el once.')+'</p>';
+      }
+      const loneForward=own.filter(p=>p.position==='DL');
+      if(loneForward.length===1&&!free&&!field('position').value&&!shown.some(p=>p.position==='DL')){
+        html+='<p class="dd-note">'+escape(loneForward[0].name)+' es tu único delantero. No hay cláusulas de DL en este presupuesto. Revisa Libres.</p>';
+      }
+      if(funds.net<0)html+='<p class="dd-alert">Aún te faltan '+euro(-funds.net)+' para salir de números rojos.</p>';
+      else if(income>0)html+='<p class="dd-alert">Hoy tienes '+euro(balance)+'. Espera al ingreso antes de contar con él.</p>';
+      html+='<p class="dd-note">'+(free?'Sin propietario en la captura. La subasta y el precio final pueden variar.':
+        'Cierre '+time(round.cutoff)+' en Miami. Verifica la protección en Mister.')+'</p>';
+      html+=shown.slice(0,limit).map(p=>row(p,mode,funds)).join('');
+      if(shown.length>limit)html+='<button type="button" data-act="more">Ver más fichajes</button>';
+    }else if(mode==='team'){
+      html+=xi?`<div class="dd-verdict"><b>${xi.formation} · ${num(xi.total)} pts estimados</b><small>${leader?'Incluye el extra de '+escape(leader.name):'Sin capitán recomendado'}</small></div>`:
+        '<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p>';
+      const starters=xi?.lineup??[];
+      html+=starters.map(p=>row(p,mode)).join('');
+      html+='<h4>'+(xi?'Resto de la plantilla':'Plantilla')+'</h4>'+own.filter(p=>!starters.includes(p)).map(p=>row(p,mode)).join('');
+    }else{
+      if(leader){
+        const alt=captains.find(p=>p!==leader);
+        const evidence=leader.probability===null?('Titular en '+leader.starts+' de los últimos '+leader.games+' onces oficiales.'):
+          ('Titularidad prevista del '+leader.probability+' %.');
+        html+=`<div class="dd-verdict dd-leader"><span class="dd-face">${portrait(leader)}</span>
+        <span><small>${xi?'Mi capitán':'Candidato provisional'}</small><b>${escape(leader.name)} · ${mult(leader)}</b>
+        <small>${match(leader)}</small></span><span class="dd-right"><b>${added(leader.extra)}</b><small>pts extra</small></span></div>
+        <p class="dd-note">${num(leader.base)} de base · ${num(leader.base+leader.extra)} con brazalete. ${evidence}</p>
+        ${alt?`<p class="dd-note">Alternativa · ${escape(alt.name)} ${mult(alt)} · ${num(Math.max(0,leader.extra-alt.extra))} pts de diferencia en el extra.</p>`:''}`;
+      }else html+='<p class="dd-alert">No hay un candidato con suficiente respaldo todavía.</p>';
+      for(const p of own.filter(p=>Math.min(Math.abs(p.price-5e6),Math.abs(p.price-1e7))<=350000)){
+        const boundary=Math.abs(p.price-5e6)<=350000?5e6:1e7;
+        html+='<div class="dd-alert">'+escape(p.name)+' · '+millions(p.price)+' · '+mult(p)+' · A '+euro(Math.abs(p.price-boundary))+' del límite de '+millions(boundary)+'.</div>';
+      }
+      html+='<h4>Extra estimado de los candidatos</h4>'+captains.map(p=>row(p,mode)).join('');
+    }
+    output.innerHTML=html;
+  }
+  function arm(){
+    clearTimeout(timer);
+    const now=Date.now(),next=[result.round.cutoff,result.round.start,result.capturedAt+86400000].filter(t=>t>now);
+    if(next.length)timer=setTimeout(()=>{render();if(result)arm();},Math.min(2147483647,Math.min(...next)-now+50));
+  }
+  async function load(force=false){
+    if(loading||signal.aborted)return;
+    loading=true;
+    result=null;
+    clearTimeout(timer);
+    message('week','Actualizando…');message('source','');message('scenario','');
+    area('funds').hidden=area('price').hidden=tabs.hidden=true;
+    output.replaceChildren();
+    const reload=find('act="refresh"');
+    reload.disabled=true;
+    const request=new AbortController();
+    const stop=()=>request.abort();
+    signal.addEventListener('abort',stop,{once:true});
+    const timeout=setTimeout(stop,15000);
+    try{
+      if(force&&!await verify())return visit.abort();
+      const [capture,rows,context]=await Promise.all([market.read(force),points.readRows({force}),readContext(config,request.signal)]);
+      if(signal.aborted)return;
+      const now=Date.now(),round=upcoming(context.forecasts,now);
+      if(!round){message('week','Calendario pendiente');output.textContent='Aún no hay una jornada futura completa. Vuelve a consultar cuando se publiquen los partidos.';return;}
+      base=prepare({round,now,market:capture,model:points.snapshot().model,catalog:catalog(),rows,health:context.health,past:context.past});
+      prices.clear();
+      result=analyze(base);
+      if(!result.own.length)throw Error('no_roster');
+      field('player').innerHTML=result.own.map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+'</option>').join('');
+      priceInput();
+      tabs.hidden=false;
+      message('week','J'+round.day+' · '+time(round.start)+' Miami');
+      message('source','Mercado del '+time(result.capturedAt)+' · '+result.own.length+' jugadores');
+      render();arm();
+    }catch{
+      if(!signal.aborted){result=null;message('week','Datos no disponibles');output.textContent='No se pudo verificar la jornada. Pulsa Actualizar para reintentar.';}
+    }finally{
+      clearTimeout(timeout);signal.removeEventListener('abort',stop);loading=false;reload.disabled=false;
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&result)render();
+  },{signal});
+  panel.addEventListener('input',event=>{
+    if(['balance','income','reserve','position'].includes(event.target.dataset.field)){limit=10;render();}
+  },{signal});
+  field('player').addEventListener('change',priceInput,{signal});
+  panel.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button)return;
+    const {view,act}=button.dataset;
+    if(act==='refresh'){void load(true);return;}
+    if(!result)return;
+    if(view){mode=view;limit=10;}
+    if(act==='sign'){
+      const input=field('balance');
+      input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value.replace(/^\+/,'');
+      input.focus();
+    }
+    if(act==='clear'){field('balance').value='';field('income').value=field('reserve').value='0';}
+    if(act==='more')limit+=10;
+    if(act==='restore'||act==='apply'){
+      if(act==='restore')prices.clear();
+      else{
+        const n=euros(field('value').value);
+        if(!n||n<0){message('scenario','Introduce un valor de mercado positivo en millones.');return;}
+        prices.set(player().id,n);
+      }
+      result=analyze(base,prices);priceInput();
+    }
+    render();
+  },{signal});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);prices.clear();panel.replaceChildren();},{once:true});
+  void load();
+}

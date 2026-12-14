@@ -1,4 +1,4 @@
-const APP_VERSION='270-20261214-probabilities';
+const APP_VERSION='271-20261214-director';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5539,6 +5539,40 @@ function syncModalLock(){
   const anyOpen=['playerModal','lineupModal','achievementDetailModal','installModal'].some(id=>$(id)&&!$(id).hidden);
   document.body.classList.toggle('modal-open',anyOpen);
 }
+// This only avoids loading private tools for unrelated visits. The account
+// and server permission are verified separately before mounting any controls.
+let directorVisit=null;
+function connectDirector(participantId){
+  directorVisit?.abort();
+  directorVisit=null;
+  const own=()=>participantId===1&&window.CubanLeagueViewer?.getChoice()?.participantId===participantId;
+  if(!own())return;
+  const config=window.CUBAN_LEAGUE_SUPABASE;
+  try{
+    const key='sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token';
+    if(!localStorage.getItem(key))return;
+    const visit=directorVisit=new AbortController();
+    const {signal}=visit;
+    window.addEventListener('cuban-viewer-change',()=>{if(!own())visit.abort();},{signal});
+    window.addEventListener('storage',event=>{
+      if(event.key===null)return visit.abort();
+      if(event.key===key){
+        try{
+          const next=JSON.parse(event.newValue)?.user?.id;
+          if(!next||next!==JSON.parse(event.oldValue)?.user?.id)visit.abort();
+        }catch{visit.abort();}
+      }
+    },{signal});
+    window.addEventListener('pagehide',()=>visit.abort(),{signal});
+    const host=$('profileSummaryPanel');
+    import('./director/access.mjs?v=271').then(module=>{
+      if(!signal.aborted&&own()&&host?.isConnected) return module.mount({
+        host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
+        catalog:()=>PLAYER_CATALOG
+      });
+    }).catch(()=>visit.abort());
+  }catch{/* A blocked storage or module must never prevent opening a public profile. */}
+}
 function closePlayer(){
   const modal=$('playerModal');
   if(modal.hidden)return;
@@ -5547,6 +5581,8 @@ function closePlayer(){
   PROFILE_SEASON_ABORT_CONTROLLER=null;
   PROFILE_SEASON_REQUEST_TOKEN+=1;
   PROFILE_SEASON_STATE=null;
+  directorVisit?.abort();
+  directorVisit=null;
   modal.hidden=true;
   syncModalLock();
   profileReturnFocus?.focus?.();
@@ -5692,6 +5728,7 @@ function openPlayer(name){
     </section>
   </div>`;
   $('playerModal').hidden=false;
+  connectDirector(p.id);
   syncModalLock();
   requestAnimationFrame(()=>{
     $('closeModal').focus();
