@@ -5579,15 +5579,13 @@ function syncModalLock(){
 }
 // The profile picker selects a team, never a credential. Only the owner
 // route can enter the authenticated pilot. Everyone else gets public sports.
-let directorVisit=null;
 function profileDirectorAccess(participantId,mode){
   const gate=$('profileDirectorAccess');
   if(!gate)return;
-  gate.dataset.mode=mode;
   const own=activeParticipants().find(person=>person.id===window.CubanLeagueViewer?.getChoice()?.participantId);
   const choose='<button type="button" data-director-choose aria-haspopup="dialog" aria-controls="viewerDialog">Elegir mi perfil</button>';
   const options={
-    select:['Mi perfil','El Director deportivo se abre en tu propio perfil.',(own?'<button type="button" data-director-own>Ir a mi perfil</button>':'')+choose],
+    select:[own?'Mi perfil':'Acceso','El Director deportivo se abre en tu propio perfil.',(own?'<button type="button" data-director-own>Ir a mi perfil</button>':'')+choose],
     private:['Privado','Para ver tu saldo e informes, inicia sesión en Administración. Al volver, pulsa «Comprobar acceso».','<a href="admin.html" target="_blank" rel="noopener">Iniciar sesión</a><button type="button" data-director-retry>Comprobar acceso</button>'],
     loading:['Conectando…','Comprobando el acceso a tu equipo.',''],
     retry:['Reintentar','No se pudo abrir el Director deportivo.','<button type="button" data-director-retry>Reintentar</button>']
@@ -5600,21 +5598,25 @@ function profileDirectorAccess(participantId,mode){
     const player=activeParticipants().find(person=>person.id===window.CubanLeagueViewer?.getChoice()?.participantId);
     if(player)openPlayer(player.name);
   });
-  gate.querySelector('[data-director-retry]')?.addEventListener('click',()=>connectDirector(participantId));
+  gate.querySelector('[data-director-retry]')?.addEventListener('click',()=>showProfileDirector(participantId));
 }
 
-function connectDirector(participantId){
+function showProfileDirector(participantId){
+  const gate=$('profileDirectorAccess');
+  if(!gate||!activeParticipants().some(p=>p.id===participantId))return;
+  gate.hidden=false;
+  connectDirector(participantId,mode=>{
+    if(gate.isConnected&&PROFILE_SEASON_STATE?.participantId===participantId)profileDirectorAccess(participantId,mode);
+  });
+}
+
+// Reject unselected profiles and missing private sessions before mounting any UI or loading a module.
+let directorVisit=null;
+function connectDirector(participantId,access=()=>{}){
   directorVisit?.abort();
   directorVisit=null;
   const own=()=>window.CubanLeagueViewer?.getChoice()?.participantId===participantId;
-  if(!Number.isInteger(participantId)||participantId<1||participantId>19||!activeParticipants().some(p=>p.id===participantId))return;
-  const gate=$('profileDirectorAccess');
-  const host=$('profileSummaryPanel');
-  if(!gate||!host)return;
-  gate.hidden=false;
-  const access=mode=>{
-    if(gate.isConnected&&PROFILE_SEASON_STATE?.participantId===participantId)profileDirectorAccess(participantId,mode);
-  };
+  if(!Number.isInteger(participantId)||participantId<1||participantId>19)return;
   if(!own())return access('select');
   const config=window.CUBAN_LEAGUE_SUPABASE;
   try{
@@ -5623,6 +5625,8 @@ function connectDirector(participantId){
     if(!privatePilot&&!team)return;
     const key=privatePilot?'sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token':null;
     if(privatePilot&&!localStorage.getItem(key))return access('private');
+    const host=$('profileSummaryPanel');
+    if(!host)return;
     access('loading');
     const visit=directorVisit=new AbortController();
     const {signal}=visit;
@@ -5813,7 +5817,7 @@ function openPlayer(name){
   </div>`;
   $('playerModal').hidden=false;
   document.querySelector('#playerModal .player-profile-modal').scrollTop=0;
-  connectDirector(p.id);
+  showProfileDirector(p.id);
   syncModalLock();
   requestAnimationFrame(()=>{
     $('closeModal').focus();
@@ -7920,7 +7924,7 @@ async function init(){
     requestAnimationFrame(()=>go(launchSection,launchHistoryView));
   }
   window.addEventListener('cuban-viewer-change',()=>{
-    if(PROFILE_SEASON_STATE&&!$('playerModal').hidden)connectDirector(PROFILE_SEASON_STATE.participantId);
+    if(PROFILE_SEASON_STATE&&!$('playerModal').hidden)showProfileDirector(PROFILE_SEASON_STATE.participantId);
   });
   window.CubanLeagueViewer?.init(activeParticipants());
   window.CubanMonthAward?.init();
