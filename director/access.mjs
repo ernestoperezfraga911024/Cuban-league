@@ -46,7 +46,7 @@ export async function mount(options){
     const link=document.createElement('link');
     link.id='director-css';
     link.rel='stylesheet';
-    link.href=new URL('./director.css?v=275',import.meta.url).href;
+    link.href=new URL('./director.css?v=276',import.meta.url).href;
     document.head.append(link);
   }
   const box=document.createElement('section');
@@ -69,7 +69,7 @@ export async function mount(options){
     launched=true;
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=275')]);
+      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=276')]);
       if(!ok||signal.aborted)return visit.abort();
       const readPrivate=async requestSignal=>{
         const brief=await client.rpc('get_director_brief').abortSignal(requestSignal);

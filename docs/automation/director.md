@@ -2,7 +2,7 @@
 
 Piloto privado 2026/27. El primer partido bloquea el once y el brazalete de toda la jornada. Los clausulazos cierran 24 horas antes. Miami usa America/New_York. Los intervalos se restan en UTC antes de convertir la hora local. El primer objetivo es acertar titulares y ganar puntos extra del capitán sin pedir que se actúe fuera de plazo.
 
-El análisis usa ChatGPT en tres momentos. La página reconstruye el once con el motor local, muestra las razones guardadas y conserva las simulaciones en el dispositivo. El proceso deportivo nunca controla Mister. No hay llamadas de modelos desde la página ni cambios en los pronósticos públicos, el lector del mercado, las importaciones o Noticias.
+El análisis usa ChatGPT en tres momentos. La página reconstruye el once con el motor local, muestra las razones guardadas y conserva las simulaciones en el dispositivo. El proceso deportivo solo lee Mister. No hay llamadas de modelos desde la página ni cambios en los pronósticos públicos, el lector del mercado, las importaciones o Noticias.
 
 ## Control de horas y de entrega
 
@@ -43,6 +43,14 @@ node scripts/director-report.cjs finish "$D/packet.json" "$D/cache.json" "$D/edi
 5. Verificar que el archivo generado contiene solamente la llamada a private.save_director, con argumento JSON codificado. Inspeccionar el objeto localmente antes de enviar y comprobar congruencia del capitán, plantilla, fase y texto. Ejecutar esa única llamada con el conector SQL. Si cambió la captura, refrescar packet y datos en un directorio nuevo y revisar una vez siempre dentro de plazo. El archivo local tiene vigencia de 15 minutos. Ante respuesta perdida consultar el registro antes de reintentar. Releer por day, kickoff y stage los campos created_at y report de private.director_reports y verificar coincidencia del objeto enviado. La clave no se sobrescribe. No guardar en el repositorio ni en registros públicos. Desechar los archivos temporales de esta ejecución.
 6. En el chat indicar hora de Miami, fase, decisión, cobertura y prueba del guardado, junto con lo pendiente. Enlazar [Jugadores](https://ernestoperezfraga911024.github.io/Cuban-league/?section=players). Si el guardado falla y queda tiempo, compartir el análisis verificable indicando el fallo. Si el plazo terminó, informar del estado sin pedir cambios.
 
+## Evidencia del motor de puntuaciones
+
+El resumen deportivo ya incluye la lectura de fichas de Mister. Mover el paquete de la herramienta al fichero sin imprimirlo en la conversación ni copiar el histórico completo al modelo. Si el conector corta una respuesta grande, leer primero `private.director_packet(DIA, FASE) - 'scoring'` y el campo `scoring` por separado en bloques de 150 claves de `jsonb_each` ordenadas por clave. Verificar que coinciden la hora de las fichas, la jornada y marketAt al montar el fichero. No guardar datos deportivos privados en el repositorio.
+
+- Si falta scoresAt, señalar la cobertura incompleta y marcar el informe parcial. Con datos, distinguir la media de las n puntuaciones de Mister del pronóstico base. Indicar el total con el multiplicador y la ganancia para el once. No volver a descontar la titularidad, cuyo peso es el 5 %. La muestra de los últimos cinco partidos y los goles de contexto no son la media de temporada.
+- Usar la simulación para explicar el riesgo de la decisión. bestExtra es la fracción de escenarios en que aporta el mayor extra entre los elegibles del once. above15 cuenta totales superiores a 15, atMostZero incluye las ausencias y unused estima que se quede sin jugar. Son fracciones de 0 a 1. Comparar dos candidatos con una cifra y una condición para cambiar. Aclarar si falta el pronóstico de la jornada.
+- Para modificar la decisión matemática, aportar evidencia reciente específica sobre convocatoria, rol, lesión, rotación, rival o balón parado. Conservar model y pick por separado. No alterar notas, pesos ni probabilidades. Los informes cerrados se evalúan contra la ficha y el resultado publicado. Si discrepan, dejar pendiente la comparación.
+
 ## Qué investigar
 
 - **48 h.** Identificar dos candidatos y una alternativa del banquillo. Comparar puntos recientes sin multiplicador, titularidades, posición, rendimiento del rival en el campo que corresponde, rotación por otras competiciones y jugadas a balón parado. Para un defensa importan los goles que el rival marca, para un atacante los que recibe. Dar muestra y contexto sin sumar otra vez esos goles al cálculo. Usar el último informe evaluable para lesson.
@@ -62,3 +70,19 @@ En cada previa el motor compara hasta cinco cierres privados contra las puntuaci
 ## Registro privado y recuperación
 
 Seguir audit-guide.md. Este piloto usa ops-v2, flows vacío y checks con director-v1, jornada, fase, cobertura y verificación. No inventar un flujo de probables. Usar la hora real de inicio para la clave cuando la hora programada coincide con otro proceso y dejar scheduled_for real. Consultar últimas cinco entradas, no pisar claves ajenas. Registro inicial y cierre con SHA y métricas realmente disponibles, incidentes en dispatcher o audit. Nunca añadir saldos, razones privadas o datos de la cuenta. La falta de bitácora se informa aparte. Esta autorización solo abarca el piloto y su control. Ante problemas, la página puede volver al cálculo local y al lector de contexto anterior. Conservar todos los registros.
+
+## Validación de la proyección de puntos
+
+El lector privado usa el mismo control de concurrencia y sesión que el mercado. Revisa a las 23:30 y 06:30 UTC hasta el final de la temporada. Solo solicita fichas pendientes, cambios de club, equipos con un nuevo partido transcurrido o revisiones semanales en competición. Las capturas originales se conservan en privado. Las notas visibles se agrupan una vez por lote. La consulta del perfil reutiliza la respuesta privada existente.
+
+Para reproducir la evaluación usar Node con `node scripts/director-backtest.cjs "$D/study.json" 15 16` sobre una captura fuera del repositorio. El fichero contiene scoring y calendar del paquete privado, market con el contenido de la instantánea pública, rows con jornadas publicadas y past con históricos evaluados, titulares oficiales, prediction_published_at, players y candidates de la predicción. Conservar todos los registros de la temporada necesarios para las fechas a medir. Se corta una hora antes del primer partido, sin lesiones actuales, precios actuales ni pronósticos publicados más tarde. Se compara la base de un futbolista, sin reconstruir una plantilla o un precio histórico.
+
+Corte del 14 de diciembre de 2026, antes del último partido de la J16. En J9–14 se probaron seis combinaciones con 5 % fijo, eligiendo por error absoluto medio de las notas numéricas. En J15 y J16 se mantuvo la combinación de temporada 25 %, últimas cinco 15 %, campo 15 %, rival 20 %, mediana 20 % y titularidad 5 %.
+
+| Grupo en la prueba reservada | Casos | Anterior | Media simple | Proyección |
+| --- | ---: | ---: | ---: | ---: |
+| Actuaciones comparables | 539 | 3,233 | 2,991 | 2,896 |
+| Candidatos con nota comparables | 350 | 3,155 | 3,080 | 2,993 |
+| Candidatos incluyendo ausencias identificadas | 388 | 3,160 | 3,248 | 3,153 |
+
+Errores absolutos medios en puntos. Menor es mejor. La muestra usa jugadores del mercado actual, identidad de club contrastada con rival y fecha, notas que pueden haber sido corregidas y solo predicciones archivadas a tiempo. Las ausencias documentadas equivalen a cero para el once y se excluyen de la media de notas. La mejora en candidatos al incluir ausencias es pequeña. Estos resultados no miden todavía cuántas veces se elige al mejor capitán ni el efecto de la IA. Para eso se requieren los cierres futuros con precios y selecciones congelados.

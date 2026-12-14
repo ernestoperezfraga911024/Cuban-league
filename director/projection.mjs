@@ -1,0 +1,117 @@
+import {clubByCode,timeline} from './fixtures.mjs?v=276';
+
+export const weights=Object.freeze({season:25,recent:15,venue:15,opponent:20,typical:20,starter:5});
+const hour=3600000;
+const mean=a=>a.reduce((n,x)=>n+x,0)/a.length;
+function observe(buckets,key,score){
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(score);
+}
+function distribution(values){
+  const counts=new Map();
+  for(const x of values)counts.set(x,(counts.get(x)||0)+1);
+  return Array.from(counts,([x,n])=>[x,n/values.length]);
+}
+function mix(parts){
+  const weights=new Map();
+  for(const [d,mass] of parts)for(const [x,w] of d)if(w*mass>0)weights.set(x,(weights.get(x)||0)+w*mass);
+  return [...weights].sort((a,b)=>a[0]-b[0]);
+}
+const expected=(d,fn=x=>x)=>d.reduce((sum,[x,w])=>sum+w*fn(x),0);
+function shrink(values,prior,strength){
+  const share=values.length/(values.length+strength);
+  return mix([[distribution(values),share],[prior,1-share]]);
+}
+
+// Compact sports-only history. Explicit zero and negative results are scores.
+// Missing bars, other competitions, mismatched fixtures and live games are not.
+export function decode(card,team,games,cutoff,day){
+  if(typeof card!=='string')return [];
+  const rows=[],seen=new Set();
+  for(const token of card.split(',')){
+    const m=/^(\d{1,2}):(-?\d{1,2}[bs]?|x|u):(\d{1,6})$/.exec(token);
+    if(!m)continue;
+    const d=+m[1],game=games.get(team+'/'+d);
+    if(!game||d===day||game.at+2*hour>=cutoff||game.opponent!==clubByCode(m[3]))continue;
+    if(seen.has(d))return [];
+    seen.add(d);
+    const role=m[2].match(/[bsxu]$/)?.[0];
+    rows.push({...game,role,base:role==='x'||role==='u'?null:parseInt(m[2],10)});
+  }
+  return rows.sort((a,b)=>a.at-b.at);
+}
+
+export function project(players,{scoring,calendar=[],past=[],round,now,market}){
+  const at=Date.parse(scoring?.at);
+  if(scoring?.season!=='2026-27'||market.season!==scoring.season||!scoring.cards||
+     !Number.isFinite(at)||at>now+300000)return null;
+  const cutoff=Math.min(at,now,round.start);
+  const games=timeline(past,calendar),starters=new Map(),pool=new Map();
+  for(const r of past){
+    const ids=new Set(r.official_starters?.map(p=>p.id));
+    if(r.status==='evaluated'&&ids.size===11&&!ids.has(undefined)&&Date.parse(r.kickoff_at)+2*hour<cutoff)
+      starters.set(r.team+'/'+r.matchday,ids);
+  }
+  const byClub=new Map();
+  for(const p of players)if(p.team)byClub.set(p.club,byClub.has(p.club)&&byClub.get(p.club)!==p.team?null:p.team);
+  const inputs=players.map(p=>{
+    const history=decode(scoring.cards[p.id],p.team||byClub.get(p.club),games,cutoff,round.day);
+    const starts=[],subs=[],played=[];
+    for(const g of history){
+      const ids=starters.get(p.team+'/'+g.day);
+      if(g.role==='s'||(!g.role&&ids?.has(p.person?.id))){
+        if(g.base!==null)starts.push(g.base);
+      }else if(g.role==='b'||g.role==='x'||(!g.role&&ids)){
+        subs.push(g.base??0);
+        observe(pool,p.position+'/bench',g.base??0);
+        observe(pool,p.position+'/absence',Number(g.base===null));
+      }
+      if(g.base===null)continue;
+      played.push(g);
+      observe(pool,p.position,g.base);
+      observe(pool,p.position+'/'+g.opponent,g.base);
+    }
+    return {history,played,starts,subs};
+  });
+  const priors=new Map([...pool].map(([k,v])=>[k,distribution(v)]));
+  const projected=players.map((p,i)=>{
+    const {history,played,starts,subs}=inputs[i];
+    const scores=played.map(g=>g.base),recent=played.slice(-5);
+    const last=history.filter(g=>g.role&&g.role!=='u').slice(-4);
+    const starterCount=last.filter(g=>g.role==='s').length;
+    const availability=last.length?{starts:starterCount,games:last.length}:{};
+    if(last.length&&p.probability===null&&p.chance>0)
+      availability.chance=Math.min(p.status==='doubt' ? .5 : 1,(starterCount+1)/(last.length+2));
+    const bare={...p,...availability,scores,recent,history,adjustment:0};
+    if(!p.fixture||!scores.length)return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0}};
+    const role=priors.get(p.position);
+    const season=shrink(scores,role,3);
+    const venue=played.filter(g=>g.home===p.fixture.home).map(g=>g.base);
+    const rival=pool.get(p.position+'/'+p.fixture.opponent)||[];
+    const sorted=[...scores].sort((a,b)=>a-b);
+    const middle=sorted.slice(Math.floor((scores.length-1)/2),Math.floor(scores.length/2)+1);
+    // Only this term sees the projected starting probability. The other 95%
+    // remain identical when the forecast changes. No second discount.
+    const starting=shrink(starts,season,3);
+    const reserve=shrink(subs,priors.get(p.position+'/bench')||season,3);
+    // Scenario probabilities describe risk, never enter the optimizer. Split
+    // the non-start distribution into unused and played off the bench.
+    const absences=history.filter(g=>g.role==='x').length;
+    const priorAbsence=expected(priors.get(p.position+'/absence')||[[0,1]]);
+    const unused=(1-bare.chance)*(absences+3*priorAbsence)/(subs.length+3);
+    const scenarios={start:bare.chance,sub:Math.max(0,1-bare.chance-unused),unused,
+      outcomes:mix([[starting,bare.chance],[reserve,1-bare.chance]])};
+    const components={
+      season,recent:shrink(recent.map(g=>g.base),season,3),venue:shrink(venue,season,4),
+      opponent:shrink(rival,season,24),typical:shrink(middle,season,2),
+      starter:mix([[starting,bare.chance],[reserve,1-bare.chance]])
+    };
+    const counts=[scores.length,recent.length,venue.length,rival.length,scores.length,starts.length+subs.length];
+    const parts=Object.entries(components).map(([key,d],i)=>({key,n:counts[i],weight:weights[key],value:expected(d)}));
+    const outcomes=mix(Object.entries(components).map(([key,d])=>[d,weights[key]/100]));
+    const base=expected(outcomes);
+    const premiums={3:2*base,2:base,1.5:expected(outcomes,x=>Math.round(1.5*x)-x)};
+    return {...bare,parts,scenarios,average:mean(scores),outcomes,base,premiums,supported:bare.chance>0};
+  });
+  return {players:projected,scoredAt:at};
+}

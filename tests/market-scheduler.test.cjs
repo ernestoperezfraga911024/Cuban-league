@@ -249,10 +249,20 @@ test('private balance is owner-only, tied to a published capture and never in th
 test('score profiles require their own manual run, preserve lease, archive and published market',async()=>{
  const {db,q,rpc,finish}=await setup();
  try{
-  await db.exec("create schema private");
+  const me='00000000-0000-4000-8000-000000000010',other='00000000-0000-4000-8000-000000000011';
+  await db.exec(`create schema private;create schema auth;grant usage on schema private,auth to authenticated;
+    create table private.league_admins(user_id uuid primary key);
+    insert into private.league_admins values('${me}');
+    create function auth.uid() returns uuid language sql stable as $$select current_setting('test.viewer')::uuid$$;
+    create function private.is_league_admin() returns boolean language sql security definer stable set search_path='' as $$
+      select exists(select from private.league_admins where user_id=auth.uid())$$;
+    create table public.forecast_history_public(team text,season text,status text,kickoff_at timestamptz);`);
+  const apply=async suffix=>db.exec(fs.readFileSync(path.join(migrations,fs.readdirSync(migrations).find(x=>x.endsWith('_'+suffix+'.sql'))),'utf8'));
+  for(const suffix of ['mister_market_director','mister_market_director_display','director_reports'])await apply(suffix);
   const file=fs.readdirSync(migrations).find(x=>x.endsWith('_director_mister_points.sql'));
   await db.exec(fs.readFileSync(path.join(migrations,file),'utf8'));
   await db.exec(fs.readFileSync(path.join(migrations,fs.readdirSync(migrations).find(x=>x.endsWith('_director_mister_scores.sql'))),'utf8'));
+  await apply('director_scoring_engine');
   const sample={event:'workflow_dispatch',mode:'test',points:'score_sample'};
   const before=await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config');
   await db.exec('set role service_role');
@@ -271,14 +281,33 @@ test('score profiles require their own manual run, preserve lease, archive and p
   for(const role of ['authenticated','anon']){await db.exec('set role '+role);await assert.rejects(q('select * from private.director_point_reads'));await db.exec('reset role');}
   await db.exec('set role service_role');
   const request={...sample,points:'scores'};
+  await assert.rejects(rpc('begin','906:1',{...request,event:'schedule'}),/score_mode_denied/);
   const plan=await rpc('begin','903:1',request);assert.equal(plan.pointIds.length,100);
-  const entry={id:'1',rows:[[1,0,'3','played','',[]],[2,null,'5','played','red:bench',[]],[3,-2,'2','played','',[]]],summary:{}};
+  const entry={id:'1',rows:[[1,0,'3','played','',[]],[2,null,'5','played','red:not-played',[]],[3,-2,'2','played','',[]]],summary:{}};
   const batch={...data,points:'scores',profiles:[entry]};
   await assert.rejects(rpc('finish','903:1',{...batch,profiles:[{...entry,rows:entry.rows.concat([entry.rows[0]])}]}),/invalid_score_packet/);
   assert.equal((await rpc('finish','903:1',batch)).count,1);
   const follow=await rpc('begin','904:1',request);assert.equal(follow.pointIds.length,99);assert.ok(!follow.pointIds.includes('1'));
   await rpc('fail','904:1',{code:'simulated'});
   await db.exec('reset role');
+  const packet=(await q('select private.director_packet(17,48) p')).p;
+  assert.equal(packet.scoring.cards['1'],'1:0:3,2:x:5,3:-2:2');
+  assert.doesNotMatch(JSON.stringify(packet),/balance|estimate|observedAt|profiles|sealedSession/i);
+  for(const role of ['anon','service_role','authenticated']){
+    await db.exec('set role '+role);
+    await assert.rejects(q('select private.dispatch_director_scores()'));
+    await assert.rejects(q('select private.director_packet(17,48)'));
+    await assert.rejects(q('select * from private.director_scorecards'));
+    await assert.rejects(q('update private.director_scoring set packet=null'));
+    if(role==='authenticated'){
+      await db.exec(`set test.viewer='${other}'`);
+      assert.equal((await q('select public.get_director_brief() r')).r,null);
+      assert.equal((await q('select count(packet) n from private.director_scoring')).n,0);
+      await db.exec(`set test.viewer='${me}'`);
+      assert.deepEqual((await q('select public.get_director_brief() r')).r.scoring,packet.scoring);
+    }else await assert.rejects(q('select public.get_director_brief()'));
+    await db.exec('reset role');
+  }
   assert.deepEqual((await q("select card from private.director_scorecards where id='1'")).card,entry);
   assert.deepEqual(await q('select revision,latest_archive from public.mister_market_public cross join mister_market.worker_config'),before);
   await db.exec('set role service_role');await rpc('begin','902:1',{mode:'test'});assert.equal((await rpc('finish','902:1',finish)).outcome,'tested');

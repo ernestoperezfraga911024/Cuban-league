@@ -1,9 +1,10 @@
-import {pitch,playerReport} from './pitch.mjs?v=274';
-import {brief,assess,currentReports,reconcile} from './brief.mjs?v=275';
+import {breakdown,comparison,equation} from './insights.mjs?v=276';
+import {pitch,playerReport} from './pitch.mjs?v=276';
+import {brief,assess,currentReports,reconcile} from './brief.mjs?v=276';
 import {upcoming} from './round.mjs?v=275';
-import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=271';
+import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=276';
 
-import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=273';
+import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=276';
 
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
@@ -43,9 +44,7 @@ function row(p,mode,funds,venues){
     <div>${p.position} · ${match(p)} · Valor ${millions(p.value)}</div>
     ${buy?`<div>${p.free?'Libre · valor de referencia':'De '+escape(p.owner)+' · cláusula'} ${euro(p.cost)} · Quedarían ${funds.margin?'al menos ':''}${euro(funds.net-p.cost)}</div>`:''}
     ${change?`<div>${change}</div>`:''}
-    <div>${p.recent.length?p.recent.map(r=>'J'+r.day+' <b>'+r.base+'</b>').join(' · '):'Sin puntuaciones verificadas'}</div>
-    <div>${p.supported?'Base '+num(p.base)+' · Extra '+added(p.extra)+' · Total de capitán '+num(p.base+p.extra):'Faltan datos para estimar los puntos.'}</div>
-    ${p.supported?`<div>${p.scores.length} muestras · Ajuste por rival y campo ${added(p.adjustment)} antes de ponderar la titularidad.</div>`:''}
+    ${p.parts?equation(p)+breakdown(p):p.supported?'<div>Estimación anterior con los onces publicados · '+num(p.base)+' puntos</div>':'<div>Sin datos suficientes o no disponible.</div>'}
     <div>${limits(p)}</div></div></details>`;
 }
 
@@ -100,8 +99,10 @@ const markup=`
   <div data-area="output"></div>
   <details class="dd-help"><summary>Cómo se calcula</summary>
     <p>El extra es lo que añade el brazalete al once. Se redondea cada puntuación histórica multiplicada antes de restar su base. Usamos ×3 por debajo de 5 M, ×2 de 5 a 10 M y ×1,5 por encima. Comprueba el multiplicador en Mister al inicio.</p>
-    <p>Hasta cinco puntuaciones base de los onces publicados, sin aplazados ni suplencias conocidas. Suavizamos con dos observaciones de la media por posición. Campo y rival ajustan hasta un punto según los titulares oficiales. El último registro puede no coincidir con el último partido.</p>
-    <p>Se pondera por el pronóstico de titularidad. En su ausencia usamos los últimos cuatro onces oficiales del club, con un acierto y un fallo adicionales para suavizar. El cálculo es orientativo y no suma minutos de suplente. Las dudas se limitan al 50 % y no optan al brazalete. Exigimos dos muestras y un 60 % para recomendar capitán.</p>
+    <p>La media es la suma de las notas de Mister dividida entre los partidos puntuados. Para prever la próxima nota combinamos la temporada (25 %), las cinco últimas notas (15 %), local o visitante (15 %), cómo puntúa su posición contra el rival (20 %), la mediana (20 %) y la titularidad (5 %).</p>
+    <p>Para evitar que un partido aislado mande, la temporada incorpora el equivalente de tres notas de la posición. La forma reciente y el campo incluyen tres y cuatro notas de referencia de la temporada, respectivamente. El rival se suaviza con 24 y la mediana con dos. Si falta una muestra se conserva la referencia.</p>
+    <p>El 5 % combina el rendimiento de inicio y de suplente. Sin pronóstico usamos los últimos cuatro onces oficiales, con un acierto y un fallo adicionales. Para capitán se requieren dos puntuaciones, al menos un 60 % y ninguna duda médica. Lesionados, sancionados o con 0 % quedan fuera. El resto de la proyección no se vuelve a multiplicar por la titularidad.</p>
+    <p>Elegimos por los puntos extra esperados para el once. Las simulaciones de riesgo usan la frecuencia de salir de inicio y, en caso de suplencia, la de entrar o quedarse sin jugar. Añadimos tres casos de referencia para estabilizar cada grupo. Comparamos las notas posibles de forma independiente, sin modelar lesiones de última hora ni relaciones entre compañeros. El riesgo de ausencia debe revisarse antes del cierre.</p>
     <p>Comparamos tus esquemas anteriores con el mejor capitán antes y después de cada fichaje individual. Para aconsejar la compra pedimos al menos un punto de mejora, dos muestras y un pronóstico publicado de al menos el 70 %. Los precios de jugadores libres son referencias. Verifica subasta y protección en Mister.</p>
     <p>Los goles de LaLiga se comparan por campo con la media de la competición. Sirven para valorar el partido y no se suman como puntos adicionales.</p>
     <p>El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil. No se hacen pujas ni cambios en Mister.</p>
@@ -165,6 +166,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     let html=warning?'<p class="dd-alert">'+warning+'</p>':'';
     const source='<p class="dd-note">'+(provisional?'Provisional · ':'')+totalKnown+'/'+own.length+' con pronóstico de J'+round.day+'. Las fracciones indican titularidades recientes.</p>'+
       (venues?'<small>Goles · <a href="https://www.laliga.com/laliga-easports/clasificacion" target="_blank" rel="noreferrer">LaLiga</a> · '+time(venues.at)+' Miami</small>':'<small>Sin datos recientes de goles por campo.</small>');
+    if(!result.scoredAt)html+='<p class="dd-alert">Sin fichas privadas de Mister. Cálculo anterior con los onces publicados, ponderado por la probabilidad de ser titular.</p>';
+    else if(result.scoredAt+7*86400000<now)html+='<p class="dd-alert">La última lectura de puntos tiene más de una semana. Comprueba si hay resultados nuevos.</p>';
     if(buy){
       const balance=euros(field('balance').value),income=euros(field('income').value),reserve=euros(field('reserve').value);
       funds=budget(balance===null?null:balance-margin,income,reserve);
@@ -218,8 +221,10 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         const alt=captains.find(p=>p!==leader);
         html+=`<div class="dd-verdict dd-leader"><span class="dd-face">${portrait(leader)}</span>
         <span><small>${xi&&leader.probability!==null?'Mi capitán':'Capitán provisional'}</small><b>${escape(leader.name)} · ${mult(leader)}</b>
-        <small>${match(leader)}</small></span><span class="dd-right"><b>${added(leader.extra)}</b><small>pts extra</small></span></div>
-        ${reviewed?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):explain(captainAdvice(leader,alt,venues))}`;
+        <small>${match(leader)}</small></span><span class="dd-right"><b>${leader.parts?num(leader.average,2):added(leader.extra)}</b><small>${leader.parts?'media real':'pts extra'}</small></span></div>
+        ${equation(leader)}${breakdown(leader)}
+        ${reviewed?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):explain(captainAdvice(leader,alt,venues))}
+        ${comparison(result,escape)}`;
       }else html+='<p class="dd-alert">No hay un candidato con suficiente respaldo todavía.</p>';
       for(const p of own.filter(p=>Math.min(Math.abs(p.price-5e6),Math.abs(p.price-1e7))<=350000)){
         const boundary=Math.abs(p.price-5e6)<=350000?5e6:1e7;
@@ -261,12 +266,12 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(signal.aborted)return;
       const now=Date.now(),round=upcoming(context.forecasts,now,privateContext?.calendar);
       if(!round){message('week','Calendario pendiente');output.textContent='Aún no hay una jornada futura completa. Vuelve a consultar cuando se publiquen los partidos.';return;}
-      base=prepare({round,now,market:capture,model:points.snapshot().model,catalog:catalog(),rows,health:context.health,past:context.past});
+      base=prepare({round,now,market:capture,scoring:privateContext?.scoring,calendar:privateContext?.calendar,model:points.snapshot().model,catalog:catalog(),rows,health:context.health,past:context.past});
       prices.clear();
       original=result=analyze(base);
       reports=Array.isArray(privateContext?.reports)?privateContext.reports:[];
       history=reports.filter(r=>r?.version==='director-v1'&&r.stage===1&&Date.parse(r.kickoff)<=now&&Number.isInteger(r.day))
-        .slice(0,5).map(r=>assess(r,points.snapshot().model,context.past)).filter(Boolean);
+        .slice(0,5).map(r=>assess(r,points.snapshot().model,context.past,privateContext?.scoring,privateContext?.calendar)).filter(Boolean);
       const previous=reading;
       reading=balanceReading(privateContext,result.capturedAt,now);
       venues=venueContext(privateContext,now);
@@ -276,7 +281,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       priceInput();
       tabs.hidden=false;
       message('week','J'+round.day+' · '+time(round.start)+' Miami');
-      message('source','Mercado del '+time(result.capturedAt)+' · '+result.own.length+' jugadores');
+      message('source','Mercado del '+time(result.capturedAt)+' · '+result.own.length+' jugadores'+(result.scoredAt?' · Puntos de Mister del '+time(result.scoredAt):''));
       render();arm();
     }catch{
       if(!signal.aborted){result=null;message('week','Datos no disponibles');output.textContent='No se pudo verificar la jornada. Pulsa Actualizar para reintentar.';}

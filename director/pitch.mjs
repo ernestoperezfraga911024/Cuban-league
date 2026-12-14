@@ -1,5 +1,6 @@
-import {bestXI} from './core.mjs?v=271';
-import {num,mult,availability,matchup} from './advice.mjs?v=273';
+import {breakdown} from './insights.mjs?v=276';
+import {bestXI} from './core.mjs?v=276';
+import {num,mult,availability,matchup} from './advice.mjs?v=276';
 
 const lines=[['DL','Delanteros'],['MC','Centrocampistas'],['DF','Defensas'],['PT','Portero']];
 const endLines='<path d="M104 10V4h112v6 M61 10v59h198V10 M115 10v22h90V10 M125 69a43 43 0 0 0 70 0 M10 19a9 9 0 0 0 9-9 M301 10a9 9 0 0 0 9 9"/><circle cx="160" cy="49" r="1.8"/>';
@@ -76,11 +77,11 @@ export function playerReport(result,p,venues,{escape,portrait,match,limits,milli
     <p>${escape(availability(p))}</p>
     ${game?'<p>'+escape(game)+'</p>':''}
     <h4>Plan B</h4><p>${escape(replacement(result,p))}</p>
-    ${p.recent.length?'<h4>Últimas puntuaciones de base</h4><p>'+p.recent.map(r=>'J'+r.day+' <b>'+r.base+'</b>').join(' · ')+'</p>':''}
+    ${p.parts?breakdown(p):p.recent.length?'<h4>Últimas puntuaciones de base</h4><p>'+p.recent.map(r=>'J'+r.day+' <b>'+r.base+'</b>').join(' · ')+'</p>':''}
     <details class="dd-help"><summary>Valor y brazalete</summary>
       <p>${p.price===p.value?'Valor de mercado':'Valor simulado'} · ${millions(p.price)} · ${mult(p)}</p>
       <p>${num(p.base)} de base y ${num(p.extra)} extra como capitán. ${limits(p)}</p>
-      <p>${p.scores.length} muestras · Ajuste por rival y campo de ${num(p.adjustment)} puntos antes de ponderar la titularidad.</p>
+      ${p.parts?'':'<p>'+p.scores.length+' muestras del cálculo anterior.</p>'}
     </details>
   </div>`;
 }

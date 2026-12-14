@@ -67,7 +67,13 @@ export function availability(p){
 }
 
 export function captainAdvice(p,alt,context){
-  const reason='Elegiría a '+p.name+' porque el '+mult(p)+' le añade '+num(p.extra)+' puntos a una base estimada de '+num(p.base)+'. Serían '+num(p.base+p.extra)+
+  const side=p.fixture?.home?'en casa':'fuera';
+  const values=p.history?.filter(g=>g.base!==null&&g.home===p.fixture.home)??[];
+  const trend=values.length?' Promedia '+num(values.reduce((sum,g)=>sum+g.base,0)/values.length)+' '+side+' en '+games(values.length)+'.':'';
+  const edge=alt?p.extra-alt.extra:0;
+  const reason=p.parts?'Elegiría a '+p.name+'.'+trend+(alt?' Con el '+mult(p)+' te daría '+
+    (edge<.05?'prácticamente el mismo extra que ':num(edge)+' puntos más de brazalete que ')+alt.name+' ('+mult(alt)+').':' El brazalete te daría '+num(p.extra)+' puntos adicionales.'):
+    'Elegiría a '+p.name+' porque el '+mult(p)+' le añade '+num(p.extra)+' puntos a una base estimada de '+num(p.base)+'. Serían '+num(p.base+p.extra)+
     ' en total. '+(alt?(alt.base>p.base?alt.name+' parte de una base mayor ('+num(alt.base)+'), pero su ': 'El ')+
       mult(alt)+(alt.base>p.base?'':' de '+alt.name)+' suma '+num(alt.extra)+' extra frente a los '+num(p.extra)+' de '+p.name+'.':
       'El brazalete aporta '+num(p.extra)+' puntos extra.');

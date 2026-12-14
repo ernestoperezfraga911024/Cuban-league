@@ -1,7 +1,9 @@
+import {decode} from './projection.mjs?v=276';
+import {timeline} from './fixtures.mjs?v=276';
 // Scheduled recommendations are immutable. Re-evaluate all live prices and
 // eligibility before using one on the pitch. Never use it in a simulation.
-import {bestXI,bonus} from './core.mjs?v=271';
-import {hour,num} from './advice.mjs?v=273';
+import {bestXI,bonus} from './core.mjs?v=276';
+import {hour,num} from './advice.mjs?v=276';
 const stages=[[48,'Previa'],[25,'Mercado'],[1,'Once final']];
 const stamp=v=>Date.parse(v);
 const score=x=>Math.round(x*10)/10;
@@ -51,9 +53,10 @@ export function reconcile(result,r,now){
     .sort((a,b)=>b.extra-a.extra||b.chance-a.chance)};
 }
 
-// Score only what can actually be traced to a published, non-provisional row.
-// Missing official lineups and omitted fantasy scores remain unknown.
-export function assess(r,model,past){
+// Never infer a zero from missing data. A verified non-appearance contributes
+// zero to the XI only. Do not add it to the player's average.
+export function assess(r,model,past,scoring,calendar){
+  const games=scoring?.season==='2026-27'?timeline(past,calendar):null;
   function measure(pick){
     if(!Array.isArray(pick?.xi)||pick.xi.length!==11||!pick.xi.some(p=>p.id===pick.captain))return null;
     let seen=0,starts=0,scored=0,total=0,extra=null,altExtra=null,brier=0,predicted=0;
@@ -66,8 +69,13 @@ export function assess(r,model,past){
         if(Number.isFinite(p.chance)){brier+=(p.chance/100-played)**2;predicted++;}
       }
       const day=model.playersByMisterId.get(p.id)?.matchdays.find(d=>d.matchday===r.day);
-      if(!day||day.provisional||!Number.isFinite(day.points))continue;
-      const base=Math.round(day.points),award=bonus(base,p.mult===3?1:p.mult===2?5000000:10000001);
+      const evidence=games&&decode(scoring.cards?.[p.id],p.team,games,Date.parse(scoring.at),0).find(g=>g.day===r.day);
+      const known=evidence?.role==='x'?0:evidence?.base;
+      const published=Number.isFinite(day?.points)?Math.round(day.points):null;
+      if(day?.provisional||known!=null&&published!=null&&known!==published)continue;
+      const base=known??published;
+      if(base===null)continue;
+      const award=bonus(base,p.mult===3?1:p.mult===2?5000000:10000001);
       total+=base;scored++;
       if(p.id===pick.captain){extra=award;total+=award;}
       if(p.id===pick.alt)altExtra=award;
@@ -118,6 +126,6 @@ export function brief({round,reports,now,applied,simulation,history,escape,mode=
     history.map(h=>'<div><b>J'+h.day+'</b> · '+(h.seen?h.starts+' de '+h.seen+' titulares verificados':'Titulares pendientes')+
       '<small>Extra del capitán '+(h.extra===null?'pendiente':num(h.extra))+' · '+(h.total===null?h.scored+'/11 con puntos':num(h.total)+' puntos')+
       (h.delta===null?'':' · '+(h.delta>0?'+':'')+num(h.delta)+' frente al cálculo inicial')+'</small></div>').join('')+
-    '<small>Solo cuentan los puntos publicados. Una ausencia de datos queda pendiente.</small></details>';
+    '<small>Cuentan las fichas de Mister y los resultados publicados. Una ausencia confirmada vale cero en el once. Si faltan datos o no coinciden, queda pendiente.</small></details>';
   return html+'</section>';
 }
