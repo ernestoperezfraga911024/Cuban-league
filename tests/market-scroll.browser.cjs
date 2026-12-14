@@ -51,7 +51,7 @@ test('saldo en la interfaz privada, con liga, perfil, signo y dos lecturas estab
     const example='<div class="feed-cards"><div class="balance">99.999.999</div></div>';
     await page.context().route('**/*',r=>{
       const url=r.request().url();calls.push(url);
-      return r.fulfill({contentType:'text/html',body:url===ORIGIN+'/team'?league+club:'<main></main>'});
+      return r.fulfill({contentType:'text/html; charset=utf-8',body:url===ORIGIN+'/team'?league+club:'<main></main>'});
     });
     await page.goto(ORIGIN+'/feed');
     const capture=async(content,viewer=user)=>{
@@ -79,5 +79,35 @@ test('saldo en la interfaz privada, con liga, perfil, signo y dos lecturas estab
     await page.setContent(league+'<header>'+user+'<div id="v">Saldo 99</div></header>');
     await page.evaluate(()=>setTimeout(()=>document.querySelector('#v').textContent='Saldo 100',210));
     assert.equal((await readBalance(page,current)).status,'unstable');
+  }finally{await browser.close();}
+});
+
+test('el detalle de euros admite el importe completo sin tocar créditos, compras ni pujas',async()=>{
+  const {readBalance}=require('../scripts/mister-market/director.cjs');
+  const {ORIGIN}=require('../scripts/mister-market/core.cjs');
+  const browser=await chromium.launch({headless:true});
+  try{
+    const context=await browser.newContext(),feed=await context.newPage();
+    const current={leagueId:'649733',season:'2026-27',managers:[{id:'4776132',name:'Ernesto'}],
+      players:Array.from({length:14},(_,i)=>({playerId:String(i+1),ownerId:'4776132'}))};
+    const league='<a class="active" href="/action/change?id_community=649733">Liga</a><a href="/team">Equipo</a>';
+    const club=current.players.map(p=>'<a href="/players/'+p.playerId+'">Ficha</a>').join('');
+    const events=[];
+    let field='<button class="balance" onclick="console.log(1);document.querySelector(\'#popup-content\').hidden=false">−2,6 M</button>';
+    context.on('console',m=>events.push(m.text()));
+    await context.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:league+(r.request().url()===ORIGIN+'/team'?
+      club+field+'<button class="credits" onclick="console.log(2)">Tienda</button>'+
+      '<div hidden id="popup-content"><div>Saldo actual <b>€ −2 612 010</b></div><div>Puja máxima 7.000.000</div></div>':'')}));
+    await feed.goto(ORIGIN+'/feed');
+    assert.deepEqual(await readBalance(feed,current),{status:'ok',balance:-2612010});
+    assert.deepEqual(events,['1']);
+    field='<div class="balance"><button class="money">−1.234.567</button><button class="credits">500</button></div>';
+    assert.deepEqual(await readBalance(feed,current),{status:'ok',balance:-1234567});
+    field='<form><button class="balance" onclick="console.log(2)">Comprar créditos</button></form>';
+    const failed=await readBalance(feed,current);
+    assert.equal(failed.status,'not_found');
+    assert.deepEqual(events,['1']);
+    assert.ok(!JSON.stringify(failed).includes('Comprar'));
+    assert.equal(context.pages().length,1);
   }finally{await browser.close();}
 });
