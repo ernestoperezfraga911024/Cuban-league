@@ -1,9 +1,9 @@
-import {num,mult} from './advice.mjs?v=276';
+import {num,mult} from './advice.mjs?v=281';
 import {simulate} from './simulate.mjs?v=276';
 
 const label={season:'Temporada',recent:'Últimas 5',venue:'Mismo campo',opponent:'Rival por posición',
   typical:'Mediana',starter:'Titularidad'};
-const percent=x=>x>0&&x<.005?'&lt;1 %':x<1&&x>.995?'&gt;99 %':Math.round(100*x)+' %';
+export const percent=x=>x>0&&x<.005?'&lt;1 %':x<1&&x>.995?'&gt;99 %':Math.round(100*x)+' %';
 // Allocate the last percentage points to the largest fractions. These are
 // mutually exclusive states, so the three displayed shares must add to 100.
 function roleShares({start,sub,unused}){
@@ -22,12 +22,16 @@ export function equation(p){
     <span><small>Capitán ${mult(p)}</small><b>${num(p.base+p.extra)}</b></span>
   </div>`;
 }
+export function historyBars(history,height=35){
+  const peak=Math.max(1,...history.map(g=>Math.abs(g.base)));
+  return history.map(g=>`<span class="${g.base==null?'empty':g.base<0?'minus':''}">
+    <b>${g.base??'–'}</b><i style="height:${Math.max(2,Math.round(Math.abs(g.base)*height/peak))}px"></i>J${g.day}</span>`).join('');
+}
+
 export function breakdown(p){
   if(!p?.parts)return '';
   const total=p.scores.reduce((sum,x)=>sum+x,0);
-  const peak=Math.max(1,...p.scores.map(Math.abs));
-  const bars=p.history.map(g=>`<span class="${g.base==null?'empty':g.base<0?'minus':''}">
-    <b>${g.base??'–'}</b><i style="height:${Math.max(2,Math.round(Math.abs(g.base)*35/peak))}px"></i>J${g.day}</span>`).join('');
+  const bars=historyBars(p.history);
   const fields=p.parts.map(part=>`<div><span>${part.key==='venue'?(p.fixture.home?'En casa':'Fuera de casa'):label[part.key]}</span>
     <span>${part.weight} %</span><span>${num(part.value,2)}</span><b>${num(part.value*part.weight/100,2)}</b></div>`).join('');
   return `<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>

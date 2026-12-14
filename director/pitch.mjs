@@ -1,6 +1,6 @@
-import {breakdown} from './insights.mjs?v=277';
+import {breakdown} from './insights.mjs?v=281';
 import {bestXI} from './core.mjs?v=277';
-import {num,mult,availability,matchup} from './advice.mjs?v=276';
+import {num,mult,availability,matchup} from './advice.mjs?v=281';
 
 const lines=[['DL','Delanteros'],['MC','Centrocampistas'],['DF','Defensas'],['PT','Portero']];
 const endLines='<path d="M104 10V4h112v6 M61 10v59h198V10 M115 10v22h90V10 M125 69a43 43 0 0 0 70 0 M10 19a9 9 0 0 0 9-9 M301 10a9 9 0 0 0 9 9"/><circle cx="160" cy="49" r="1.8"/>';
@@ -23,10 +23,11 @@ export function pitch(result,{escape,portrait,state}){
     const title=[p.name,p.club,p.position,captain?'Capitán '+mult(p):'',points+' puntos estimados',state(p)].filter(Boolean).join(' · ');
     const crest=/^catalog\/crests\/[a-z0-9-]+\.webp$/.test(badge)?
       '<img class="dd-badge" src="'+badge+'" width="17" height="17" loading="lazy" alt="">':'';
+    const name=dense?shortName(p.name):p.name;
     return `<button class="dd-starter${captain?' dd-skipper':''}" type="button" data-starter="${own.indexOf(p)}"
       aria-haspopup="dialog" aria-label="${escape(title)}" title="${escape(title)}">
       <span class="dd-kit">${portrait(p)}${crest}${captain?'<b class="dd-armband">C</b>':''}</span>
-      <span class="dd-surname">${escape(dense?shortName(p.name):p.name)}</span>
+      <span class="dd-surname${name.length>=9?' dd-long':''}">${escape(name)}</span>
       <span class="dd-estimate">${points}${captain?'<b>'+mult(p)+'</b>':''}</span>
     </button>`;
   };
@@ -41,10 +42,10 @@ export function pitch(result,{escape,portrait,state}){
       ${group.map(p=>player(p,size>=4)).join('')}${empty}</div>`;
   }).join('');
   return `<section class="dd-xi" aria-label="Once recomendado">
-    <div class="dd-xi-head"><div><b>${escape(xi.formation)}</b><small>${draft?'Por completar':provisional?'Provisional':'Mi once'}</small></div>
-      <div><b>${num(xi.total)}</b><small>${draft?'subtotal de '+xi.lineup.length:'pts estimados'}</small></div></div>
+    <div class="dd-xi-head"><div><small>${draft?'Once por completar':provisional?'Once provisional':'Once recomendado'}</small><b>${escape(xi.formation)}</b></div>
+      <div><b>${num(xi.total)}</b><small>${draft?'subtotal de '+xi.lineup.length:xi.captain?'pts con capitán':'pts estimados'}</small></div></div>
     <div class="dd-pitch">${grass}${groups}</div>
-    <div class="dd-pitch-note"><small>${xi.captain?'El extra de '+escape(xi.captain.name)+' ya está incluido.':'Sin capitán recomendado.'}</small>
+    <div class="dd-pitch-note">${xi.captain?'':'<small>Sin capitán recomendado.</small>'}
       <small>Toca a un jugador para ver por qué lo alinearía.</small></div>
     <dialog class="dd-report" aria-labelledby="dd-report-title"></dialog>
   </section>`;
