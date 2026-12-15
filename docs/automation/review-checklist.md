@@ -8,6 +8,13 @@ para releer el roster sin alterar evidencia ni fechas. Ver la regla de alta
 verificada en docs/automation/README.md. Prevalece sobre los límites anteriores
 de catálogo de este contrato.
 
+**Excepción J17 de LaLiga 2026/27, aprobada el 14/12/2026.** La regla de mayor
+porcentaje forma el once base. Solo para lecturas nuevas de esa jornada, el
+productor intercambia al titular bajo 70 con su alternativa visible fuera del
+once base si la diferencia es de 0 a 5 puntos y más fuentes la dan de titular.
+Mantener porcentajes, puesto, evidencias y saved. No aplicar a mano ni repetir
+la selección. Prevalece sobre las reglas de orden siguientes.
+
 **Prioridad vigente de Ernesto (17/11/2026):** después de calcular, ocupa cada
 puesto la opción compatible con mayor porcentaje final. No conservar el titular
 inicial si su alternativa lo supera. Revisar todas las opciones del puesto,

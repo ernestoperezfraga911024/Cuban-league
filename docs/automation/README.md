@@ -122,6 +122,13 @@ métodos históricos y las publicaciones ya guardadas conservan sus datos.
 Ver `../forecast-publish/starter-alternatives.md` para despliegue y pruebas.
 
 
+**Excepción J17 de LaLiga 2026/27, aprobada el 14/12/2026.** La regla de mayor
+porcentaje forma el once base. Solo para lecturas nuevas de esa jornada, el
+productor intercambia al titular bajo 70 con su alternativa visible fuera del
+once base si la diferencia es de 0 a 5 puntos y más fuentes la dan de titular.
+Mantener porcentajes, puesto, evidencias y saved. No aplicar a mano ni repetir
+la selección. Prevalece sobre las reglas de orden siguientes.
+
 ## Mayor porcentaje por puesto — prioridad vigente, 17/11/2026
 
 Después del cálculo, cada puesto lo ocupa la opción tácticamente compatible de

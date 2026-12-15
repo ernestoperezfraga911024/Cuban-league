@@ -1,3 +1,28 @@
+# Desempate excepcional de la J17 de LaLiga 2026/27
+
+Solo para lecturas nuevas de esta jornada, Ernesto aprobó el 14/12/2026 una
+segunda decisión automática tras formar el once base con las reglas siguientes.
+El productor considera la pareja visible de cada titular bajo 70. La alternativa
+debe estar fuera del once base, tener entre cero y cinco puntos porcentuales
+menos, ambos incluidos, y ser titular para más fuentes que el jugador elegido.
+Cada fuente aporta como máximo un apoyo. Predicted11 solo cuenta con el once
+completo del líder válido del club. A igual número de apoyos se conserva el
+resultado base. No se alteran porcentajes ni posiciones.
+
+Se resuelven las parejas en una sola pasada. Si una misma alternativa gana
+varios puestos, se elige la mayor ventaja de apoyos, luego la menor distancia de
+porcentaje y por último el primer puesto en el orden del campo. El titular
+desplazado queda como alternativa, con su propia evaluación. El productor
+guarda las parejas originales en el campo privado `j17_pairs` y registra cada
+intercambio en `layout.promotions` con la regla `j17-support-v1`.
+
+El mantenimiento independiente `j17-tiebreak.sql` verifica la huella del
+validador y reproduce las decisiones con los resúmenes de fuentes ya validados.
+No ejecutar migraciones en el turno deportivo. Para otras jornadas, métodos
+anteriores o entregas guardadas se mantienen las reglas originales. La reversión
+`j17-tiebreak-rollback.sql` es para mantenimiento, nunca durante una entrega
+pendiente. La excepción caduca por jornada sin necesitar reversión.
+
 # Mayor porcentaje por puesto — regla de Ernesto, 17/11/2026
 
 En cada puesto, el titular es quien tiene **el mayor porcentaje final calculado**
