@@ -23,7 +23,7 @@ test('desafío · bloqueo por hora, 19 equipos, lectura aislada y recibo inmutab
   const exec=name=>db.exec(migration(name).replace(/(clock_timestamp|now)\(\)/g,"current_setting('test.clock')::timestamptz"));
   await exec('20261214165645_director_reports');
   await exec('20261215182222_director_challenge');
-  await exec('20261215200400_director_trial70');
+  await exec('20261215201050_director_trial70');
   const trial=async()=> (await q('select public.get_director_trial70() v')).v;
   const countTrial=async()=> (await q('select count(*) n from private.director_trial70')).n;
   const kickoff='2026-12-19T13:00:00Z',marketAt='2026-12-19T12:00:00Z';
@@ -66,10 +66,11 @@ test('desafío · bloqueo por hora, 19 equipos, lectura aislada y recibo inmutab
   await q("insert into public.matchday_stats values('2026/27',17,true)");
   assert.equal(await save(report),'saved_without_challenge');
   assert.equal((await q('select count(*) n from public.director_challenge')).n,0);
-  await db.exec('rollback;begin');
   assert.equal(await countTrial(),0);
+  await db.exec('rollback;begin');
   const prior={...report};delete prior.challenge;
   assert.equal(await save(prior),'saved');
+  assert.equal(await countTrial(),0);
   assert.equal((await q('select count(*) n from public.director_challenge')).n,0);
   await db.exec('rollback');
   assert.equal(await save(report),'saved');
