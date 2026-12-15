@@ -43,7 +43,7 @@ export function entry(options){
     const current=session=new AbortController();
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=288'),
+      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=289'),
         participant?null:import('./brief.mjs?v=288')]);
       if(current.signal.aborted)return;
       if(!ok||signal.aborted)return visit.abort();
