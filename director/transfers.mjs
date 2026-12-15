@@ -1,4 +1,4 @@
-import {plan} from './planner.mjs?v=289';
+import {plan} from './planner.mjs?v=291';
 import {icon} from './views.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
 import {euros} from './core.mjs?v=288';
@@ -71,6 +71,7 @@ function lineup(xi,adds,escape){
 
 const labelRisk=p=>p.risk==='Sin datos'?'Sin estimar':p.risk;
 const risk=p=>`<span class="dt-risk" data-risk="${p.risk}"><i></i>${labelRisk(p)}</span>`;
+const reasonText=(p,escape)=>`<small class="dt-risk-reason">${escape(p.riskReason)}</small>`;
 const faceList=(p,{portrait})=>`<span class="dt-faces" aria-hidden="true">${p.adds.map(q=>'<span class="dd-face">'+portrait(q)+'</span>').join('')}</span>`;
 const change=n=>`<span class="dt-change" data-sign="${Math.abs(n)<.005?'same':n>0?'up':'down'}">${Math.abs(n)<.005?'Sin cambio':delta(n)+' pts'}</span>`;
 const stat=(title,value,note='')=>`<div><small>${title}</small><b>${value}</b>${note?'<small>'+note+'</small>':''}</div>`;
@@ -155,7 +156,8 @@ function hero(o,ui){
     (p.sold?'Venta simulada de <b>'+escape(p.sold.name)+'</b> por '+rounded(p.income):'Sin venta adicional')+
     ' · Compras por '+rounded(p.cost);
   return `<section class="dt-pick dt-card" aria-label="Recomendación">
-    <div class="dt-accent">${icon('star')} ${p===o.wager?'Apuesta de riesgo':'Recomendación'} <span>Riesgo ${risk(p)}</span></div>
+    <div class="dt-accent">${icon('star')} ${p===o.wager?'Apuesta de riesgo':'Recomendación'} <span>Riesgo ${risk(p)}</span>
+      ${reasonText(p,escape)}</div>
     <div class="dt-move">${faceList(p,ui)}<div><h4>${keep?'Mantendría la plantilla':names(p.adds,escape)}</h4>
     <small>${warning}</small></div></div>
     ${scoreStrip(p,o)}
@@ -171,9 +173,9 @@ function option(p,i,o,ui){
   const title=roleName(p,o);
   const hint=p.sold?'Vende a '+escape(p.sold.name):'';
   return `<details class="dt-card dt-option" data-plan="${i}"><summary class="dt-grid">
-    <span class="dt-choice">${faceList(p,ui)}<span><b>${names(p.adds,escape)}</b><small>${title}${hint?' · '+hint:''}</small>
-      <span class="dt-mobile">${risk(p)} · ${rounded(p.net)} netos</span></span></span>
-    <span class="dt-wide">${risk(p)}</span>
+    <span class="dt-choice">${faceList(p,ui)}<span><b>${names(p.adds,escape)}</b><small>${title}${hint?' · '+hint:''}</small></span></span>
+    <span class="dt-risk-cell">${risk(p)}<span class="dt-mobile"> · ${rounded(p.net)} netos</span>
+      ${reasonText(p,escape)}</span>
     <span class="dt-wide">${rounded(p.net)}</span>
     <span>${points(p.total)}</span>
     ${o.horizon>1?'<strong>'+ (p.sum==null?'—':points(p.sum))+'</strong>':''}
@@ -201,7 +203,7 @@ function comparisonList(o,ui){
         <option value="cost">Menor gasto neto</option><option value="risk">Menor riesgo</option>
       </select>
     </div>
-    <div class="dt-grid dt-key"><span>Fichajes</span><span class="dt-wide">Riesgo</span><span class="dt-wide">Gasto neto</span><span>J${o.day}</span>${multi?'<span>'+o.horizon+' jorn.</span>':''}</div>
+    <div class="dt-grid dt-key"><span>Fichajes</span><span class="dt-wide dt-risk-key">Riesgo</span><span class="dt-wide">Gasto neto</span><span>J${o.day}</span>${multi?'<span>'+o.horizon+' jorn.</span>':''}</div>
     <div data-dt="list">${order(o.plans,multi?'total':'now').filter(i=>o.plans[i]!==o.prudent).map(i=>option(o.plans[i],i,o,ui)).join('')}</div>
     <small class="dt-foot">Puntos del equipo con capitán. El gasto neto descuenta la venta adicional. Abre un plan para ver el desglose.</small>
     </section>`;
@@ -227,7 +229,7 @@ export function mount(host,result,ui){
   const {escape,time,signal}=ui;
   if(!document.getElementById('dt-css')){
     const css=document.createElement('link');
-    css.id='dt-css';css.rel='stylesheet';css.href=new URL('./transfers.css?v=290',import.meta.url).href;
+    css.id='dt-css';css.rel='stylesheet';css.href=new URL('./transfers.css?v=291',import.meta.url).href;
     document.head.append(css);
   }
   const targets=result.deals.slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
