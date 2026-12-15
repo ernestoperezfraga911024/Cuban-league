@@ -1,5 +1,5 @@
 import {breakdown} from './insights.mjs?v=281';
-import {bestXI} from './core.mjs?v=277';
+import {withoutPlayer} from './coach.mjs?v=283';
 import {num,mult,availability,matchup} from './advice.mjs?v=281';
 
 const lines=[['DL','Delanteros'],['MC','Centrocampistas'],['DF','Defensas'],['PT','Portero']];
@@ -54,8 +54,8 @@ export function pitch(result,{escape,portrait,state}){
 // Compute a replacement only for the tapped player. This compares complete
 // legal teams and can change both the formation and the captain.
 export function replacement(result,p){
-  const {xi,own,shapes}=result;
-  const other=bestXI(own.filter(q=>q!==p),shapes);
+  const {xi}=result;
+  const other=withoutPlayer(result,p);
   if(!other)return 'Sin él no puedo completar un once con tus esquemas habituales y los datos disponibles.';
   const incoming=other.lineup.filter(q=>!xi.lineup.includes(q));
   if(!incoming.length)return '';
@@ -65,7 +65,8 @@ export function replacement(result,p){
   const changes=incoming.map(q=>q.name).join(' y ')+(other.formation!==xi.formation?' en un '+other.formation.replaceAll('-','‑'):'');
   const captain=other.captain!==xi.captain?(other.captain?' El brazalete pasaría a '+other.captain.name+'.':' Sin capitán recomendado.'):'';
   return 'Si no juega, '+(incoming.length>1?'entrarían ':'entraría ')+changes+'.'+exits+captain+
-    (delta>=.05?' El once perdería unos '+num(delta)+' puntos estimados.':' La proyección del once apenas cambiaría.');
+    (delta>=.05?' El once perdería unos '+num(delta)+' puntos estimados.':
+      delta<=-.05?' El once ganaría unos '+num(-delta)+' puntos estimados.':' La proyección del once apenas cambiaría.');
 }
 
 export function playerReport(result,p,venues,{escape,portrait,match,limits,millions}){

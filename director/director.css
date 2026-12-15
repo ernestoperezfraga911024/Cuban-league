@@ -409,3 +409,33 @@
   #playerModal .director .dd-line[data-size="5"] .dd-kit{width:42px}
   #playerModal .director .dd-pitch{min-height:460px}
 }
+
+/* Coach selection is shared by the pitch and captain views. */
+#playerModal .director .dd-coach{margin:0 0 16px;line-height:1.35}
+#playerModal .director .dd-coach>div:first-child{
+  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;
+  color:var(--dd-ink);font-size:clamp(12px,3.4cqi,14px)
+}
+#playerModal .director .dd-coach [data-text=projection]{font-weight:700;color:var(--dd-forest)}
+#playerModal .director .dd-styles{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 6px;
+  padding:3px;gap:2px;border:1px solid var(--dd-line);border-radius:13px;background:#061b16
+}
+#playerModal .director .dd-styles button{
+  display:flex;justify-content:center;align-items:center;gap:7px;color:var(--dd-muted);
+  padding:5px 1px;background:transparent;border:0;border-radius:9px;
+  font-size:clamp(11px,3.15cqi,14px);font-weight:700;line-height:1.15;letter-spacing:-.015em
+}
+#playerModal .director .dd-styles button .dd-icon{color:inherit}
+#playerModal .director .dd-styles button[aria-pressed=true]{color:#10251b;background:var(--dd-forest)}
+#playerModal .director .dd-styles [data-style=safe][aria-pressed=true]{background:#95e3bf}
+#playerModal .director .dd-styles [data-style=bold][aria-pressed=true]{background:#ffb58e}
+#playerModal .director .dd-styles button[aria-pressed=false]:enabled:hover{background:#1f4237;color:#fff}
+#playerModal .director .dd-coach [role=status]{color:var(--dd-muted);font-size:12px}
+#playerModal .director .dd-coach [data-text=difference]:not(:empty){display:block;color:var(--dd-ink);margin-top:3px;font-weight:600}
+@container(max-width:430px){
+  #playerModal .director .dd-styles button{flex-direction:column;gap:3px;min-height:46px}
+}
+@container(max-width:299px){
+  #playerModal .director .dd-styles button{font-size:10px;letter-spacing:-.04em}
+}

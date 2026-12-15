@@ -2,8 +2,12 @@
 import {num,mult,priceWatch} from './advice.mjs?v=281';
 import {historyBars,percent} from './insights.mjs?v=281';
 import {simulate,trials} from './simulate.mjs?v=276';
+import {styleTip} from './coach.mjs?v=283';
 
 const icons={
+  shield:'M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6Z M8.5 12l2.5 2.5 4.5-5',
+  balance:'M12 3v17m-5 0h10M4 7l8-2 8 2M5 7l-3 8a4 4 0 0 0 6 0L5 7Zm14 0-3 8a4 4 0 0 0 6 0l-3-8Z',
+  bolt:'m14 2-10 12h7l-1 8 10-13h-7Z',
   star:'m12 2 2.9 6.7 7.1.7-5.4 4.8 1.5 7L12 17.5l-6.1 3.7 1.5-7L2 9.4l7.1-.7Z',
   next:'m9 5 7 7-7 7',
   back:'m15 5-7 7 7 7',
@@ -28,10 +32,10 @@ function photo(p,leader,portrait){
   return `<span class="dd-kit${p===leader?' dd-picked':''}">${portrait(p)}${emblem}${p===leader?'<b class="dd-armband" aria-label="Capitán recomendado">C</b>':''}</span>`;
 }
 
-export function captainCard(p,alt,confirmed,reviewed,{escape,portrait,match}){
+export function captainCard(p,alt,confirmed,reviewed,{escape,portrait,match},style){
   const games=(p.history??p.recent??[]).slice(-5);
   const difference=alt?p.extra-alt.extra:0;
-  const tip=reviewed?'Esta elección incorpora la revisión del Director. Consulta el informe para ver los motivos.':
+  const tip=style?styleTip(style,p,alt):reviewed?'Esta elección incorpora la revisión del Director. Consulta el informe para ver los motivos.':
     alt?(difference<.05?'El bono es prácticamente igual al de '+alt.name+'. Revisa la titularidad antes de elegir.':
       'Con el '+mult(p)+', '+p.name+' te daría '+num(difference)+' puntos más de bono que '+alt.name+' ('+mult(alt)+').'):
       'Es el único candidato que cumple los criterios. Comprueba que sea titular antes del cierre.';
@@ -52,9 +56,9 @@ export function captainCard(p,alt,confirmed,reviewed,{escape,portrait,match}){
     <span class="dd-right">+${num(alt.extra)}<small>pts extra</small></span>${icon('next')}</button>`:''}`;
 }
 
-export function pitchAdvice(leader,alt,reviewed,escape){
+export function pitchAdvice(leader,alt,reviewed,escape,style){
   if(!leader)return '';
-  const advice=reviewed?'Consulta la revisión del Director en Informes.':priceWatch(leader,alt).trim()||
+  const advice=style?styleTip(style,leader,alt):reviewed?'Consulta la revisión del Director en Informes.':priceWatch(leader,alt).trim()||
     (alt?'Si no sale de inicio, revisaría la titularidad de '+alt.name+'.':'Confirma que salga de inicio antes del cierre.');
   return `<div class="dd-tip"><b>${icon('flag')}${leader.probability===null?'Capitán provisional':'Mi capitán'} · ${escape(leader.name)}</b><p>${escape(advice)}</p></div>`;
 }
@@ -89,6 +93,10 @@ export function duelView(result,leader,pair,{escape,portrait}){
     const safe=x.low<y.low?a:b;
     advice+=safe===top&&diff>=.05?' También tiene menos riesgo de sumar cero o menos.':
       ' Si prefieres reducir el riesgo de cero o menos, elegiría a '+safe.name+'.';
+  }
+  if(result.style){
+    const pick=candidates.indexOf(a)<candidates.indexOf(b)?a:b;
+    advice='Entre los dos elegiría a '+pick.name+'. '+styleTip(result.style,pick,pick===a?b:a);
   }
   const prob=p=>p.probability==null?'Sin pronóstico':num(p.probability,0)+' %';
   return `<div class="dd-duel-head"><button type="button" data-act="advice" aria-label="Volver al consejo">${icon('back')}</button>
