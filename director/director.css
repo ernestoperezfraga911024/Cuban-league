@@ -446,3 +446,9 @@
   #playerModal .director .dd-tabs{grid-template-columns:1fr 1fr 1.18fr .8fr 1fr;padding-inline:1px}
   #playerModal .director .dd-tabs button{font-size:clamp(9px,3.28cqi,11px);letter-spacing:-.03em}
 }
+
+#playerModal .director .dd-tabs:has([data-view=transfers]){grid-template-columns:repeat(6,minmax(0,1fr))}
+@container(max-width:485px){
+  #playerModal .director .dd-tabs:has([data-view=transfers]){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #playerModal .director .dd-tabs:has([data-view=transfers]) button{height:42px;font-size:13px}
+}

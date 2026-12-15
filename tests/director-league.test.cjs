@@ -105,6 +105,7 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
       observedAt:a.market.capturedAt,marketAt:a.market.capturedAt,status:'ok'})});
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(find('.dd-odds'));assert.ok(!find('.dd-brief,[data-act=auto],[data-area=brief]'));
+  assert.ok(!find('[data-view=transfers],[data-area=transfers]'));
   assert.doesNotMatch(el.textContent,/secret|Usar saldo de Mister|\bIA\b/);
   find('[data-view=deals]').click();
   const balance=find('[data-field=balance]');assert.equal(balance.value,'');

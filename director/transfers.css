@@ -1,0 +1,50 @@
+#playerModal .director .dt{padding:0 0 18px;line-height:1.45}
+#playerModal .director .dt small{display:block;font-size:12px;line-height:1.5;color:var(--dd-muted)}
+#playerModal .director .dt-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+#playerModal .director .dt-title h3{font-size:20px;letter-spacing:-.03em;margin:0;color:var(--dd-ink)}
+#playerModal .director .dt-title b,#playerModal .director .dt-kicker{font-size:12px;color:var(--dd-forest)}
+#playerModal .director .dt-layout{margin-top:15px}
+#playerModal .director .dt-config{padding:15px;background:#102f27;border:1px solid var(--dd-line);border-radius:14px;align-self:start}
+#playerModal .director .dt-config label{display:grid;gap:5px;color:var(--dd-ink);font-size:13px;margin:0 0 11px;min-width:0}
+#playerModal .director .dt-config small+label{margin-top:12px}
+#playerModal .director .dt-config select{padding:8px}
+#playerModal .director .dt-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#playerModal .director .dt-config .dt-check{display:flex;align-items:center;gap:9px;margin:0;min-height:42px;cursor:pointer}
+#playerModal .director .dt-check input{width:18px;height:18px;min-height:18px;flex:none;appearance:auto;accent-color:var(--dd-forest);cursor:pointer}
+#playerModal .director .dt-seller{display:grid;grid-template-columns:minmax(0,1fr) 40%;gap:5px;margin:9px 0}
+#playerModal .director .dt-seller input:disabled{opacity:.35}
+#playerModal .director .dt .dt-run{background:var(--dd-forest);color:#0e2a21;width:100%;font-weight:800;font-size:15px;margin:12px 0 9px}
+#playerModal .director .dt summary{display:flex;align-items:center;gap:8px;color:var(--dd-forest);font-size:13px;font-weight:700}
+#playerModal .director .dt summary:after{content:'+';margin-left:auto;color:var(--dd-forest)}
+#playerModal .director .dt details[open]>summary:after{content:'−'}
+#playerModal .director .dt p{margin:8px 0;font-size:13px;line-height:1.5;color:var(--dd-muted)}
+#playerModal .director .dt-results{margin-top:18px}
+#playerModal .director .dt h4{font-size:18px;letter-spacing:-.02em;margin:4px 0;color:var(--dd-ink)}
+#playerModal .director .dt p.dt-decision{padding-left:12px;border-left:2px solid var(--dd-forest);margin:12px 0 16px;color:var(--dd-ink)}
+#playerModal .director .dt-card{border:1px solid var(--dd-line);border-radius:14px;background:#0e2c24;margin:10px 0}
+#playerModal .director .dt-card[open]{border-color:#55705e}
+#playerModal .director .dt-card>summary{padding:13px;color:var(--dd-ink);font-size:14px;line-height:1.4}
+#playerModal .director .dt-card>summary>span:first-child{flex:1}
+#playerModal .director .dt-card>summary>span:last-child{color:var(--dd-forest);text-align:right;flex:none}
+#playerModal .director .dt-card>summary small{font-weight:500;font-size:11px}
+#playerModal .director .dt-breakdown{padding:0 13px 9px}
+#playerModal .director .dt-signing{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--dd-line);font-size:13px}
+#playerModal .director .dt-signing .dd-face{width:37px;height:37px}
+#playerModal .director .dt-signing strong{font-size:12px;margin-left:auto}
+#playerModal .director .dt .dt-regular,#playerModal .director .dt .dt-ok,#playerModal .director .dt-eleven strong{color:#94e8bd}
+#playerModal .director .dt .dt-watch,#playerModal .director .dt .dt-caution{color:#ffca96}
+#playerModal .director .dt-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:3px;text-align:center;background:#071f19;color:var(--dd-muted);border-radius:10px;padding:10px 2px;font-size:11px;margin:10px 0}
+#playerModal .director .dt-metrics b{display:block;color:var(--dd-ink);font-size:15px}
+#playerModal .director .dt-eleven>div{font-size:13px;color:var(--dd-muted);padding:5px 0}
+#playerModal .director .dt-eleven>div b{color:var(--dd-ink)}
+@container(min-width:740px){
+  #playerModal .director .dt-layout{display:grid;grid-template-columns:minmax(0,.77fr) minmax(0,1.23fr);gap:24px}
+  #playerModal .director .dt-results{margin-top:0}
+}
+@container(max-width:350px){
+  #playerModal .director .dt-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+  #playerModal .director .dt-config{padding:11px}
+}
+#playerModal .director .dt-inspect{margin-top:7px;border-bottom:1px solid var(--dd-line)}
+#playerModal .director [data-dt=out]{scroll-margin-top:12px}
+#playerModal .director .dt-config .dt-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
