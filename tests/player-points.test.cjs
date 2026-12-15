@@ -13,7 +13,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('the shared points module loads before app initialization and every changed asset is available offline',()=>{
  const html=read('index.html'),sw=read('sw.js');
  for(const name of ['app.js','league-roster.js','player-points.js','market.js','market.css','market-core.js']){
-  const version=name==='app.js'?'291-20261215-riesgo':name==='market.js'?'279-20261214-capitanes':name==='league-roster.js'?'263-20261204-primera':name.startsWith('market')?'257-20261128-clause-activity':'255-20261119-clause-income';
+  const version=name==='app.js'?'292-20261215-fotos':name==='market.js'?'279-20261214-capitanes':name==='league-roster.js'?'263-20261204-primera':name.startsWith('market')?'257-20261128-clause-activity':'255-20261119-clause-income';
   const asset=name+'?v='+version;assert.ok(html.includes(asset));assert.ok(sw.includes(asset));
  }
  assert.ok(html.indexOf('<script src="player-points.js')<html.indexOf('<script src="app.js'));
