@@ -48,6 +48,7 @@ test('una corrección o despublicación retira una proyección anterior incluso 
  const a=setup();t.after(a.close);await a.open();
  a.live[0].points++;await a.open();
  assert.equal(a.host.querySelector('.pb-player'),null);assert.match(a.host.textContent,/pendiente de cálculo/);
+ assert.match(a.host.textContent,/martes a las 3:00 p. m. de Miami/);
  a.live.pop();await a.open();assert.equal(a.host.querySelector('.pb-hero'),null);
 });
 test('copia local identificada y rechazada si hay cifras imposibles o cambia la identidad',async t=>{
@@ -66,4 +67,15 @@ test('sin datos verificados la portada y el panel no descargan predicciones ni s
  assert.doesNotMatch(read('probabilities.js'),/scripts\/probabilities|simulate\(/);
  for(const s of ['loading','stale','error'])await a.w.CubanProbabilities.open(a.host,people,[],s);
  assert.equal(a.calls.length,0);assert.equal(a.host.querySelector('.pb-hero'),null);
+});
+
+test('la periodicidad semanal no marca una comprobación reciente como vencida a las 36 horas',async t=>{
+ for(const [days,notice] of [[3,false],[6,false],[8,true]]){
+  const a=setup();t.after(a.close);
+  a.p.generated=new Date(Date.now()-12*86400000).toISOString();
+  a.p.checkedAt=new Date(Date.now()-days*86400000).toISOString();
+  await a.open();
+  assert.equal(Boolean(a.host.querySelector('.pb-notice')),notice);
+  assert.match(a.host.querySelector('#pbInfo').textContent,/martes a las 3:00 p. m. de Miami/);
+ }
 });

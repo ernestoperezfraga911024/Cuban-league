@@ -10,6 +10,7 @@
  const date=x=>new Intl.DateTimeFormat('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'America/New_York'}).format(new Date(x));
  const day=d=>Number.isInteger(d)&&d>=1&&d<=38;
  const count=n=>Number.isInteger(n)&&n>=0&&n<=100000;
+ const schedule='Actualización semanal los martes a las 3:00 p. m. de Miami.';
  let metric=0,direction=1,expanded=false,detail=null,help=false,host,people,rows,status;
  let sequence=0,inflight=null,cache=null,model=null,readAt=0,local=false;
  function valid(p){
@@ -62,7 +63,7 @@
   const note=document.createElement('p');note.setAttribute('role','status');note.textContent=message;
   host.replaceChildren(note);
   if(retry){
-   const button=document.createElement('button');button.type='button';button.textContent='Actualizar proyección';
+   const button=document.createElement('button');button.type='button';button.textContent='Consultar de nuevo';
    button.dataset.prob='retry';host.append(button);
   }
  }
@@ -105,7 +106,7 @@
   const line=prior?(Math.abs(diff)<0.05?'Sin cambio':(diff>0?'↗ ':'↘ ')+num(Math.abs(diff))+' pp')+' desde la J'+prior.day:'Primera proyección';
   const exact=model.closed.length===38&&(metric!==2||model.draw);
   const list=expanded?sorted:sorted.slice(0,7);
-  const dated=Date.now()-Date.parse(model.generated)>36*3600000;
+  const dated=Date.now()-Date.parse(model.checkedAt||model.generated)>(7*24+1)*3600000;
   host.dataset.metric=keys[metric];
   host.innerHTML=`<div class="pb-head"><span>PRIMERA DIVISIÓN · ${model.closed.length} DE 38 CERRADAS</span>
    <h2>Probabilidades</h2><button type="button" data-prob="info" aria-expanded="${help}" aria-controls="pbInfo" aria-label="Cómo se calcula"><span>i</span></button></div>
@@ -115,7 +116,7 @@
     <p>${model.market?'Plantillas del '+date(model.market)+' (Miami). Su peso disminuye cada jornada. Se usan las previsiones de titularidad y bajas disponibles para el corto plazo.':'Sin plantilla reciente. Se usa el rendimiento publicado.'}</p>
     <p>El podio incluye al campeón. Bajan cuatro. Si el campeón de Champions acaba del 16.º al 19.º, baja el 15.º en su lugar. ${model.draw?'':'Los cruces de Champions se simulan hasta conocer el cuadro.'}</p>
     <p>Las variaciones son puntos porcentuales (pp). Los porcentajes son estimaciones experimentales. Toca un nombre para ver su evolución.</p>
-    <small>Calculado el ${date(model.generated)} (Miami).</small>
+    <small>Calculado el ${date(model.generated)} (Miami). ${schedule}</small>
    </div>
    ${local||dated?'<div class="pb-notice">Última proyección verificada · '+date(model.generated)+' Miami <button data-prob="retry" type="button">Actualizar</button></div>':''}
    <div class="pb-hero"><div class="pb-person">${portrait(person)}<b>${escape(person.name)}</b></div>
@@ -157,7 +158,7 @@
    const data=await load(force||Boolean(cache&&cache.revision!==version));
    if(token!==sequence)return;
    if(data.revision!==version){
-    readAt=0;return state('Hay cambios en la clasificación. La nueva proyección está pendiente de cálculo.');
+    readAt=0;return state('Hay cambios en la clasificación. La nueva proyección está pendiente de cálculo. '+schedule);
    }
    if(model===data&&!force)return;
    model=data;render();

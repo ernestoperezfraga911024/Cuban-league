@@ -1,13 +1,31 @@
 'use strict';
 const {collect,validate}=require('./feed.cjs');
 const REPO='ernestoperezfraga911024/Cuban-league',BRANCH='probabilities-feed',FILE='probabilities.json';
-async function publish(api,sha,builder=collect){
+// Both triggers target the same Miami slot. GitHub may queue a run after :00.
+// Only the scheduled local hour is eligible, including for a delayed retry.
+const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',
+ year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
+function weeklySlot(instant){
+ if(!Number.isFinite(instant)||instant>=Date.parse('2027-07-01T00:00:00Z'))return null;
+ const {weekday,year,month,day,hour}=Object.fromEntries(clock.formatToParts(instant).map(x=>[x.type,x.value]));
+ return weekday==='Tue'&&hour==='15'?[year,month,day].join('-'):null;
+}
+async function publish(api,sha,builder=collect,checkedAt=null){
+ const slot=weeklySlot(checkedAt);
+ if(checkedAt!==null&&!slot)return 'Fuera del turno semanal de Miami';
  if(!/^[a-f0-9]{40}$/.test(sha))throw Error('Revisión no válida');
  let file;
  try{file=await api('GET','contents/'+FILE+'?ref='+BRANCH);}catch(e){if(e.status!==404)throw e;}
  const old=file?JSON.parse(Buffer.from(file.content,'base64').toString()):require('../../data/probabilities.json');
+ if(file&&slot&&weeklySlot(Date.parse(old.checkedAt||old.generated))===slot){
+  validate(old);
+  return 'Turno ya comprobado · '+slot;
+ }
  const next=validate(await builder(old));
- if(file&&old.fingerprint===next.fingerprint)return 'Sin cambios';
+ const unchanged=file&&old.fingerprint===next.fingerprint;
+ if(unchanged&&!slot)return 'Sin cambios';
+ // Mark an unchanged check too, without changing the model timestamp or history.
+ const payload=slot?{...next,checkedAt:new Date(checkedAt).toISOString()}:next;
  if(!file){
   try{await api('GET','git/ref/heads/'+BRANCH);}
   catch(e){
@@ -16,13 +34,14 @@ async function publish(api,sha,builder=collect){
   }
  }
  await api('PUT','contents/'+FILE,{branch:BRANCH,message:'Actualizar proyección de Primera',
-  content:Buffer.from(JSON.stringify(next)+'\n').toString('base64'),...(file?{sha:file.sha}:{})});
+  content:Buffer.from(JSON.stringify(payload)+'\n').toString('base64'),...(file?{sha:file.sha}:{})});
+ if(unchanged)return 'Turno comprobado sin cambios · '+slot;
  return 'Publicada · '+next.closed.length+' jornadas cerradas';
 }
 async function main(){
  if(process.env.GITHUB_REPOSITORY!==REPO||process.env.GITHUB_REF!=='refs/heads/main'||!process.env.GITHUB_TOKEN)
   throw Error('La publicación requiere la rama principal de Cuban League');
- if(Date.now()>=Date.parse('2027-07-01T00:00:00Z'))return;
+ if(!['schedule','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME))throw Error('Evento no permitido');
  const api=async(method,path,data)=>{
   const response=await fetch('https://api.github.com/repos/'+REPO+'/'+path,{
    method,headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json','Content-Type':'application/json'},
@@ -30,7 +49,7 @@ async function main(){
   if(!response.ok)throw Object.assign(Error('GitHub '+method+' '+path+' HTTP '+response.status),{status:response.status});
   return response.json();
  };
- console.log(await publish(api,process.env.GITHUB_SHA));
+ console.log(await publish(api,process.env.GITHUB_SHA,collect,Date.now()));
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={publish};
+module.exports={publish,weeklySlot};
