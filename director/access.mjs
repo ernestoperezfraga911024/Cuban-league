@@ -1,4 +1,4 @@
-import {entry} from './entry.mjs?v=286';
+import {entry} from './entry.mjs?v=287';
 // A public profile selection is a preference, never a credential.
 // The sole administrator is verified by the existing server-side RPC.
 // Revisit this grant before onboarding another administrator. No account
@@ -55,5 +55,9 @@ export async function mount(options){
     if(error||requestSignal.aborted)throw Error('private_history_unavailable');
     return data;
   };
-  entry({...options,verify,readPrivate,readChallenge});
+  const readTrial=async requestSignal=>{
+    const {data,error}=await client.rpc('get_director_trial70').abortSignal(requestSignal);
+    return error||requestSignal.aborted?null:data;
+  };
+  entry({...options,verify,readPrivate,readChallenge,readTrial});
 }

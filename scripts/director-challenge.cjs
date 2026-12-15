@@ -29,7 +29,15 @@ function freeze(result,market,rows){
         for(const style of ['safe','bold'])plans[style]=pack(coach(team,style).xi);
       }
     }
-    batch.push({id,plans,clubs:Object.fromEntries(own.filter(p=>p.team).map(p=>[p.id,p.team]))});
+    const entry={id,plans,clubs:Object.fromEntries(own.filter(p=>p.team).map(p=>[p.id,p.team]))};
+    if(day<=21&&team.xi){
+      // Never let the optional experiment suppress a normal challenge.
+      try{
+        const plan=require('./director-trial70.cjs').trial70(team,day);
+        if(plan)entry.trial70=plan;
+      }catch{/* Count missing pairs in the post-save coverage check. */}
+    }
+    batch.push(entry);
   }
   return batch;
 }

@@ -59,6 +59,28 @@ where day=DIA and kickoff=INICIO;
 
 `saved` confirma la escritura del informe y, si se adjuntó el lote completo, sus 19 registros. Una plantilla sin once válido puede tener el registro vacío de decisiones. `saved_challenge_N` indica que se guardó el informe y solo N registros del desafío. `saved_without_challenge` deja el informe guardado sin el lote, por ejemplo ante una jornada con resultados ya publicados. Comprobar ambas partes por separado y señalar cualquier falta de cobertura. No repetir un informe guardado ni reconstruir decisiones tras el inicio.
 
+### Prueba privada de titularidad · J17 a J21
+
+Solo en estas cinco jornadas, el cierre de 1 h añade automáticamente `trial70` junto a `plans` dentro de cada elemento de `challenge` con once y escenarios. Se conserva la plantilla, la hora, el capitán de Equilibrado (incluida la ausencia de capitán), su multiplicador y las formaciones elegibles. Por debajo del 70 % de probabilidad de titularidad efectiva se usa la media de los escenarios de titular, suplente y ausencia de la proyección. El resto conserva la base. Una media de escenarios ya incluye el riesgo de no jugar. Se calcula una única vez. Las decisiones de IA, los tres estilos, la recomendación mostrada y la clasificación siguen independientes.
+
+En la relectura del cierre comprobar también la cobertura privada, sin sacar los onces del proceso local. Contrastar el número de parejas con el de onces equilibrados y apuntar en checks la cobertura y las faltas. Un recibo correcto del informe por sí solo no garantiza que se guardara la prueba. Si faltan parejas, indicar cobertura parcial y conservar lo guardado. Una jornada pasada nunca se rellena.
+
+```sql
+select count(*) as parejas_70
+from private.director_trial70
+where day=DIA and kickoff=INICIO;
+```
+
+La pestaña Desafío del perfil privado muestra la comparación al publicarse las notas. Cuenta cada plantilla una vez por jornada, incluidos los empates. Solo puntúa parejas completas. Se excluyen del total provisional las que esperan alguna nota, tienen discrepancias o siguen con partidos aplazados. Los minutos ausentes confirmados valen cero. Los cambios de notas se reflejan al volver a consultar.
+
+En la primera previa de 48 h tras terminar la J21, una vez asegurado el informe habitual, comprobar la prueba con la misma captura de `prepare`. Leer `select public.get_director_trial70() as records` y transportar el array íntegro en privado a `$D/trial.json`. Si hiciera falta, dividir la lectura por jornada con jsonb_array_elements y comprobar los recuentos. Ejecutar localmente:
+
+```sh
+node scripts/director-trial70.cjs "$D/cache.json" "$D/packet.json" "$D/trial.json"
+```
+
+Informar a Ernesto del número de jornadas y onces comparables, saldo total y medio, mejoras, empates, retrocesos, ausencias evitadas y saldo personal. Si faltan resultados, aclarar qué falta y volver a comprobar en la siguiente previa. No mezclar este ensayo con J13–J16, sumar jornadas fuera de J17–J21 ni activar automáticamente la variante. No modificar horarios ni guardar un segundo informe por este motivo.
+
 ## Evidencia del motor de puntuaciones
 
 El resumen deportivo ya incluye la lectura de fichas de Mister. Mover el paquete de la herramienta al fichero sin imprimirlo en la conversación ni copiar el histórico completo al modelo. Si el conector corta una respuesta grande, leer primero `private.director_packet(DIA, FASE) - 'scoring'` y el campo `scoring` por separado en bloques de 150 claves de `jsonb_each` ordenadas por clave. Verificar que coinciden la hora de las fichas, la jornada y marketAt al montar el fichero. No guardar datos deportivos privados en el repositorio.
