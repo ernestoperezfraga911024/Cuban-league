@@ -111,3 +111,30 @@ test('el panel no guarda datos ni hace solicitudes y retira planes vencidos',asy
   check();assert.ok(!find('.dt-card'));
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
 });
+
+test('Otros planes muestra cada foto con su nombre y conserva la posición si no carga',async t=>{
+  const r=sample(),dom=new JSDOM('<div id="dt"></div>');
+  const w=dom.window,ctrl=new w.AbortController(),doc=global.document;
+  global.document=w.document;
+  t.after(()=>{ctrl.abort();global.document=doc;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  const host=w.document.getElementById('dt');
+  const portrait=p=>'<img alt="" data-player="'+p.id+'">';
+  mount(host,r,{escape:String,portrait,time:String,signal:ctrl.signal});
+  const select=host.querySelector('[data-dt=loss]');
+  select.value='p10';select.dispatchEvent(new w.Event('change',{bubbles:true}));
+  host.querySelector('.dt-run').click();
+  await new Promise(resolve=>setTimeout(resolve,60));
+  const counts=new Set();
+  for(const summary of host.querySelectorAll('.dt-option > summary')){
+    const photos=[...summary.querySelectorAll('.dt-choice img')];
+    const names=[...summary.querySelectorAll('.dt-names b')].map(b=>b.textContent);
+    assert.deepEqual(photos.map(img=>img.dataset.player),names);
+    counts.add(photos.length);
+    const first=photos[0],face=first.parentElement;
+    first.dispatchEvent(new w.Event('error'));
+    assert.equal(face.textContent,r.deals.find(p=>p.id===names[0]).position);
+    assert.equal(summary.querySelectorAll('img').length,names.length-1);
+  }
+  assert.deepEqual(counts,new Set([1,2]));
+});

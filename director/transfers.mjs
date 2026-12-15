@@ -14,7 +14,7 @@ const names=(list,escape)=>list.map(p=>escape(p.name)).join(' + ');
 function evidence(p,r,{escape,portrait},projection){
   const a=r.alert;
   const unavailable=p.status==='injured'?'Lesionado':p.status==='suspended'?'Sancionado':p.status==='doubt'?'En duda':null;
-  return `<div class="dt-signing"><span class="dd-face">${portrait(p)}</span>
+  return `<div class="dt-signing"><span class="dd-face" data-position="${escape(p.position)}">${portrait(p)}</span>
     <div><b>${escape(p.name)}</b> · ${p.position} · ${escape(p.club)}
       <small>${p.free?'Libre · referencia':'Cláusula'} ${euro(p.cost)} · ${p.supported?points(p.base)+' pts ahora':'Sin proyección'}</small></div>
     <strong class="${r.stable?'dt-regular':'dt-watch'}">${r.title}</strong></div>
@@ -72,7 +72,7 @@ function lineup(xi,adds,escape){
 const labelRisk=p=>p.risk==='Sin datos'?'Sin estimar':p.risk;
 const risk=p=>`<span class="dt-risk" data-risk="${p.risk}"><i></i>${labelRisk(p)}</span>`;
 const reasonText=(p,escape)=>`<small class="dt-risk-reason">${escape(p.riskReason)}</small>`;
-const faceList=(p,{portrait})=>`<span class="dt-faces" aria-hidden="true">${p.adds.map(q=>'<span class="dd-face">'+portrait(q)+'</span>').join('')}</span>`;
+const faceList=(p,{portrait,escape})=>`<span class="dt-faces" aria-hidden="true">${p.adds.map(q=>'<span class="dd-face" data-position="'+escape(q.position)+'">'+portrait(q)+'</span>').join('')}</span>`;
 const change=n=>`<span class="dt-change" data-sign="${Math.abs(n)<.005?'same':n>0?'up':'down'}">${Math.abs(n)<.005?'Sin cambio':delta(n)+' pts'}</span>`;
 const stat=(title,value,note='')=>`<div><small>${title}</small><b>${value}</b>${note?'<small>'+note+'</small>':''}</div>`;
 const fold=(symbol,title,html)=>`<details class="dt-fold"><summary>${icon(symbol)}${title}</summary>${html}</details>`;
@@ -171,9 +171,10 @@ function hero(o,ui){
 function option(p,i,o,ui){
   const {escape}=ui;
   const title=roleName(p,o);
+  const signings=p.adds.map(q=>'<b>'+escape(q.name)+'</b>').join('<span class="dt-plus"> + </span>');
   const hint=p.sold?'Vende a '+escape(p.sold.name):'';
   return `<details class="dt-card dt-option" data-plan="${i}"><summary class="dt-grid">
-    <span class="dt-choice">${faceList(p,ui)}<span><b>${names(p.adds,escape)}</b><small>${title}${hint?' · '+hint:''}</small></span></span>
+    <span class="dt-choice">${faceList(p,ui)}<span class="dt-names">${signings}<small>${title}${hint?' · '+hint:''}</small></span></span>
     <span class="dt-risk-cell">${risk(p)}<span class="dt-mobile"> · ${rounded(p.net)} netos</span>
       ${reasonText(p,escape)}</span>
     <span class="dt-wide">${rounded(p.net)}</span>
@@ -229,9 +230,13 @@ export function mount(host,result,ui){
   const {escape,time,signal}=ui;
   if(!document.getElementById('dt-css')){
     const css=document.createElement('link');
-    css.id='dt-css';css.rel='stylesheet';css.href=new URL('./transfers.css?v=291',import.meta.url).href;
+    css.id='dt-css';css.rel='stylesheet';css.href=new URL('./transfers.css?v=292',import.meta.url).href;
     document.head.append(css);
   }
+  host.addEventListener('error',event=>{
+    const img=event.target;
+    if(img.matches?.('.dd-face[data-position] > img'))img.replaceWith(img.parentElement.dataset.position);
+  },{capture:true,signal});
   const targets=result.deals.slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
   const byId=roles(result.players);
   host.innerHTML=`<div class="dt-title"><h3>Plan de fichajes</h3><b>J${result.round.day} · Equilibrado</b></div>
