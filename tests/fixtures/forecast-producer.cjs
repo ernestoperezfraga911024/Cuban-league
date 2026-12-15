@@ -43,3 +43,14 @@ function priorityExample(){
  return x;
 }
 module.exports.priorityExample=priorityExample;
+
+function uncoveredExample(){
+ const x=example();
+ const points=structuredClone(x.packet.layouts.jornadaperfecta.points);
+ x.packet.layouts.futbolfantasy={...x.packet.docs.futbolfantasy,points};
+ x.packet.comuniate_alternatives.players[0].starter=x.roster[0].name;
+ for(const src of Object.values(x.packet.observations))src[6].probability=67;
+ x.review.selection.players[6]={id:x.roster[6].id,no_supported_alternative:true,alternative_ids:[x.roster[7].id]};
+ return x;
+}
+module.exports.uncoveredExample=uncoveredExample;

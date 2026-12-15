@@ -40,7 +40,8 @@ function starters(body, source, side) {
 function comuniateAlternatives(body) {
   return document(body,d=>[...d.querySelectorAll('.cuerpo_campo .jugador_campo .alternativo')].map(n=>{
     const label=text(n),match=label.match(/(?:^|\s)(\d{1,3})%\s*$/);
-    return {name:label.replace(/\s*\d{1,3}%\s*$/,'').trim(),probability:match?Number(match[1]):null};
+    const starter=direct(n.closest('.jugador_campo').querySelector('.nombre_jugador'));
+    return {starter,name:label.replace(/\s*\d{1,3}%\s*$/,'').trim(),probability:match?Number(match[1]):null};
   }));
 }
 function layout(body, source, side) {

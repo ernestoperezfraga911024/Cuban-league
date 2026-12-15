@@ -65,6 +65,29 @@ test('Madrid shows the approved weights with a leader and proportional weights w
  }finally{b.dom.window.close();}
 });
 
+test('only a validated exception displays a low probability without a replacement',()=>{
+ const p=fixture(0),target=p.players[0];
+ p.weight_policy='club-weights-v1';p.signal_policy='base-signals-90-40-25';
+ p.source_weights=require('../data/forecast-club-weights-v1.json')[p.team];
+ Object.assign(target,{alternative:null,alternative_status:'no_supported_option',probability:67,
+   reason:'Las fuentes no respaldan una alternativa válida para este puesto.'});
+ assert.equal(round.validate(p),p);
+ const b=browser();
+ try{
+  b.w.CubanForecastPitch.render(b.host,p,null,{preview:true});
+  assert.equal(b.host.querySelectorAll('.fp-player').length,11);
+  const node=[...b.host.querySelectorAll('.fp-player')].find(x=>x.dataset.playerId===target.id);
+  assert.equal(node.querySelector('.fp-prob').textContent,'67%');
+  assert.equal(node.querySelector('.fp-alt-name'),null);
+  node.click();assert.equal(b.host.querySelector('.fp-alternative'),null);
+  assert.equal(b.host.querySelector('.fp-detail-reason').textContent,target.reason);
+ }finally{b.dom.window.close();}
+ for(const change of [q=>delete q.players[0].alternative_status,q=>q.players[0].alternative_status='unknown',
+  q=>q.players[0].probability=70,q=>delete q.signal_policy,q=>q.players[0].alternative=q.players[2].alternative,
+  q=>q.players[0].source_summary[1]=q.players[0].source_summary[0]]){
+  const bad=structuredClone(p);change(bad);assert.throws(()=>round.validate(bad));
+ }
+});
 test('J17 shows the promoted player and the original, higher alternative probability',()=>{
  const p=fixture(1);
  p.matchday=17;p.fixture_key=p.fixture_key.replace('-j13-','-j17-');

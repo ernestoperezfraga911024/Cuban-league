@@ -173,8 +173,11 @@ los once agrupados por fila táctica, desde portería hasta ataque. Dentro de ca
 fila, los slots representan **izquierda a derecha en la pantalla**, con portero
 abajo. Nunca usar el orden de enumeración del HTML ni invertir todas las filas.
 Revisar su selección usando las cuatro fuentes y el método v6. El código
-calcula porcentajes y exige una alternativa distinta y evaluada (otro titular o candidato) si baja de70;
-para >=70 produce alternative:null. Puede rechazar la propuesta por esa condición:
+calcula porcentajes y exige un relevo distinto y evaluado por debajo del 70%
+si las fuentes ofrecen uno válido. Si la revisión completa descarta todos,
+conservar los vínculos y declarar `no_supported_alternative:true` en ese
+jugador. Seguir [la regla del 15/12](selection-priority.md). Desde el 70%
+produce `alternative:null` sin excepción marcada. Ante un rechazo,
 corregir la selección/alternativa con la **misma evidencia auténtica**, no rejuvenecer
 fechas. Elegir titulares y alternativas por porcentajes calculados y puestos
 respaldados por las fuentes, sin estados físicos ni noticias médicas. Nunca

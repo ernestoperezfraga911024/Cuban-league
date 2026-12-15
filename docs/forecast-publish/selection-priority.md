@@ -1,3 +1,39 @@
+# Titular sin relevo respaldado por las fuentes · 15/12/2026
+
+Para nuevas lecturas de editorial-v6 con pesos por club y señales 90/40/25,
+mantener al titular bajo el 70% con su porcentaje calculado cuando, tras una
+revisión completa, ninguna fuente aporte una alternativa válida para su puesto.
+Conservar las opciones tácticas en `alternative_ids`. Si la única opción es
+un titular de otro puesto con porcentaje superior, conservar ese vínculo en
+la revisión. Una opción compatible de igual o menor porcentaje sí es válida,
+incluso si ya es titular en otra posición.
+
+El revisor marca `no_supported_alternative:true` en el jugador de
+`review.selection.players` tras revisar también los cambios de formación.
+El productor contrasta las parejas en ambos sentidos en los dibujos de FF y
+Jornada Perfecta y las celdas de Comuniate. Rechaza una opción válida omitida,
+un cambio de titular en ese puesto o una comprobación incompleta. El once
+base, los porcentajes y los votos se calculan igual. Sin pareja visible no
+hay intercambio J17 en ese puesto. Las demás parejas mantienen el desempate.
+
+El productor guarda los IDs descartados en `unavailable_options` en privado.
+Puede ser una lista vacía si no hay otra opción observada. El servidor valida
+las evaluaciones, las opciones declaradas y las parejas originales de la J17.
+La proyección muestra el motivo, `alternative:null` y
+`alternative_status:"no_supported_option"`. El runner verifica la marca antes
+de guardar. Anotar los IDs de `teams[].no_supported_alternative` en `checks`.
+No aplicar a saved ni reabrir turnos anteriores.
+
+Solo para mantenimiento independiente, `no-supported-alternative.sql` modifica
+la función privada `forecast_season.build_team` después de `j17-tiebreak.sql`.
+`no-supported-alternative-rollback.sql` restaura la definición anterior.
+Ambos archivos se conservan en privado y comprueban las huellas de origen y
+destino. Para probar en PostgreSQL local, indicar el directorio de los dos
+archivos con `FORECAST_PRIVATE_MIGRATIONS` al ejecutar
+`node --test tests/forecast-producer-db.test.cjs`. La prueba comprueba sus
+SHA-256 antes de aplicar los cambios en memoria. Antes de revertir, comprobar
+que ningún borrador pendiente necesite esta excepción.
+
 # Desempate excepcional de la J17 de LaLiga 2026/27
 
 Solo para lecturas nuevas de esta jornada, Ernesto aprobó el 14/12/2026 una
