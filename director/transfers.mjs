@@ -1,4 +1,5 @@
 import {plan} from './planner.mjs?v=289';
+import {icon} from './views.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
 import {euros} from './core.mjs?v=288';
 import {num,euro} from './advice.mjs?v=285';
@@ -17,9 +18,9 @@ function evidence(p,r,{escape,portrait},projection){
     <div><b>${escape(p.name)}</b> · ${p.position} · ${escape(p.club)}
       <small>${p.free?'Libre · referencia':'Cláusula'} ${euro(p.cost)} · ${p.supported?points(p.base)+' pts ahora':'Sin proyección'}</small></div>
     <strong class="${r.stable?'dt-regular':'dt-watch'}">${r.title}</strong></div>
-    <div class="dt-metrics"><div>Esta jornada<b>${p.probability==null?'—':p.probability+' %'}</b></div>
-      <div>De inicio<b>${r.n?r.starts+'/'+r.n:'—'}</b></div><div>Recientes<b>${r.last?r.recent+'/'+r.last:'—'}</b></div>
-      <div>Continuidad<b>${r.estimate==null?'—':Math.round(100*r.estimate)+' %'}</b></div></div>
+    <div class="dt-metrics"><div>Titular ahora<b>${p.probability==null?'—':p.probability+' %'}</b></div>
+      <div>Titular en liga<b>${r.n?r.starts+'/'+r.n:'—'}</b></div><div>Últimos 4<b>${r.last?r.recent+'/'+r.last:'—'}</b></div>
+      <div>Titular después<b>${r.estimate==null?'—':Math.round(100*r.estimate)+' %'}</b></div></div>
     ${projection?'<p>Media posterior proyectada · <b>'+points(projection.normal.base)+' pts</b> por jornada sin brazalete.</p>':''}
     ${unavailable?'<p class="dt-caution">'+unavailable+' · Fuera de los planes de esta jornada.</p>':
       !p.supported||p.chance<.7||p.probability==null||p.scores.length<2?
@@ -32,20 +33,21 @@ const captain=(xi,escape)=>xi.captain?escape(xi.captain.name):'sin confirmar';
 function comparison(p,other,escape){
   if(!other)return '';
   const gain=other.sum-p.sum,saving=p.net-other.net;
-  const proof=[gain>=.005?points(gain)+' pts más':'prácticamente los mismos puntos',
-    saving?euro(saving)+' de ahorro':'el mismo gasto'].join(' con ');
-  return `<p class="dt-caution"><b>Puedes pagarlo, pero no te conviene a este plazo.</b>
-    Con ${optionName(other,escape)} proyectas ${points(other.sum)} pts, ${proof}.
-    ${gain<1?'La diferencia acumulada es menor de un punto.':''}
-    ${p.total-other.total>=.005?'Esta jornada cederías '+points(p.total-other.total)+' pts.':''}</p>`;
+  return `<div class="dt-proof"><p class="dt-caution"><b>Puedes pagarlo, pero no te conviene a este plazo.</b></p>
+    ${row('Con '+names(p.adds,escape),points(p.sum)+' pts')}
+    ${row(other.adds.length?'Con '+names(other.adds,escape):'Sin comprar',points(other.sum)+' pts')}
+    ${row('Ahorro neto',euro(saving))}
+    <p>La segunda opción ${gain<.005?'prácticamente empata':'suma '+points(gain)+' pts más'} en el total.
+    ${p.total-other.total>=.005?'En esta jornada cederías '+points(p.total-other.total)+' pts.':''}</p></div>`;
 }
 function efficiency(p,o,escape){
   const roi=p.roi;
   if(!roi)return p===o.cheapest?'<p>Es la referencia de menor coste para completar el once.</p>':'';
-  const cost=roi.extra>0?euro(roi.extra)+' adicionales':roi.extra<0?euro(-roi.extra)+' menos de gasto neto':'el mismo gasto neto';
-  return `<p>Frente a ${optionName(o.cheapest,escape)} · <b>${delta(roi.gain)} pts</b> por ${cost}.
-    ${roi.rate==null?'':points(roi.rate)+' pts por cada 10 M extra.'}
-    ${roi.rate>0?'Cada punto adicional cuesta '+euro(Math.round(roi.extra/roi.gain))+'.':''}</p>`;
+  return `<div class="dt-efficiency"><p>Comparado con ${optionName(o.cheapest,escape)} en ${period(o)}</p>
+    ${row('Puntos del equipo',delta(roi.gain)+' pts')}
+    ${row('Diferencia de gasto',(roi.extra>0?'+':'')+euro(roi.extra))}
+    ${roi.rate==null?'':row('Puntos por 10 M extra',points(roi.rate))}
+    ${roi.rate>0?row('Coste por punto extra',euro(Math.round(roi.extra/roi.gain))):''}</div>`;
 }
 function scenarios(p,o,escape){
   const returns=p.returns.map(r=>`<p class="dt-caution">Si vuelve ${escape(r.alert.name)} al once,
@@ -67,110 +69,201 @@ function lineup(xi,adds,escape){
     .map(q=>(adds.some(a=>a.id===q.id)?'<strong>'+escape(q.name)+'</strong>':escape(q.name))+(q===xi.captain?' (C)':'')).join(' · ')+'</div>').join('');
 }
 
-function card(p,o,ui,first){
+const labelRisk=p=>p.risk==='Sin datos'?'Sin estimar':p.risk;
+const risk=p=>`<span class="dt-risk" data-risk="${p.risk}"><i></i>${labelRisk(p)}</span>`;
+const faceList=(p,{portrait})=>`<span class="dt-faces" aria-hidden="true">${p.adds.map(q=>'<span class="dd-face">'+portrait(q)+'</span>').join('')}</span>`;
+const change=n=>`<span class="dt-change" data-sign="${Math.abs(n)<.005?'same':n>0?'up':'down'}">${Math.abs(n)<.005?'Sin cambio':delta(n)+' pts'}</span>`;
+const stat=(title,value,note='')=>`<div><small>${title}</small><b>${value}</b>${note?'<small>'+note+'</small>':''}</div>`;
+const fold=(symbol,title,html)=>`<details class="dt-fold"><summary>${icon(symbol)}${title}</summary>${html}</details>`;
+const period=o=>o.horizon+' jornadas';
+const rounded=n=>num(n/1e6,2)+'\u00a0M';
+const roleName=(p,o)=>p===o.wager?'Apuesta de riesgo':p.title;
+const row=(label,value)=>`<div class="dt-line"><span>${label}</span><b>${value}</b></div>`;
+
+function details(p,o,ui){
   const {escape}=ui;
-  const {current,leader,byId,budget,day,horizon}=o;
+  const {current,byId,budget,day,horizon}=o;
   const {sold,adds,xi,remaining,cost,total,later,sum}=p;
-  const effect=sold&&leader&&sum!=null?sum-leader.sum:null;
   const exit=current?.lineup.filter(q=>!xi.lineup.includes(q));
-  const risk=p===o.wager&&p.title!=='Apuesta de riesgo'?'Apuesta de riesgo':
-    p.risk==='Sin datos'?'Riesgo sin estimar':'Riesgo '+p.risk.toLowerCase();
-  const laterLine=later?`<div class="dt-totals"><span>J${day}<b>${points(total)}</b></span>
-      <span>${horizon-1} posteriores<b>${points(later.total)} c/u</b></span><span>Acumulado<b>${points(sum)}</b></span></div>`:
-      horizon>1?'<p class="dt-caution">Sin datos suficientes para proyectar el once completo a este plazo. Solo se valora esta jornada.</p>':'';
-  return `<details class="dt-card" ${first?'open':''}><summary>
-    <span><small>${p.title} · ${price(cost)}</small><b>${names(adds,escape)}</b>
-    ${sold?'<small>Vender a '+escape(sold.name)+'</small>':''}
-    <small class="${p.risk==='Alto'?'dt-watch':p.risk==='Bajo'?'dt-regular':''}">${risk}</small></span>
-    <span><b>${points(sum??total)} pts</b><small>${later?horizon+' jornadas':'Solo J'+day}</small>
-    ${later?'<small>J'+day+' · '+points(total)+'</small>':''}</span></summary>
-    <div class="dt-breakdown">
-      ${laterLine}
-      ${current?'<p>J'+day+' · '+delta(total-current.total)+' pts frente al once inicial.'+(o.initial.sum!=null&&later?' En '+horizon+' jornadas, '+delta(sum-o.initial.sum)+' pts.':'')+'</p>':''}
-      ${comparison(p,p.alternative,escape)}
-      ${sold?`<p class="dt-caution">Venta simulada de <b>${escape(sold.name)}</b> por ${euro(p.income)}. Necesitas cobrar al menos ${euro(cost-budget)} antes de comprar.
-      ${effect==null?'':delta(effect)+' pts acumulados frente a la mejor opción sin vender.'}</p>`:''}
-      ${p.avoided?`<p class="dt-ok">Vender a ${escape(p.avoided.name)} daría los mismos puntos, pero dejaría ${p.avoided.covered}/11 puestos con recambio fiable frente a ${11-p.fragile.length}/11.</p>`:''}
-      <p>Compra <b>${euro(cost)}</b> · Margen tras reservar <b>${euro(remaining)}</b></p>
-      ${efficiency(p,o,escape)}
-      ${scenarios(p,o,escape)}
-      ${adds.map(q=>evidence(q,byId.get(q.id),ui,o.estimates.get(q.id))).join('')}
-      <details class="dt-eleven"><summary>Ver alineaciones y capitanes</summary>
-        <p>J${day} · ${xi.formation} · Capitán <b>${captain(xi,escape)}</b>
-        ${exit?.length?'<br>Dejan el once '+names(exit,escape)+'.':''}</p>${lineup(xi,adds,escape)}
-        ${later?`<p>Jornada posterior típica · ${later.formation} · Capitán <b>${captain(later,escape)}</b></p>${lineup(later,adds,escape)}`:''}
-      </details>
-    </div></details>`;
+  const math=later?row('J'+day+' · Once y capitán',points(total)+' pts')+
+    row((horizon===2?'Jornada posterior':'Media de las '+(horizon-1)+' siguientes'),points(later.total)+' pts')+
+    row('Total estimado en '+period(o),points(sum)+' pts'):'';
+  const account=row('Disponible tras reservar',euro(budget))+
+    (sold?row('Venta de '+escape(sold.name),'+'+euro(p.income)):'')+
+    adds.map(q=>row(escape(q.name)+(q.free?' · libre, precio orientativo':' · cláusula'),'−'+euro(q.cost))).join('')+
+    row('Te quedan',euro(remaining))+
+    (sold?`<p>Las compras suman ${euro(cost)}. Tienes que cobrar al menos <b>${euro(cost-budget)}</b> antes de fichar.</p>`:'')+
+    efficiency(p,o,escape);
+  const shirts=`<p>J${day} · ${xi.formation} · Capitán <b>${captain(xi,escape)}</b>
+    ${exit?.length?'<br>Dejan el once '+names(exit,escape)+'.':''}</p>${lineup(xi,adds,escape)}
+    ${later?`<p>Jornada posterior típica · ${later.formation} · Capitán <b>${captain(later,escape)}</b></p>${lineup(later,adds,escape)}`:''}`;
+  const coverage=`${scenarios(p,o,escape)}
+    ${p.avoided?`<p class="dt-ok">Vender a ${escape(p.avoided.name)} daría los mismos puntos y dejaría ${p.avoided.covered}/11 puestos con recambio fiable frente a ${11-p.fragile.length}/11.</p>`:''}`;
+  return `<div class="dt-breakdown">
+    ${!later&&horizon>1?'<p class="dt-caution">Sin datos suficientes para proyectar el once completo. Solo se valora esta jornada.</p>':''}
+    ${comparison(p,p.alternative,escape)}
+    ${fold('balance','Dinero y coste por punto',account)}
+    ${fold('shield','¿Qué pasa si falta alguien?',coverage)}
+    ${fold('shirt','Titularidad de los fichajes',adds.map(q=>evidence(q,byId.get(q.id),ui,o.estimates.get(q.id))).join(''))}
+    ${fold('chart','Puntos, alineaciones y capitanes',math+'<div class="dt-eleven">'+shirts+'</div>')}
+  </div>`;
 }
 
-function decision(o,escape){
-  const {prudent,stay,top,budget,hold,best,horizon}=o;
-  if(prudent&&prudent===stay)return 'Mantendría la plantilla disponible. Sin gastar proyectas '+points(stay.sum)+
-    ' pts en '+horizon+' jornadas. '+(top===stay?'Ninguna opción comparable lo supera.':'La mejor compra solo añade '+points(top.sum-stay.sum)+' pts por '+euro(top.net)+' netos.');
-  if(prudent){
-    const diff=prudent.sum-(o.leader?.sum??0);
-    const reason=prudent.sold&&o.leader?' Ganarías '+points(diff)+' pts frente a la mejor opción sin vender.':
-      prudent!==top?' Cedes '+points(top.sum-prudent.sum)+' pts frente al máximo para '+
-        (top.sold?'evitar otra venta.':prudent.critical.length<top.critical.length||prudent.fragile.length<top.fragile.length?'cubrir más bajas.':prudent.rotation.length<top.rotation.length?'reducir el riesgo de rotación.':'gastar menos.'):'';
-    return (prudent.sold?'Si cobras la venta de '+escape(prudent.sold.name)+', ficharía ':'Ficharía ')+names(prudent.adds,escape)+
-      '. Proyecto '+points(prudent.sum)+' pts del equipo en '+horizon+' jornadas.'+reason;
+function scoreStrip(p,o){
+  const {day,horizon,initial}=o;
+  return `<div class="dt-scores">
+    ${stat('J'+day+' · equipo',points(p.total)+' pts',initial?change(p.total-initial.total):'Once completo')}
+    ${horizon>1?stat(period(o),p.sum==null?'—':points(p.sum)+' pts',initial?.sum!=null&&p.sum!=null?change(p.sum-initial.sum):'') :''}
+    ${stat('Te quedan',rounded(p.remaining??o.budget),'Tras reservar')}
+  </div>`;
+}
+
+function safety(p,o,escape){
+  const covered=11-p.fragile.length;
+  const holes=p.critical.length;
+  const bars=Array.from({length:11},(_,i)=>'<i class="'+(i<covered?'good':i<11-holes?'weak':'gap')+'"></i>').join('');
+  const weak=p.fragile.filter(q=>!p.critical.includes(q));
+  const affected=group=>group.length>2?group.length+' puestos':names(group,escape);
+  const warn=covered===11?'Puedes cubrir cualquier baja individual.':[
+    weak.length?'<span class="dt-uncertain">Recambio incierto · '+affected(weak)+'</span>':'',
+    holes?'<span class="dt-none">Sin recambio · '+affected(p.critical)+'</span>':''
+  ].filter(Boolean).join('');
+  return `<div class="dt-cover"><div>${icon('shield')} Recambio fiable en la J${o.day} <b>${covered}/11</b></div>
+    <div class="dt-bar" aria-hidden="true">${bars}</div><small>${warn}</small></div>`;
+}
+
+function hero(o,ui){
+  const {escape}=ui;
+  const {prudent:p,top,leader,stay,best,hold,budget}=o;
+  if(!p){
+    const note=best?'El máximo de esta jornada sin vender lo da '+names(best.adds,escape)+'.':
+      hold&&budget>=0?'No hay una mejora acreditada sin vender con estos filtros.':
+      'No hay un plan viable sin venta adicional con este presupuesto y estos filtros.';
+    return `<p class="dd-note">${note}</p>`;
   }
-  if(best)return 'El máximo de esta jornada sin vender lo da '+names(best.adds,escape)+'.';
-  if(hold&&budget>=0)return 'No hay una mejora acreditada sin vender con estos filtros.';
-  return 'No hay un plan viable sin venta adicional con este presupuesto y estos filtros.';
+  const keep=p===stay;
+  let why='';
+  if(keep)why=top===stay?'Ningún plan comparable mejora tu puntuación acumulada.':
+    'La mejor compra solo añade '+points(top.sum-p.sum)+' pts en '+period(o)+'.';
+  else if(p.sold&&leader)why='La venta aporta '+points(p.sum-leader.sum)+' pts más en '+period(o)+' frente al mejor plan sin vender.';
+  else if(p!==top){
+    const reason=top.sold?'evitar otra venta':p.critical.length<top.critical.length||p.fragile.length<top.fragile.length?
+      'cubrir más bajas':p.rotation.length<top.rotation.length?'reducir rotaciones':'gastar menos';
+    why='Cedes '+points(top.sum-p.sum)+' pts frente al máximo para '+reason+'.';
+  }else why='Es el plan con más puntos previstos en '+period(o)+'.';
+  const warning=keep?'Puedes seguir sin comprar.':
+    (p.sold?'Venta simulada de <b>'+escape(p.sold.name)+'</b> por '+rounded(p.income):'Sin venta adicional')+
+    ' · Compras por '+rounded(p.cost);
+  return `<section class="dt-pick dt-card" aria-label="Recomendación">
+    <div class="dt-accent">${icon('star')} ${p===o.wager?'Apuesta de riesgo':'Recomendación'} <span>Riesgo ${risk(p)}</span></div>
+    <div class="dt-move">${faceList(p,ui)}<div><h4>${keep?'Mantendría la plantilla':names(p.adds,escape)}</h4>
+    <small>${warning}</small></div></div>
+    ${scoreStrip(p,o)}
+    ${o.initial?`<small class="dt-vs">Once inicial · J${o.day} ${points(o.initial.total)} pts${o.initial.sum==null?'':' · '+period(o)+' '+points(o.initial.sum)+' pts'}</small>`:''}
+    <p class="dt-why">${why}</p>
+    ${safety(p,o,escape)}
+    ${keep?'':`<details class="dt-more"><summary>Ver detalles del plan</summary>${details(p,o,ui)}</details>`}
+  </section>`;
+}
+
+function option(p,i,o,ui){
+  const {escape}=ui;
+  const title=roleName(p,o);
+  const hint=p.sold?'Vende a '+escape(p.sold.name):'';
+  return `<details class="dt-card dt-option" data-plan="${i}"><summary class="dt-grid">
+    <span class="dt-choice">${faceList(p,ui)}<span><b>${names(p.adds,escape)}</b><small>${title}${hint?' · '+hint:''}</small>
+      <span class="dt-mobile">${risk(p)} · ${rounded(p.net)} netos</span></span></span>
+    <span class="dt-wide">${risk(p)}</span>
+    <span class="dt-wide">${rounded(p.net)}</span>
+    <span>${points(p.total)}</span>
+    ${o.horizon>1?'<strong>'+ (p.sum==null?'—':points(p.sum))+'</strong>':''}
+    </summary>
+    ${scoreStrip(p,o)}
+    ${o.initial?'<small>Los cambios se comparan con el once inicial.</small>':''}
+    ${details(p,o,ui)}
+    </details>`;
+}
+const levels=['Bajo','Medio','Alto','Sin datos'];
+function order(plans,by){
+  const total=(a,b)=>(b.sum??-Infinity)-(a.sum??-Infinity)||b.total-a.total;
+  const primary={total,now:(a,b)=>b.total-a.total,cost:(a,b)=>a.net-b.net,
+    risk:(a,b)=>levels.indexOf(a.risk)-levels.indexOf(b.risk)}[by];
+  return plans.map((_,i)=>i).sort((a,b)=>primary(plans[a],plans[b])||total(plans[a],plans[b]));
+}
+function comparisonList(o,ui){
+  if(!o.plans.some(p=>p!==o.prudent))return '';
+  const multi=o.horizon>1;
+  return `<section class="dt-alternatives${multi?'':' dt-last'}">
+    <div class="dt-heading"><h4>${o.prudent?'Otros planes':'Planes'}</h4>
+      <select data-dt="order" aria-label="Ordenar planes por">
+        ${multi?'<option value="total">Más puntos en '+period(o)+'</option>':''}
+        <option value="now">Más puntos en J${o.day}</option>
+        <option value="cost">Menor gasto neto</option><option value="risk">Menor riesgo</option>
+      </select>
+    </div>
+    <div class="dt-grid dt-key"><span>Fichajes</span><span class="dt-wide">Riesgo</span><span class="dt-wide">Gasto neto</span><span>J${o.day}</span>${multi?'<span>'+o.horizon+' jorn.</span>':''}</div>
+    <div data-dt="list">${order(o.plans,multi?'total':'now').filter(i=>o.plans[i]!==o.prudent).map(i=>option(o.plans[i],i,o,ui)).join('')}</div>
+    <small class="dt-foot">Puntos del equipo con capitán. El gasto neto descuenta la venta adicional. Abre un plan para ver el desglose.</small>
+    </section>`;
 }
 export function results(o,ui){
   if(o.error)return '<p class="dd-alert">'+ui.escape(o.error)+'</p>';
   const {escape}=ui;
-  const {current,hold,budget,plans,lost,day,horizon}=o;
+  const {hold,budget,plans,lost,day,horizon}=o;
   const rejected=plans.find(p=>p.alternative&&p!==o.prudent);
-  return `<div class="dt-results"><div class="dt-kicker">${o.count.toLocaleString('es-ES')} planes sin venta adicional · ${euro(budget)} tras reserva</div>
-    <h4>${current?'Once inicial · J'+day+' · '+points(current.total)+' pts':'Once inicial incompleto'}</h4>
-    ${lost?'<p>Sin '+escape(lost.name)+' · '+(hold?points(hold.total)+' pts':'falta completar el once')+'</p>':''}
-    <p class="dt-decision">${decision(o,escape)}</p>
-    ${horizon>1?'<small>El acumulado incluye la J'+day+' y '+(horizon-1)+' jornadas típicas según el historial. '+(horizon>3?'A este plazo es una extrapolación.':'')+'</small>':''}
-    ${rejected?`<details class="dt-reject"><summary>Por qué descartaría ${names(rejected.adds,escape)}</summary><p>${points(rejected.sum)} pts en ${horizon} jornadas por ${euro(rejected.net)} netos.</p>${comparison(rejected,rejected.alternative,escape)}</details>`:''}
+  return `<div class="dt-results">
     ${o.locked?'<p class="dt-caution">Plazo de cláusulas cerrado. Solo caben libres si la subasta se resuelve a tiempo.</p>':''}
     ${budget<0?'<p class="dt-caution">Faltan '+euro(-budget)+' para cubrir saldo y reserva antes de comprar.</p>':''}
     ${!o.eligible?'<p>Sin candidatos con pronóstico suficiente en esta vía.</p>':''}
-    ${plans.map((p,i)=>card(p,o,ui,i===0&&o.prudent!==o.stay)).join('')}
-    </div>`;
+    ${hero(o,ui)}
+    ${horizon>1&&(plans.length||o.prudent)?`<small class="dt-foot">${period(o)} = J${day} + ${horizon-1} ${horizon===2?'jornada estimada':'jornadas estimadas'} según el historial.${horizon>3?' Es una extrapolación.':''}</small>`:''}
+    ${rejected?`<details class="dt-reject"><summary>${icon('info')}Por qué descartaría ${names(rejected.adds,escape)}</summary>${comparison(rejected,rejected.alternative,escape)}</details>`:''}
+    ${comparisonList(o,ui)}
+    <small class="dt-foot">${o.count.toLocaleString('es-ES')} planes sin venta adicional. ${lost?'Sin '+escape(lost.name)+', '+(hold?points(hold.total)+' pts en la J'+day:'el once queda incompleto')+'.':''}</small>
+  </div>`;
 }
 
 export function mount(host,result,ui){
   const {escape,time,signal}=ui;
   if(!document.getElementById('dt-css')){
     const css=document.createElement('link');
-    css.id='dt-css';css.rel='stylesheet';css.href=new URL('./transfers.css?v=289',import.meta.url).href;
+    css.id='dt-css';css.rel='stylesheet';css.href=new URL('./transfers.css?v=290',import.meta.url).href;
     document.head.append(css);
   }
   const targets=result.deals.slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
   const byId=roles(result.players);
   host.innerHTML=`<div class="dt-title"><h3>Plan de fichajes</h3><b>J${result.round.day} · Equilibrado</b></div>
     <small>Mercado del ${time(result.capturedAt)} · Cierre de cláusulas ${time(result.round.cutoff)} · Miami</small>
-    <div class="dt-layout"><div class="dt-config">
-    <label>Simular una salida<select data-dt="loss"><option value="">Conservar la plantilla</option>
+    <details class="dt-setup" open>
+    <summary>${icon('sim')}<span data-dt="caption">Configura la simulación</span><b>Editar</b></summary>
+    <div class="dt-config"><div>
+    <label>¿Quién sale?<select data-dt="loss"><option value="">Conservar la plantilla</option>
       ${result.own.map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+' · '+p.position+'</option>').join('')}</select></label>
     <div class="dt-fields">
       <label>Saldo previo (M)<span class="dd-signed"><button type="button" data-dt="sign" aria-label="Cambiar signo del saldo de prueba">±</button><input autocomplete="off" inputmode="decimal" data-dt="cash" value="0"></span></label>
-      <label>Reserva (M)<input autocomplete="off" inputmode="decimal" data-dt="reserve" value="0"></label>
+      <label>Reservar (M)<input autocomplete="off" inputmode="decimal" data-dt="reserve" value="0"></label>
     </div>
     <label hidden>Ingreso por salida (M)<input autocomplete="off" inputmode="decimal" data-dt="credit" value="0"></label>
-    <small>Saldo de prueba. La salida añade la cláusula simulada. Si ya la cobraste, deja el ingreso en cero.</small>
-    <label>Buscar en<select data-dt="source"><option value="clause">Cláusulas</option>
+    <small>Importes en millones. Si ya cobraste la salida y está en el saldo, deja el ingreso en cero.</small>
+    <div class="dt-budget"><span>Para fichar</span><b data-dt="available" aria-live="polite"></b></div>
+    </div><div>
+    <label>¿Dónde buscar?<select data-dt="source"><option value="clause">Cláusulas</option>
       <option value="mixed">Cláusulas y libres</option><option value="free">Solo libres</option></select></label>
-    <label>Comparar durante<select data-dt="horizon">${[3,5].filter((h,i)=>!i||result.round.day<=35).map(h=>{
+    <label>¿Cuánto tiempo?<select data-dt="horizon">${[3,5].filter((h,i)=>!i||result.round.day<=35).map(h=>{
       const n=Math.min(h,39-result.round.day);
       return '<option value="'+h+'">'+(n===1?'Última jornada':n+' jornadas, incluida la actual')+'</option>';
     }).join('')}</select></label>
-    <label class="dt-check"><input type="checkbox" data-dt="sell" checked> Probar también una venta adicional</label>
+    <label class="dt-check"><input type="checkbox" data-dt="sell" checked> Permitir una venta adicional</label>
     <details class="dt-sellers"><summary>Intocables y ofertas de venta</summary>
     <small>Marca a quienes quieres conservar. Sustituye el valor de mercado por la oferta que cobrarías, en millones.</small>
     ${result.own.map((p,i)=>`<div class="dt-seller"><label class="dt-check"><input type="checkbox" data-keep="${i}"> ${escape(p.name)}</label>
       <input aria-label="Venta de ${escape(p.name)} en millones" autocomplete="off" data-offer="${i}" inputmode="decimal" value="${millions(p.value)}"></div>`).join('')}
     </details>
     <button type="button" class="dt-run">Comparar planes</button>
-    <small>Simulación local. Verifica protecciones, ventas y subastas en Mister antes de actuar. Los libres se valoran a precio de referencia.</small>
+    </div></div></details>
+    <div data-dt="out" role="region" aria-label="Resultados de fichajes" tabindex="-1"></div>
+    <small class="dt-note">Simulación sin compras reales. Los libres usan precios de referencia. Confirma subastas, protecciones y ventas en Mister.</small>
+    <div class="dt-tools">
     <details class="dt-inspect"><summary>Consultar a un jugador</summary>
       <label>Jugador del mercado<select data-dt="player"><option value="">Selecciona un nombre</option>
       ${targets.map((q,i)=>'<option value="'+i+'">'+escape(q.name)+' · '+escape(q.club)+'</option>').join('')}</select></label>
@@ -187,10 +280,19 @@ export function mount(host,result,ui){
       <p>A un punto o menos del máximo acumulado preferimos evitar una venta, cubrir más puestos, reducir rotaciones y gastar menos, en ese orden. La rentabilidad compara puntos extra y gasto neto frente a seguir sin comprar o el plan comparable más barato si falta un once.</p>
       <p>Un recambio fiable pasa el mismo filtro del 70 % que los fichajes. El riesgo alto señala falta total de recambios fiables, dependencia, continuidad inferior al 70 %, varias posibles rotaciones o rotación sin cobertura de todos los fichajes. El medio indica menos recambios o regularidad. El bajo exige once recambios posibles por separado y fichajes habituales. Una apuesta muestra el resultado si los jugadores de rotación se consolidan o faltan.</p>
     </details></div>
-    <div data-dt="out" role="status"><p class="dd-note">Elige una baja o introduce tu presupuesto para buscar oportunidades con tu plantilla actual.</p></div>
-    </div>`;
+    `;
   const el=k=>host.querySelector('[data-dt="'+k+'"]');
   const out=el('out'),run=host.querySelector('.dt-run');
+  const setup=host.querySelector('.dt-setup');
+  function funds(){
+    const amounts=['cash','credit','reserve'].map(k=>euros(el(k).value));
+    const [cash,credit,reserve]=amounts;
+    const valid=amounts.every(Number.isSafeInteger)&&credit>=0&&reserve>=0;
+    const amount=cash+credit-reserve;
+    el('available').textContent=valid?euro(amount):'Revisa los importes';
+    el('available').classList.toggle('dt-caution',!valid||amount<0);
+  }
+  funds();
   const sellers=[...host.querySelectorAll('.dt-seller')];
   let expiry=Infinity,latest=null;
   function inspect(){
@@ -207,10 +309,10 @@ export function mount(host,result,ui){
     el('check').innerHTML=q?evidence(q,byId.get(q.id),ui,latest?.estimates?.get(q.id))+note:'';
   }
   el('player').addEventListener('change',inspect,{signal});
-  const changed=event=>{
-    if(event?.target===el('player'))return;
-    latest=null;inspect();
-    out.innerHTML='<p class="dd-note">Pulsa Comparar planes para actualizar los resultados.</p>';
+  const changed=()=>{
+    latest=null;inspect();funds();
+    el('caption').textContent='Configura la simulación';
+    out.replaceChildren();
     host.querySelector('.dt-sellers').hidden=!el('sell').checked;
     sellers.forEach((row,i)=>{
       row.hidden=result.own[i].id===el('loss').value;
@@ -229,10 +331,20 @@ export function mount(host,result,ui){
     el('credit').parentElement.hidden=!player;
     changed();
   },{signal});
-  host.addEventListener('input',changed,{signal});
-  host.addEventListener('change',changed,{signal});
+  setup.addEventListener('input',changed,{signal});
+  setup.addEventListener('change',changed,{signal});
+  out.addEventListener('change',event=>{
+    const select=el('order');
+    if(!latest||event.target!==select)return;
+    const list=el('list');
+    for(const i of order(latest.plans,select.value)){
+      const item=list.querySelector('[data-plan="'+i+'"]');
+      if(item)list.append(item);
+    }
+  },{signal});
   run.addEventListener('click',()=>{
     run.disabled=true;
+    latest=null;inspect();
     out.textContent='Comparando alineaciones y capitanes…';
     setTimeout(()=>{
       if(signal.aborted)return;
@@ -250,7 +362,12 @@ export function mount(host,result,ui){
           o.locked?Infinity:result.round.cutoff);
         out.innerHTML=results(o,ui);
         latest=o.error?null:o;inspect();
-        if(host.clientWidth<740)out.scrollIntoView?.({block:'start',behavior:'instant'});
+        if(latest){
+          el('caption').textContent=(o.lost?'Sin '+o.lost.name:'Sin salida inicial')+' · '+price(o.budget)+' disponibles';
+          setup.open=false;
+        }
+        out.focus({preventScroll:true});
+        (latest?setup:out).scrollIntoView?.({block:'start',behavior:'instant'});
       }catch{out.textContent='No se pudo comparar. Actualiza el Director y vuelve a intentarlo.';}
       finally{run.disabled=false;}
     },20);
@@ -258,6 +375,8 @@ export function mount(host,result,ui){
   return ()=>{
     if(Date.now()>=expiry){
       expiry=Infinity;latest=null;inspect();
+      setup.open=true;
+      el('caption').textContent='Configura la simulación';
       out.textContent='Han cambiado los plazos o la vigencia de los datos. Vuelve a comparar.';
     }
   };
