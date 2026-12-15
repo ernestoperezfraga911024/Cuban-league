@@ -40,8 +40,24 @@ node scripts/director-report.cjs finish "$D/packet.json" "$D/cache.json" "$D/edi
 ```
 
 4. Entre ambos comandos preparar editor.json. Los nombres de las claves son status (complete o partial), reason (10 a 450 caracteres), risk (5 a 280), sources (1 a 5 enlaces HTTPS reales sin credenciales), captain (ID de Mister elegible del once o null para conservar el cálculo), exclude (array de IDs de la plantilla que se descartan por evidencia), deal (ID admisible o null) y, solo en previa, lesson opcional de hasta 250 caracteres. Nunca introducir importes privados. Explicar la decisión en español sencillo, una comparación con números y una condición concreta para cambiar antes del inicio. Evitar promesas de titularidad. Las fuentes son enlaces consultados para la jornada, no textos copiados. Usar partial si faltan fuentes clave, pronóstico, comprobación o cobertura. Si no hay once válido, no inventarlo.
-5. Verificar que el archivo generado contiene solamente la llamada a private.save_director, con argumento JSON codificado. Inspeccionar el objeto localmente antes de enviar y comprobar congruencia del capitán, plantilla, fase y texto. Ejecutar esa única llamada con el conector SQL. Si cambió la captura, refrescar packet y datos en un directorio nuevo y revisar una vez siempre dentro de plazo. El archivo local tiene vigencia de 15 minutos. Ante respuesta perdida consultar el registro antes de reintentar. Releer por day, kickoff y stage los campos created_at y report de private.director_reports y verificar coincidencia del objeto enviado. La clave no se sobrescribe. No guardar en el repositorio ni en registros públicos. Desechar los archivos temporales de esta ejecución.
+5. Verificar que el archivo generado contiene solamente la llamada a private.save_director, con argumento JSON codificado. Inspeccionar el objeto localmente antes de enviar y comprobar congruencia del capitán, plantilla, fase y texto. Ejecutar esa única llamada con el conector SQL. Si cambió la captura, refrescar packet y datos en un directorio nuevo y revisar una vez siempre dentro de plazo. El archivo local tiene vigencia de 15 minutos. Ante respuesta perdida consultar el registro antes de reintentar. Releer por day, kickoff y stage los campos created_at y report de private.director_reports y verificar la coincidencia con el objeto enviado sin la clave adicional `challenge` de la fase de 1 h. La clave no se sobrescribe. No guardar en el repositorio ni en registros públicos. Desechar los archivos temporales de esta ejecución.
 6. En el chat indicar hora de Miami, fase, decisión, cobertura y prueba del guardado, junto con lo pendiente. Enlazar [Jugadores](https://ernestoperezfraga911024.github.io/Cuban-league/?section=players). Si el guardado falla y queda tiempo, compartir el análisis verificable indicando el fallo. Si el plazo terminó, informar del estado sin pedir cambios.
+
+## El Desafío · solo al cierre de 1 h
+
+Desde la J17, `finish` incluye automáticamente en la misma llamada un lote `challenge` con los onces matemáticos y capitanes de los tres estilos. Usa la captura deportiva del informe. No editar el lote ni enviarlo a un modelo. La elección con IA queda exclusivamente en el informe privado de Ernesto. La clasificación se calcula al consultar la pestaña, con las alineaciones y los resultados publicados de Mister.
+
+Comprobar en la relectura de 1 h el número de equipos guardados y de onces disponibles, sin mostrar las alineaciones de los participantes. Sustituir DIA e INICIO por la jornada y el inicio UTC del informe.
+
+```sql
+select count(*) as equipos,
+       count(*) filter (where plans ? 'balanced') as onces,
+       count(*) filter (where plans ?& array['safe','balanced','bold']) as tres_estilos
+from public.director_challenge
+where day=DIA and kickoff=INICIO;
+```
+
+`saved` confirma la escritura del informe y, si se adjuntó el lote completo, sus 19 registros. Una plantilla sin once válido puede tener el registro vacío de decisiones. `saved_challenge_N` indica que se guardó el informe y solo N registros del desafío. `saved_without_challenge` deja el informe guardado sin el lote, por ejemplo ante una jornada con resultados ya publicados. Comprobar ambas partes por separado y señalar cualquier falta de cobertura. No repetir un informe guardado ni reconstruir decisiones tras el inicio.
 
 ## Evidencia del motor de puntuaciones
 

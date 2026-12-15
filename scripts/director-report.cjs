@@ -104,6 +104,11 @@ async function main(){
   if(mode==='finish'){
     const sha=execFileSync('git',['rev-parse','HEAD'],{cwd:__dirname,encoding:'utf8'}).trim();
     const report=compose(computed,packet,read(editorPath),sha,Date.now());
+    if(packet.stage===1){
+      // One receipt. Keep the challenge out of the AI summary and private report.
+      try{report.challenge=require('./director-challenge.cjs').freeze(computed.result,data.market,data.rows);}
+      catch{report.challenge=[];} // Keep the private receipt and flag zero coverage.
+    }
     const payload=Buffer.from(JSON.stringify(report)).toString('base64');
     console.log("select private.save_director(convert_from(decode('"+payload+"','base64'),'UTF8')::jsonb) as receipt;");
   }else{
