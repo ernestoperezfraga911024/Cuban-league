@@ -23,6 +23,9 @@ test('desafío · bloqueo por hora, 19 equipos, lectura aislada y recibo inmutab
   const exec=name=>db.exec(migration(name).replace(/(clock_timestamp|now)\(\)/g,"current_setting('test.clock')::timestamptz"));
   await exec('20261214165645_director_reports');
   await exec('20261215182222_director_challenge');
+  await exec('20261215200400_director_trial70');
+  const trial=async()=> (await q('select public.get_director_trial70() v')).v;
+  const countTrial=async()=> (await q('select count(*) n from private.director_trial70')).n;
   const kickoff='2026-12-19T13:00:00Z',marketAt='2026-12-19T12:00:00Z';
   const managers=Array.from({length:19},(_,i)=>({participantId:i+1,id:i?String(i):'4776132'}));
   const roles=['PT','DF','DF','DF','MC','MC','MC','MC','MC','DL','DL'];
@@ -30,7 +33,7 @@ test('desafío · bloqueo por hora, 19 equipos, lectura aislada y recibo inmutab
   const challenge=managers.map(({id,participantId})=>{
     const ids=players.filter(p=>p.ownerId===id).map(p=>p.id);
     const plan=[ids[0],...ids];
-    return {id:participantId,clubs:Object.fromEntries(ids.map(i=>[i,'valencia'])),plans:{balanced:plan,safe:plan,bold:plan}};
+    return {id:participantId,trial70:[...plan],clubs:Object.fromEntries(ids.map(i=>[i,'valencia'])),plans:{balanced:plan,safe:plan,bold:plan}};
   });
   const xi=players.slice(0,11).map(({id,name,position})=>({id,name,position,player:'p'+id,team:'valencia',mult:3,base:4,extra:8}));
   const model={xi,total:52,captain:'1',alt:null};
@@ -47,11 +50,24 @@ test('desafío · bloqueo por hora, 19 equipos, lectura aislada y recibo inmutab
   assert.equal(await save(corrupt),'saved_challenge_18');
   assert.equal((await q('select count(*) n from private.director_reports')).n,1);
   assert.equal((await q('select count(*) n from public.director_challenge where participant_id=2')).n,0);
+  assert.equal(await countTrial(),18);
+  await db.exec('rollback;begin');
+  const invalid=structuredClone(report);
+  invalid.challenge[0].trial70[0]='2'; // different captain
+  invalid.challenge[1].trial70[2]='1'; // different squad
+  invalid.challenge[2].trial70[4]=invalid.challenge[2].trial70[3];
+  invalid.challenge[3].trial70={invalid:true};
+  delete invalid.challenge[4].trial70;
+  assert.equal(await save(invalid),'saved');
+  assert.equal(await countTrial(),14);
+  assert.equal(await save(report),'already_saved');
+  assert.equal(await countTrial(),14);
   await db.exec('rollback;begin');
   await q("insert into public.matchday_stats values('2026/27',17,true)");
   assert.equal(await save(report),'saved_without_challenge');
   assert.equal((await q('select count(*) n from public.director_challenge')).n,0);
   await db.exec('rollback;begin');
+  assert.equal(await countTrial(),0);
   const prior={...report};delete prior.challenge;
   assert.equal(await save(prior),'saved');
   assert.equal((await q('select count(*) n from public.director_challenge')).n,0);
@@ -62,7 +78,12 @@ test('desafío · bloqueo por hora, 19 equipos, lectura aislada y recibo inmutab
   assert.equal((await q("select report ? 'challenge' as included from private.director_reports")).included,false);
   const count=async()=> (await q('select count(*) n from public.director_challenge')).n;
   const read=async()=> (await q('select public.get_director_challenge() as history')).history;
-  await db.exec("set role anon");
+  assert.equal(await countTrial(),19);
+  assert.equal((await q("select count(*) n from public.director_challenge where plans ? 'trial70'")).n,0);
+  await db.exec("set role authenticated;set test.owner='yes'");
+  assert.deepEqual(await trial(),[]);
+  await db.exec("reset role;set role anon");
+  await assert.rejects(trial());await assert.rejects(countTrial());
   assert.equal(await count(),0);
   await assert.rejects(read());
   await assert.rejects(q('delete from public.director_challenge'));
@@ -73,14 +94,24 @@ test('desafío · bloqueo por hora, 19 equipos, lectura aislada y recibo inmutab
   await db.exec("reset role;set role authenticated;set test.owner='no'");
   assert.equal(await count(),18);
   assert.deepEqual(await read(),[]);
+  assert.deepEqual(await trial(),[]);
+  assert.equal(await countTrial(),0);
   await db.exec("set test.owner='yes'");
   assert.equal(await count(),19);
+  const pairs=await trial();
+  assert.equal(pairs.length,19);
+  assert.deepEqual(pairs[0].balanced,pairs[0].trial70);
+  assert.doesNotMatch(JSON.stringify(pairs),/pick|Comentario|reason|price|balance"|4776132/);
+  await assert.rejects(q('delete from private.director_trial70'));
   const history=await read();
   assert.equal(history.length,1);
   assert.equal(history[0].pick[0],'2');
   assert.equal(history[0].plans.balanced[0],'1');
   assert.doesNotMatch(JSON.stringify(history),/Comentario/);
   await assert.rejects(save(report));
+  await db.exec("reset role;begin;update private.director_calendar set kickoff=kickoff+interval '1 day';set role authenticated");
+  assert.deepEqual(await trial(),[]);
+  await db.exec("rollback");
   await db.exec("reset role; update public.director_league_sports set calendar='[]';set role anon");
   assert.equal(await count(),0);
 });

@@ -86,7 +86,7 @@ function details(day,choice,keys,escape,portrait){
     ${field(current,ref,escape,portrait)}
     <small>El dorado destaca las diferencias de jugador o capitán. El total del capitán ya incluye el bono.</small>`;
 }
-export function view({days,id,metric,day,choice,escape,portrait,next}){
+export function view({days,id,metric,day,choice,escape,portrait,next,trial=''}){
   const owner=id===1,keys=mainKeys(owner);
   const {ranking,count}=standings(days,keys,metric);
   const current=days.find(d=>d.day===day)||days.at(-1);
@@ -101,7 +101,7 @@ export function view({days,id,metric,day,choice,escape,portrait,next}){
     ${count?`<p class="dc-status">${summary}</p>`:`<div class="dd-tip"><b>${next?'Próximo duelo · J'+next.day:'A la espera de resultados'}</b>
       <p>Tu once real competirá contra ${owner?'el algoritmo y el Director IA':'el algoritmo'}. Las recomendaciones se guardan durante la última hora antes del primer partido. Tu alineación llega con la publicación de la jornada.</p></div>`}
     ${graph(ranking,count)}
-    ${styleBoard(days)}${owner?reviewBoard(days):''}
+    ${styleBoard(days)}${owner?reviewBoard(days)+trial:''}
     </div><div>
     ${current?`<div class="dc-head"><h4>Por jornada</h4><select aria-label="Jornada" data-dc="day">${[...days].reverse().map(d=>`<option value="${d.day}" ${d===current?'selected':''}>J${d.day}${d.excluded?' · Excluida':d.reason?' · Pendiente':''}</option>`).join('')}</select></div>
       ${details(current,choice,keys,escape,portrait)}`:''}
@@ -121,7 +121,7 @@ async function publicRows(config,table,params,signal){
   if(!Array.isArray(data))throw Error('invalid_history');
   return data;
 }
-export async function mount(host,{signal,config,participant,readChallenge,verify,rows,model,catalog,scoring,calendar,past,escape,portrait}){
+export async function mount(host,{signal,config,participant,readChallenge,readTrial,verify,rows,model,catalog,scoring,calendar,past,escape,portrait}){
   if(!document.getElementById('dc-css')){
     const css=document.createElement('link');
     css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=284',import.meta.url).href;
@@ -131,23 +131,33 @@ export async function mount(host,{signal,config,participant,readChallenge,verify
   const person=participant||{id:1,name:'Ernesto'};
   const now=Date.now(),next=calendar.filter(c=>Date.parse(c.kickoff)>now).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff))[0];
   const finished=calendar.filter(c=>Date.parse(c.kickoff)<=now);
-  let records=[];
+  let records=[],pairs=[];
+  const pilot=!participant&&typeof readTrial==='function';
   if(finished.length){
     // The public request is identical across member profiles. It carries no
     // participant identifier, session, live recommendations or private pick.
-    const [history,official]=await Promise.all([
+    const [history,official,trialRecords]=await Promise.all([
       participant?publicRows(config,'director_challenge',{select:'participant_id,day,kickoff,frozen_at,squad,plans',order:'day.asc'},signal):readChallenge(signal),
       finished.length>5?publicRows(config,'forecast_history_public',{select:'matchday,team,home,away,kickoff_at,status,official_starters',
-        matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>past):past
+        matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>past):past,
+      pilot&&finished.some(c=>c.day>=17&&c.day<=21)?Promise.resolve().then(()=>readTrial(signal)).catch(()=>null):[]
     ]);
     if(signal.aborted)return;
     if(!Array.isArray(history))throw Error('missing_challenge');
-    records=history;
+    records=history;pairs=trialRecords;
     past=official;
   }
   if(signal.aborted)return;
   const days=season({participant:person,records,rows,model,catalog,scoring,calendar,past,now});
-  const state={days,id:person.id,next,escape,portrait,metric:'total',day:days.at(-1)?.day,choice:'human'};
+  let trial='';
+  if(pilot){
+    try{
+      const {trialBoard}=await import('./trial70.mjs?v=287');
+      trial=trialBoard({records:pairs,calendar,rows,scoring,model,past,now,escape,catalog});
+    }catch{trial='<p class="dd-note">Prueba del 70 % no disponible.</p>';}
+    if(signal.aborted)return;
+  }
+  const state={days,id:person.id,next,trial,escape,portrait,metric:'total',day:days.at(-1)?.day,choice:'human'};
   const paint=()=>{host.innerHTML=view(state);};
   paint();
   host.addEventListener('click',e=>{

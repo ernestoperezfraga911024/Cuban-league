@@ -1,0 +1,108 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {JSDOM}=require('jsdom');
+const {trial70,summary}=require('../scripts/director-trial70.cjs');
+const {compare,trialBoard}=require('../director/trial70.mjs');
+const {mount}=require('../director/challenge.mjs');
+const {freeze}=require('../scripts/director-challenge.cjs');
+const roles=['PT','DF','DF','DF','MC','MC','MC','MC','MC','DL','DL','DL'];
+const kickoff='2026-12-19T13:00:00Z';
+const ids=roles.map((_,i)=>String(i+1));
+function team(){
+  const own=roles.map((position,i)=>({id:ids[i],position,ownerId:'4776132',value:9e6,team:'villarreal',
+    supported:true,chance:i===9?.62:i===10?.69:.70,base:i===11?4:5,
+    scores:[5,4],premiums:{2:4},scenarios:{outcomes:[[-1,.5],[3,.5]]}}));
+  const xi={lineup:own.slice(0,11),captain:own[9]};
+  return {own,players:own,xi,shapes:new Map([['3-5-2',[1,3,5,2]]])};
+}
+test('solo J17–J21, debajo de 70, conserva capitán incluso cuando baja de rango y deja intacto el once',()=>{
+  const a=team(),copy=structuredClone(a);
+  for(const day of [16,22,38,undefined])assert.equal(trial70(a,day),null);
+  for(const day of [17,18,19,20,21]){
+    const plan=trial70(a,day);
+    assert.equal(plan[0],'10');assert.ok(plan.slice(1).includes('10'));
+    assert.ok(plan.includes('12'));assert.ok(!plan.includes('11'));
+  }
+  assert.deepEqual(a,copy);
+  a.own[10].chance=.70;
+  assert.ok(trial70(a,17).includes('11'));
+  a.own[10].chance=.69;a.own[11].chance=.38;a.own[11].scenarios.outcomes=[[6,1]];
+  assert.ok(trial70(a,17).includes('12'));
+  a.own[11].chance=0;
+  assert.ok(!trial70(a,17).includes('12'));
+  a.xi.captain=null;
+  assert.equal(trial70(a,17)[0],null);
+  delete a.own[1].scenarios;
+  assert.equal(trial70(a,17),null);
+});
+test('el lote adjunta la variante solo en la ventana y sin tocar los tres estilos',()=>{
+  const a=team(),market={managers:[{participantId:1,id:'4776132',name:'Ernesto'}]};
+  const run=day=>freeze({...a,round:{day}},market,[])[0];
+  const first=run(17),after=run(22);
+  assert.deepEqual(first.plans,after.plans);
+  assert.equal(first.trial70.length,12);
+  assert.ok(!('trial70' in after));
+  assert.equal(freeze({...a,round:{day:17}},market,[{matchday:17}]).length,0);
+});
+function sample(){
+  const day=17,now=Date.parse('2026-12-22T13:00Z');
+  const calendar=[{day,kickoff,games:[['osasuna','villarreal',kickoff]]}];
+  const squad=Object.fromEntries(ids.map((id,i)=>[id,[roles[i],1.5,'villarreal']]));
+  const cards=Object.fromEntries(ids.map(id=>[id,'17:2s:50']));
+  cards['1']='17:-3s:50';cards['11']='17:x:50';cards['12']='17:5b:50';
+  const record={participant_id:1,day,kickoff,frozen_at:'2026-12-19T12:35Z',squad,
+    balanced:['1',...ids.slice(0,11)],trial70:['1',...ids.slice(0,10),'12']};
+  return {now,calendar,rows:[{matchday:17,published:true}],scoring:{season:'2026-27',at:'2026-12-22T01:00Z',cards},
+    records:[record],past:[],catalog:{players:ids.map(misterId=>({misterId,displayName:'<b>'+misterId}))},
+    escape:s=>s.replaceAll('<','&lt;')};
+}
+test('suma solo pares completos, incluye empates, ausencias y negativos, separa el acumulado personal',()=>{
+  const a=sample(),r=a.records[0];
+  a.records.push({...r,participant_id:2,balanced:r.trial70,trial70:r.balanced},
+    {...r,participant_id:3,trial70:r.balanced});
+  const {total,rounds}=compare(a);
+  assert.deepEqual(total,{pairs:3,base:47,trial:47,wins:1,losses:1,ties:1,missed:2,avoided:0});
+  assert.equal(rounds[0].own.b.total-rounds[0].own.a.total,5);
+  assert.doesNotMatch(trialBoard(a),/<b>11|<b>12/);
+  a.scoring.cards['12']='17:7b:50';
+  assert.equal(compare(a).rounds[0].own.b.total-rounds[0].own.a.total,7);
+});
+test('el resumen de la previa conserva los mismos totales y solo devuelve cifras',()=>{
+  const a=sample();
+  const report=summary({...a,rows:[{matchday:17,participant_name:'Ernesto',lineup:[]}]},a,a.records,a.now);
+  assert.equal(report.complete,false);
+  assert.equal(report.rounds[0].personal,5);
+  assert.equal(report.total.trial-report.total.base,5);
+  assert.doesNotMatch(JSON.stringify(report),/squad|players|captain|participant_id/);
+});
+test('sin predicciones reconstruidas, adelantos, capitanes distintos, notas dudosas o duplicados',()=>{
+  const cases=[
+    a=>a.now=Date.parse(kickoff)-1,a=>a.records[0].kickoff='2026-12-19T13:01Z',
+    a=>a.records[0].frozen_at=kickoff,a=>a.records[0].frozen_at='2026-12-19T11:59Z',
+    a=>a.records[0].trial70[0]='2',a=>a.records.push(a.records[0]),
+    a=>a.rows[0].has_postponed_matches=true,a=>a.rows[0].published=false,
+    a=>a.scoring.cards['12']='17:u:50',a=>delete a.scoring.cards['11'],
+    a=>a.scoring.at=kickoff,a=>a.records[0].trial70[11]='1',
+    a=>a.model={playersByMisterId:new Map([['12',{matchdays:[{matchday:17,points:9}]}]])}
+  ];
+  for(const mutate of cases){const a=sample();mutate(a);assert.equal(compare(a).total.pairs,0,String(mutate));}
+});
+test('panel privado, fallo aislado y cero consultas antes del inicio o en perfil público',async t=>{
+  const a=sample(),dom=new JSDOM('<div></div>'),w=dom.window,doc=global.document;
+  global.document=w.document;
+  const task=new w.AbortController(),host=w.document.querySelector('div');
+  t.after(()=>{task.abort();global.document=doc;w.close();});
+  let calls=0;
+  const opts={...a,verify:()=>true,signal:task.signal,readChallenge:async()=>[],readTrial:async()=>{calls++;return a.records}};
+  const time=t.mock.method(Date,'now',()=>Date.parse(kickoff)-1);
+  await mount(host,opts);
+  assert.match(host.textContent,/0 de 5/);assert.equal(calls,0);
+  time.mock.mockImplementation(()=>a.now);
+  await mount(host,opts);
+  assert.match(host.textContent,/Tu equipo\+5 pts/);assert.equal(calls,1);
+  await mount(host,{...opts,readTrial:async()=>{throw Error('offline')}});
+  assert.match(host.textContent,/No se pudo leer la prueba/);assert.match(host.textContent,/El Desafío/);
+  t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>[]}));
+  await mount(host,{...opts,participant:{id:2,name:'Test'},config:{url:'https://example.test'}});
+  assert.equal(calls,1);assert.doesNotMatch(host.textContent,/Prueba de titularidad/);
+});
