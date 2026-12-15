@@ -48,8 +48,11 @@
 #playerModal .director .dt-tools [data-dt=check]:not(:empty){padding-top:12px}
 #playerModal .director .dt-pick{background:linear-gradient(126deg,#164233,#0c2a22 83%);border:1px solid #42745b;border-radius:17px;padding:12px var(--dt-pad) 0}
 #playerModal .director .dt-accent,#playerModal .director .dt-move,#playerModal .director .dt-faces,#playerModal .director .dt-cover>div:first-child,#playerModal .director .dt-heading{display:flex;gap:8px;align-items:center}
-#playerModal .director .dt-accent{color:var(--dd-forest);font-size:13px;font-weight:800;flex-wrap:wrap}
+#playerModal .director .dt-accent{color:var(--dd-forest);font-size:13px;font-weight:800;flex-wrap:wrap;row-gap:2px}
 #playerModal .director .dt-accent>span{margin-left:auto;display:flex;gap:5px;font-weight:600;align-items:center;color:var(--dd-muted);font-size:12px}
+#playerModal .director .dt .dt-risk-reason{font-size:11.5px;line-height:1.35;font-weight:500;text-wrap:pretty}
+#playerModal .director .dt-accent .dt-risk-reason{flex-basis:100%;text-align:right}
+#playerModal .director :is(.dt-risk-cell,.dt-risk-key){text-align:center}
 #playerModal .director .dt-risk{--tint:var(--dd-muted);display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--tint);font-weight:700;font-size:12px;white-space:nowrap}
 #playerModal .director .dt-risk i{height:7px;width:7px;display:block;border-radius:50%;background:currentColor}
 #playerModal .director .dt-risk[data-risk=Bajo]{--tint:var(--mint)}
@@ -90,8 +93,8 @@
 #playerModal .director .dt-reject>summary{color:#ffd2ac}
 #playerModal .director .dt-heading{margin:14px 0 10px;justify-content:space-between;flex-wrap:wrap}
 #playerModal .director .dt-heading select{font-size:13px;width:auto;max-width:100%;padding:6px 10px;cursor:pointer}
-#playerModal .director .dt-alternatives{--columns:minmax(0,1fr) 11% 17% 10% 12% 12px}
-#playerModal .director .dt-alternatives.dt-last{--columns:minmax(0,1fr) 11% 17% 10% 12px}
+#playerModal .director .dt-alternatives{--columns:minmax(0,1fr) 21% 14% 10% 12% 12px}
+#playerModal .director .dt-alternatives.dt-last{--columns:minmax(0,1fr) 21% 14% 10% 12px}
 #playerModal .director .dt .dt-grid{display:grid;align-items:center;grid-template-columns:var(--columns);gap:8px;text-align:right}
 #playerModal .director .dt-grid>span:first-child{text-align:left}
 #playerModal .director .dt-key{font-size:12px;color:var(--dd-muted);padding:5px 0 8px}
@@ -113,9 +116,10 @@
 @container(max-width:620px){
   #playerModal .director .dt-alternatives{--columns:minmax(0,1fr) minmax(43px,16%) minmax(49px,19%) 10px}
   #playerModal .director .dt-alternatives.dt-last{--columns:minmax(0,1fr) 16% 10px}
-  #playerModal .director .dt .dt-grid{gap:6px}
+  #playerModal .director .dt .dt-grid{gap:2px 6px}
   #playerModal .director .dt-wide{display:none}
-  #playerModal .director .dt-mobile{display:block;color:var(--dd-muted);font-size:12px;font-weight:500}
+  #playerModal .director .dt-risk-cell{grid-column:1/-1;grid-row:2;text-align:left}
+  #playerModal .director .dt-mobile{display:inline;color:var(--dd-muted);font-size:12px;font-weight:500}
   #playerModal .director .dt-choice{font-size:13px}
   #playerModal .director .dt-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
 }

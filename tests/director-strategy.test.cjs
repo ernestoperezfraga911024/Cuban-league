@@ -70,6 +70,7 @@ test('el regreso de un compañero es un escenario independiente que cambia el on
   assert.ok(w.high>w.sum&&w.low<w.sum);
   const [back]=w.returns;
   assert.equal(back.alert.withN,6);
+  assert.match(w.riskReason,/relevo podría ceder su puesto a habitual/);
   close(back.replacement.chance,3*(.75*.9+.25*.4)/9);
   const pool=[...r.own.map(p=>a.estimates.get(p.id).normal),back.replacement];
   const xi=bestXI(pool,r.shapes);
@@ -180,4 +181,28 @@ test('editar invalida el resultado y ordenar conserva el plan, el horizonte y el
   setup.open=true;set('reserve','3');
   assert.equal(host.querySelector('.dt-pick'),null);
   assert.match(el('available').textContent,/8\.000\.000/);
+});
+
+test('cada nivel explica su causa sin abrir el plan, también al conservar el equipo',()=>{
+  const {JSDOM}=require('jsdom');
+  const backups=['PT','DF','MC','DL'].map(pos=>player('suplente'+pos,pos,1,1));
+  const check=(o,level,why)=>{
+    const root=JSDOM.fragment(results(o,ui)),pick=root.querySelector('.dt-accent');
+    assert.equal(pick.querySelector('.dt-risk').textContent,level);
+    assert.match(pick.querySelector('small.dt-risk-reason').textContent,why);
+    assert.equal(root.querySelectorAll('.dt-risk').length,root.querySelectorAll('.dt-risk-reason').length);
+    for(const option of root.querySelectorAll('.dt-option')){
+      assert.equal(option.open,false);
+      assert.equal(option.querySelector('summary .dt-risk-reason').textContent,o.plans[option.dataset.plan].riskReason);
+    }
+  };
+  const deals=[player('nueve','DL',9,9,7*M),player('otro','DL',10,5,8*M)];
+  check(plan(fixture(deals,backups),exit),'Bajo',/Titularidad estable y 11 puestos/);
+  check(plan(fixture([],backups),opts),'Bajo',/11 puestos tienen recambio fiable/);
+  check(plan(fixture(deals,backups.slice(0,-1)),exit),'Medio',/nueve no tiene recambio/);
+  check(plan(fixture(deals),exit),'Alto',/Ningún puesto tiene recambio fiable/);
+  const occasional={...player('ocasional','DL',9,10,7*M,'xxxxxxxsss'),chance:.7,probability:70};
+  check(plan(fixture([occasional],backups),exit),'Alto',/ocasional tiene menos del 70 % de continuidad/);
+  const recent=player('regular','DL',9,10,7*M,'sssssssxxx');
+  check(plan(fixture([recent],backups),exit),'Medio',/regular fue titular en 1 de los últimos 4/);
 });

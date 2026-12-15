@@ -72,6 +72,32 @@ export function strategy({players,shapes,byId,horizon}){
     }
     return xi.lineup.filter(p=>exposureCache.get(key).has(p.position));
   }
+  // Keep the short reason on the same branch that determines the level.
+  function classify(adds,critical,fragile,missing,rotation,limited){
+    const relief=rotation.find(p=>byId.get(p.id).alert);
+    if(relief)return {risk:'Alto',riskReason:`${relief.name} podría ceder su puesto a ${byId.get(relief.id).alert.name}.`};
+    const low=rotation.find(p=>byId.get(p.id).estimate<.7);
+    if(low)return {risk:'Alto',riskReason:`${low.name} tiene menos del 70 % de continuidad estimada.`};
+    if(rotation.length>1)return {risk:'Alto',riskReason:'Los dos fichajes pueden rotar.'};
+    if(missing.length>1)return {risk:'Alto',riskReason:'Ninguno de los dos fichajes tiene recambio.'};
+    if(rotation.length&&missing.length)return {risk:'Alto',riskReason:rotation[0]===missing[0]?
+      `${rotation[0].name} puede rotar y no tiene recambio.`:
+      `${rotation[0].name} puede rotar y ${missing[0].name} no tiene recambio.`};
+    if(fragile.length===11)return {risk:'Alto',riskReason:'Ningún puesto tiene recambio fiable.'};
+    if(limited)return {risk:'Sin datos',riskReason:'Faltan datos para estimar la continuidad.'};
+    if(critical.length)return {risk:'Medio',riskReason:critical.length===1?
+      `${critical[0].name} no tiene recambio.`:`${critical.length} puestos sin recambio.`};
+    if(fragile.length)return {risk:'Medio',riskReason:fragile.length===1?
+      `El recambio de ${fragile[0].name} es incierto.`:`${fragile.length} puestos con recambio incierto.`};
+    if(rotation.length){
+      const [player]=rotation,r=byId.get(player.id);
+      const record=r.recent<2?`${r.recent} de los últimos ${r.last}`:`${r.starts} de ${r.n}`;
+      return {risk:'Medio',riskReason:`${player.name} fue titular en ${record} partidos.`};
+    }
+    const unproven=adds.find(p=>!byId.get(p.id).stable);
+    if(unproven)return {risk:'Medio',riskReason:`Poco historial de ${unproven.name} como titular.`};
+    return {risk:'Bajo',riskReason:adds.length?'Titularidad estable y 11 puestos cubiertos.':'Los 11 puestos tienen recambio fiable.'};
+  }
   function assess(pool,xi,adds){
     const critical=uncovered(pool,xi);
     const fragile=uncovered(pool.filter(q=>xi.lineup.includes(q)||ready(q)),xi);
@@ -81,11 +107,8 @@ export function strategy({players,shapes,byId,horizon}){
       return r.alert||r.estimate!=null&&(r.estimate<.7||r.rate<.6||r.recent<2);
     });
     const limited=adds.some(p=>!estimates.has(p.id));
-    const high=rotation.some(p=>byId.get(p.id).alert||byId.get(p.id).estimate<.7)||
-      rotation.length>1||missing.length>1||rotation.length&&missing.length||fragile.length===11;
-    const risk=high?'Alto':limited?'Sin datos':
-      rotation.length||fragile.length||adds.some(p=>!byId.get(p.id).stable)?'Medio':'Bajo';
-    return {critical,fragile,missing,rotation,limited,risk};
+    return {critical,fragile,missing,rotation,limited,
+      ...classify(adds,critical,fragile,missing,rotation,limited)};
   }
   function evaluate(pool,xi,adds){
     const security=assess(pool,xi,adds);

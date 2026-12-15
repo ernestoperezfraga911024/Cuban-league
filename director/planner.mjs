@@ -1,6 +1,6 @@
 import {bestXI} from './core.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
-import {strategy,ready} from './strategy.mjs?v=289';
+import {strategy,ready} from './strategy.mjs?v=291';
 
 const hour=3600000;
 const positive=x=>Number.isSafeInteger(x)&&x>0;
