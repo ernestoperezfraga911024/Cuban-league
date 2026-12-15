@@ -5,6 +5,7 @@
 const {evaluate, selectAuthors, aggregate, SELECTION_POLICY, SIGNAL_POLICY} = require('../../forecast-predicted11-method.js');
 const {isDeepStrictEqual: same} = require('node:util');
 const {orderSelection} = require('./lineup-layout.cjs');
+const {applyJ17Tiebreak} = require('./j17-tiebreak.cjs');
 const {prioritizeSlots} = require('./selection-priority.cjs');
 const {clubWeights,WEIGHT_POLICY}=require('./source-weights.cjs');
 const BASE = ['futbolfantasy','jornadaperfecta','comuniate'];
@@ -169,7 +170,8 @@ function compile(packet, review, roster, window) {
     const probability = evaluate(assessment,weights,SIGNAL_POLICY).probability;
     evaluated.set(id,{id,name:byId.get(id).name,probability,reason:'Cálculo de titularidad según las fuentes y votos observados.',assessment});
   }
-  const priority = prioritizeSlots(ordered.players,evaluated,message=>requireThat(false,team+': '+message));
+  const baseline = prioritizeSlots(ordered.players,evaluated,message=>requireThat(false,team+': '+message));
+  const priority = applyJ17Tiebreak(f,baseline,evaluated);
   const finalSelected = new Set(priority.players.map(p=>p.id));
   const shape = chosen.formation.split('-').map(Number);
   const missingAlternatives=priority.players.filter(choice=>evaluated.get(choice.id).probability<70&&
@@ -195,6 +197,7 @@ function compile(packet, review, roster, window) {
     opponent:team === f.home ? f.away : f.home,matchday:f.matchday,kickoff_at:expected.kickoff_at,
     probability_kind:'editorial_uncalibrated',publication_allowed:false,status:'draft',method_version:'editorial-v6',
     signal_policy:SIGNAL_POLICY,weight_policy:WEIGHT_POLICY,source_weights:weights,limitations,sources,proposal:{formation:chosen.formation,players,candidates}};
+  if (priority.pairs) payload.j17_pairs = priority.pairs;
   requireThat(jsonbByteLength(payload) <= 65536, 'Payload supera 64 KiB en formato JSONB del servidor');
   // Geometry belongs to the reviewed slot. A promotion takes that same slot,
   // without mirroring/reordering other positions or inventing coordinates.

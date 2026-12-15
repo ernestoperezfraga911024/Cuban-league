@@ -204,5 +204,52 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  await db.exec("insert into forecast_season.runs values('season-other','[\"alaves\"]');insert into forecast_season.recovery_requests values('season-other',now()+interval '1 hour',null);");
  const built=compile(x.packet,x.review,x.roster,x.window);
  await assert.rejects(gateway.validate(x.packet.team,built.fixture,built.payload),/Overlapping active recovery/);
+ // J17 only: two out of three starting selections beat one at a gap of five.
+ const j=example(), jf=j.review.fixture;
+ jf.matchday=17;jf.key=jf.key.replace('j13','j17');
+ for(const source of Object.values(j.review.sources))Object.assign(source.observed_fixture,{key:jf.key,matchday:17});
+ await db.query('insert into forecast_season.fixtures values($1,$2,$3,$4,$5,$6)',[jf.key,17,jf.home,jf.away,jf.kickoff_at,JSON.stringify(urls)]);
+ function duel(gap,swap=true) {
+  for (const id of ['comuniate','futbolfantasy','jornadaperfecta']){
+   const flip=swap && id!=='jornadaperfecta';
+   j.packet.observations[id][6]={name:j.roster[flip?11:6].name,probability:flip?50:50+gap};
+   j.review.sources[id].alternatives=[{name:j.roster[flip?6:11].name,probability:flip?50+gap:50}];
+  }
+  j.packet.comuniate_alternatives.players=structuredClone(j.review.sources.comuniate.alternatives);
+  return compile(j.packet,j.review,j.roster,j.window).payload;
+ }
+ const trial=duel(5);
+ const baseline=await build(prioritized.payload);
+ await assert.rejects(build(trial),/alternativa supera al titular/);
+ const install=read('docs/forecast-publish/j17-tiebreak.sql');
+ await db.exec(install);
+ assert.deepEqual(await build(prioritized.payload),baseline);
+ await assert.rejects(build({...prioritized.payload,j17_pairs:trial.j17_pairs}),/fuera de alcance/);
+ const result=await build(trial);
+ assert.equal(result.players[6].id,j.roster[11].id);
+ assert.equal(result.players[6].probability,50);
+ assert.equal(result.players[6].alternative.id,j.roster[6].id);
+ assert.equal(result.candidates[0].probability,55);
+ assert.equal(result.players[6].source_summary.filter(s=>s.prediction==='starter').length,2);
+ const without=structuredClone(trial);delete without.j17_pairs;
+ await assert.rejects(build(without),/alternativa supera al titular/);
+ const invalid=structuredClone(trial);invalid.j17_pairs[6]=invalid.j17_pairs[0];
+ await assert.rejects(build(invalid),/once base/);
+ function invert(payload){
+  const a=payload.proposal.players[6], b=payload.proposal.candidates[0];
+  const {slot,position,alternative,...reserve}=a;
+  payload.proposal.players[6]={...b,position,slot,alternative:{id:a.id,name:a.name}};
+  payload.proposal.candidates=[reserve];
+  return payload;
+ }
+ await assert.rejects(build(invert(structuredClone(trial))),/Desempate J17/);
+ for(const p of [duel(6),duel(4,false)]){
+  assert.equal((await build(p)).players[6].id,j.roster[6].id);
+  await assert.rejects(build(invert(p)),/Desempate J17/);
+ }
+ assert.equal((await build(duel(0))).players[6].id,j.roster[11].id);
+ await db.exec(read('docs/forecast-publish/j17-tiebreak-rollback.sql'));
+ assert.deepEqual(await build(prioritized.payload),baseline);
+ await assert.rejects(build(trial),/alternativa supera al titular/);
  }finally{await db.close();}
 });

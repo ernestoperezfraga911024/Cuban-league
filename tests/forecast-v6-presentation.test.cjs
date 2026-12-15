@@ -64,3 +64,20 @@ test('Madrid shows the approved weights with a leader and proportional weights w
   }
  }finally{b.dom.window.close();}
 });
+
+test('J17 shows the promoted player and the original, higher alternative probability',()=>{
+ const p=fixture(1);
+ p.matchday=17;p.fixture_key=p.fixture_key.replace('-j13-','-j17-');
+ p.weight_policy='club-weights-v1';p.signal_policy='base-signals-90-40-25';
+ p.source_weights=require('../data/forecast-club-weights-v1.json')[p.team];
+ const target=p.players[2],reserve=p.candidates[0];
+ target.probability=49;reserve.probability=52;
+ assert.equal(round.validate(p),p);
+ const b=browser();
+ try{
+  b.w.CubanForecastPitch.render(b.host,p,null,{preview:true});
+  const node=[...b.host.querySelectorAll('.fp-player')].find(x=>x.dataset.playerId===target.id);
+  assert.equal(node.querySelector('.fp-alt-name').textContent,reserve.name);
+  node.click();assert.ok(b.host.querySelector('.fp-alternative').textContent.includes('52%'));
+ }finally{b.dom.window.close();}
+});
