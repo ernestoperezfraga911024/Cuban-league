@@ -48,3 +48,15 @@
 #playerModal .director .dt-inspect{margin-top:7px;border-bottom:1px solid var(--dd-line)}
 #playerModal .director [data-dt=out]{scroll-margin-top:12px}
 #playerModal .director .dt-config .dt-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+#playerModal .director .dt-totals{display:grid;grid-template-columns:1fr 1.45fr 1.2fr;gap:4px;background:#071f19;border-radius:10px;padding:10px 3px;text-align:center;font-size:11px;color:var(--dd-muted);align-items:end}
+#playerModal .director .dt-totals b{display:block;font-size:15px;color:var(--dd-ink)}
+#playerModal .director .dt-totals span:last-child b{color:var(--dd-forest)}
+#playerModal .director .dt-reject{padding-top:6px}
+#playerModal .director .dt-card>summary>span{min-width:0;overflow-wrap:anywhere}
+#playerModal .director .dt-card>summary small.dt-watch{color:#ffca96}
+#playerModal .director .dt-card>summary small.dt-regular{color:#94e8bd}
+@container(max-width:350px){
+  #playerModal .director .dt-card>summary{gap:5px;padding:11px 9px}
+  #playerModal .director .dt-totals b{font-size:13px}
+  #playerModal .director .dt-breakdown{padding-inline:9px}
+}
