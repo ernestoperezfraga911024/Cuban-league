@@ -74,7 +74,7 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
                 'Resolver todos los nombres observados y alternativas antes de enviar; no corregir solamente el primer nombre de un error.',
                 'Un titular puede ser alternativa de otro jugador o dibujo. Conservar todas las alternativas capturadas; el compilador cuenta una sola señal titular por fuente. Solo ignorar la relación de un jugador como alternativa de sí mismo, conservando su titularidad y el cuerpo original.',
                 'Revisar cada fila con coordenadas reales. Elegir otra fuente si la formación elegida mezcla posiciones horizontales iguales; nunca fabricar coordenadas.',
-                'Cada alternativa de un titular bajo70 requiere compatibilidad táctica revisada: cotejar el puesto y la relación observada, no reutilizar un candidato indiscriminadamente en todas las líneas.'
+                'Para cada titular bajo 70 revisar todas las parejas tácticas en ambos sentidos y conservar alternative_ids. Solo si no hay ningún relevo válido, marcar no_supported_alternative:true en ese jugador de selection.players. Nunca usarlo para omitir una opción válida, un alias pendiente o una revisión incompleta.'
               ]}));
             if(review?.follow){
               if(followups++>=12)throw Error('Additional reading limit reached; review remains missing');
@@ -124,6 +124,9 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
           }
           const validation = await gateway.validate(team,built.fixture,built.payload,{discovering});
           projection = validation.projection;
+          const gaps=built.payload.proposal.players.filter(p=>p.unavailable_options).map(p=>p.id);
+          if (!same(gaps,projection?.players?.filter(p=>p.alternative_status==='no_supported_option'&&p.alternative===null).map(p=>p.id)))
+            throw Error('El servidor no confirmó las excepciones de alternativa');
           const all = [...built.payload.proposal.players,...built.payload.proposal.candidates];
           if (!projection || validation.scores.length !== all.length || all.some(p => validation.scores.filter(s => s.id === p.id && s.probability === p.probability).length !== 1)) throw Error('Server assessment differs from producer');
           await gateway.save(team,built.payload);
@@ -143,7 +146,9 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
         if (!['published','ready','blocked'].includes(attempt?.outcome)) throw Error('Delivery did not finish');
         if (attempt.outcome==='ready' && (state.draft?.run_key!==gateway.runKey+'-'+team || !same(state.draft.projection,projection) || !['ready','withdrawn'].includes(state.public?.status))) throw Error('Private ready draft could not be verified');
         const published=verifyPublication(state,team,projection,{fresh,notBefore});
-        rows.push({team,outcome:attempt.outcome,new_publication:published,reason:attempt.reason || null});
+        const uncovered=fresh?projection.players.filter(p=>p.alternative_status==='no_supported_option').map(p=>p.id):[];
+        rows.push({team,outcome:attempt.outcome,new_publication:published,reason:attempt.reason || null,
+          ...(uncovered.length?{no_supported_alternative:uncovered}:{})});
       } catch (error) {
         let state;
         // Only retry this read. Never blindly retry save/deliver after a lost reply.

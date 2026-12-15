@@ -33,9 +33,15 @@
     if(v3){const s=p.sources.find(s=>s.id==='predicted11');if(!['read','pending','unavailable'].includes(s.status)||!Number.isInteger(s.ballots)||s.ballots<0||s.ballots>(p.weight_policy==='club-weights-v1'?1:14)||(s.status==='read')!==(s.ballots>0))throw Error('Recuento Predicted11 incompleto.');}
     if(Date.parse(p.evidence_at)!==Math.min(...p.sources.map(s=>Date.parse(s.fetched_at))))throw Error('Fechas inconsistentes.');
     const roster=new Set();
+    const allowReviewedGap=v3&&p.method_version==='editorial-v6'&&p.weight_policy==='club-weights-v1'&&
+      p.signal_policy==='base-signals-90-40-25'&&Array.isArray(p.candidates);
     for(const x of p.players||[]){
       if(!/^[a-z0-9-]+$/.test(x.id)||typeof x.name!=='string'||!x.name.trim()||x.name.length>120||x.method!==(v3?p.method_version:'editorial-v2')||x.position!==position(p.formation,x.slot))throw Error('Jugador inválido.');
       roster.add(x.id);
+      if(Object.hasOwn(x,'alternative_status')&&(!allowReviewedGap||x.alternative_status!=='no_supported_option'||
+        x.probability>=70||x.alternative!==null||!Array.isArray(x.source_summary)||x.source_summary.length!==4||
+        !sourceIds.every(id=>x.source_summary.some(s=>s?.id===id))))
+        throw Error('Excepción de alternativa inválida.');
       if(x.alternative){if(!/^[a-z0-9-]+$/.test(x.alternative.id)||typeof x.alternative.name!=='string'||!x.alternative.name.trim()||x.alternative.name.length>120)throw Error('Alternativa inválida.');roster.add(x.alternative.id);}else if(x.alternative!==null)throw Error('Alternativa ausente.');
     }
     if(Object.hasOwn(p,'candidates')){
@@ -48,7 +54,7 @@
       const evaluated=p.method_version==='editorial-v6'?[...p.players,...p.candidates]:p.candidates;
       if(p.players.some(x=>x.alternative&&!evaluated.some(c=>c.id===x.alternative.id&&c.name===x.alternative.name)))throw Error('Alternativa sin evaluación.');
     }
-    legacy.candidates((p.players||[]).map(x=>({...x,alternative_id:x.alternative?.id??null})),roster,{allowStarterAlternative:p.schema_version===4&&p.method_version==='editorial-v6'});return p;
+    legacy.candidates((p.players||[]).map(x=>({...x,alternative_id:x.alternative?.id??null})),roster,{allowStarterAlternative:v3&&p.method_version==='editorial-v6',allowReviewedGap});return p;
   }
   function choose(team,roundRows,pilotRows){
     const round=roundRows.find(r=>r.team===team),pilot=team==='real-madrid'?pilotRows[0]:null;

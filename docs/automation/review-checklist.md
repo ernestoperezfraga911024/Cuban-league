@@ -84,6 +84,13 @@ nueva, ni cambiar hashes o fechas para aceptar un cuerpo.
    respalda. Elegir once y alternativas por el cálculo y el puesto observado,
    nunca por salud. Un titular puede cubrir otro puesto con evidencia, pero nunca
    ser alternativa de sí mismo. No reutilizar un suplente para todas las posiciones automáticamente.
+   Si un titular queda por debajo del 70%, revisar las parejas en ambos sentidos,
+   las variantes de dibujo y los candidatos de las fuentes. Conservar todas las
+   opciones en `alternative_ids`. Solo si la revisión completa descarta todo
+   relevo válido, añadir `no_supported_alternative:true` al jugador de
+   `review.selection.players` antes del primer envío. Una lectura incompleta
+   o una identidad pendiente no justifican la excepción. Registrar los IDs
+   confirmados por el servidor en `checks`.
 6. **Geometría.** Elegir por fila la fuente cuyo dibujo corresponde a la formación
    revisada. Un valor horizontal repetido puede proceder de dos líneas tácticas
    diferentes. No desplazarlo arbitrariamente ni invertir filas: revisar otra

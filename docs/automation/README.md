@@ -108,12 +108,15 @@ revisión y su identidad verificada. Las apariciones con el mismo porcentaje
 dos apariciones como alternativa difieren, revisar la evidencia antes de usar
 un valor único. Los once titulares siempre tienen identidades distintas.
 
-Bajo70 se mantiene la alternativa evaluada, que puede ser otro titular o un
-candidato. Nunca puede ser el mismo jugador. Si la única relación observada era
-consigo mismo, se descarta esa relación; no se inventa otro relevo ni se altera
-su porcentaje. Si falta una alternativa exigida por el umbral, documentar esa
-falta concreta, no un conflicto entre titular y alternativa. Se mantienen once
-IDs distintos, candidatos fuera del once y una evaluación propia por jugador.
+Por debajo del 70% se exige una alternativa evaluada siempre que exista.
+Puede ser otro titular o un candidato, nunca el propio jugador. En lecturas
+nuevas desde el 15/12/2026, si la revisión completa no identifica ningún
+relevo válido, marcar `no_supported_alternative:true` en ese jugador de
+`review.selection.players`. Conservar todos los vínculos y el porcentaje.
+Verificar `alternative_status:"no_supported_option"` y `alternative:null` en
+la proyección. Registrar los IDs de `teams[].no_supported_alternative` en
+`checks`. Ver [regla y límites](../forecast-publish/selection-priority.md).
+Se mantienen once IDs distintos y una evaluación propia por jugador.
 La salud sigue separada y no interviene en ninguna de estas decisiones.
 
 Esta regla sustituye las prohibiciones anteriores de titular/alternativa en una

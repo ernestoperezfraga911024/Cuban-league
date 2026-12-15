@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-14",
+  "updated_on": "2026-12-15",
   "incidents": [
+    {
+      "code": "forecast-no-supported-alternative",
+      "status": "regression-tested-awaiting-run",
+      "flow": "forecasts",
+      "failure": "En el turno de las 06:00 de Miami del 15/12, el Atlético quedó pendiente tras agotar la corrección. Un titular quedó por debajo del 70% sin relevo compatible.",
+      "cause": "El umbral exigía siempre un relevo. La única pareja observada vinculaba a dos titulares y el otro jugador tenía un porcentaje superior.",
+      "prevention": "Revisar todos los vínculos antes del primer envío. Solo si falta un relevo válido, marcar no_supported_alternative en el titular. Verificar la confirmación del servidor antes de guardar y registrar el ID en checks.",
+      "tests": ["tests/forecast-producer.test.cjs", "tests/forecast-producer-db.test.cjs", "tests/forecast-v6-presentation.test.cjs", "tests/automation-methodology.test.cjs"],
+      "evidence": "La reproducción local conserva los porcentajes, los once titulares y el relevo válido en otro puesto. Pendiente de comprobar en una lectura nueva autorizada."
+    },
     {
       "code": "mister-private-balance-detail",
       "status": "regression-tested-awaiting-run",

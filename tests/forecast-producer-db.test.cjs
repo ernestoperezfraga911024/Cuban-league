@@ -6,7 +6,7 @@ const {SeasonGateway}=require('../scripts/forecast/season-gateway.cjs');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 // Import shared synthetic data without importing another test module.
 const {example}=require('./fixtures/forecast-producer.cjs');
-test('producer and gateway run against PostgreSQL v6 with the installed legacy hashes preserved',async()=>{
+test('producer and gateway run against PostgreSQL v6 with the installed legacy hashes preserved',async t=>{
  const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;
  create schema forecast_league;create schema forecast_season;create schema forecast_publish;
@@ -248,6 +248,50 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
   await assert.rejects(build(invert(p)),/Desempate J17/);
  }
  assert.equal((await build(duel(0))).players[6].id,j.roster[11].id);
+ const u=require('./fixtures/forecast-producer.cjs').uncoveredExample();
+ u.review.fixture=u.packet.expected_fixture=structuredClone(jf);
+ for(const source of Object.values(u.review.sources))source.observed_fixture=structuredClone(j.review.sources.futbolfantasy.observed_fixture);
+ const gap=compile(u.packet,u.review,u.roster,u.window).payload;
+ await assert.rejects(build(gap),/Falta alternativa/);
+ const privateDir=process.env.FORECAST_PRIVATE_MIGRATIONS;
+ await t.test('private builder accepts reviewed gaps, verifies original pairs and rolls back exactly',
+  {skip:privateDir?false:'Requires the private migration and rollback'},async()=>{
+   const migration=(name,sha)=>{
+    const sql=fs.readFileSync(path.join(privateDir,name),'utf8');
+    assert.equal(require('node:crypto').createHash('sha256').update(sql).digest('hex'),sha);
+    return sql;
+   };
+   await db.exec(migration('no-supported-alternative.sql','951910783ee43e6c8c4a7f203b7253ef1a789693e7ce8e3864b3685ef65764d9'));
+   assert.deepEqual(await build(prioritized.payload),baseline);
+   assert.deepEqual(await build(trial),result);
+   const pub=await build(gap),player=pub.players[6];
+   assert.equal(player.probability,67);
+   assert.equal(player.alternative,null);
+   assert.equal(player.alternative_status,'no_supported_option');
+   assert.equal(player.unavailable_options,undefined);
+   assert.equal(player.source_summary.length,4);
+   assert.equal(pub.players.filter(p=>p.alternative_status).length,1);
+   assert.equal(pub.candidates.length,1);
+   for(const mutate of [
+    (p,g)=>delete g.unavailable_options,
+    (p,g)=>g.unavailable_options=[u.roster[11].id],
+    (p,g)=>g.unavailable_options=[g.id],
+    (p,g)=>g.unavailable_options.push(g.unavailable_options[0]),
+    (p,g)=>g.unavailable_options=null,
+    (p,g)=>g.alternative={id:u.roster[11].id},
+    p=>p.proposal.players[0].unavailable_options=[],
+    p=>p.proposal.candidates=[],
+    p=>delete p.j17_pairs,
+    p=>p.j17_pairs[6][1]=u.roster[11].id
+   ]){
+    const bad=structuredClone(gap);mutate(bad,bad.proposal.players[6]);
+    await assert.rejects(build(bad),/alternativa|Excepción|Desempate J17/);
+   }
+   const empty=structuredClone(gap);empty.proposal.players[6].unavailable_options=[];
+   assert.deepEqual(await build(empty),pub);
+   await db.exec(migration('no-supported-alternative-rollback.sql','08c1c097dd4c1183bf55aebeb67b6594c3736f0418bd636f40a07136ebac6b3a'));
+   await assert.rejects(build(gap),/Falta alternativa/);
+  });
  await db.exec(read('docs/forecast-publish/j17-tiebreak-rollback.sql'));
  assert.deepEqual(await build(prioritized.payload),baseline);
  await assert.rejects(build(trial),/alternativa supera al titular/);

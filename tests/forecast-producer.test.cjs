@@ -5,6 +5,45 @@ const {SeasonGateway,literal,verifyPublication}=require('../scripts/forecast/sea
 const {runSeason}=require('../scripts/forecast/season-workflow.cjs');
 const {example}=require('./fixtures/forecast-producer.cjs');
 const produce=x=>compile(x.packet,x.review,x.roster,x.window);
+test('reviewed gap keeps 67%, including when the only other option starts elsewhere with a higher score',()=>{
+ const x=require('./fixtures/forecast-producer.cjs').uncoveredExample();
+ const slot=x.review.selection.players[6];
+ const p=produce(x).payload.proposal;
+ assert.equal(p.players[6].probability,67);
+ assert.equal(p.players[6].alternative,null);
+ assert.deepEqual(p.players[6].unavailable_options,[x.roster[7].id]);
+ assert.equal(p.players[7].id,x.roster[7].id);
+ assert.equal(p.candidates.length,1);
+ delete slot.alternative_ids;
+ assert.deepEqual(produce(x).payload.proposal.players[6].unavailable_options,[]);
+ delete slot.no_supported_alternative;
+ assert.throws(()=>produce(x),/falta alternativa evaluada/);
+});
+test('reviewed gap cannot hide direct or reversed pairs, incomplete layouts, or an eligible option',()=>{
+ const make=require('./fixtures/forecast-producer.cjs').uncoveredExample;
+ for(const src of ['futbolfantasy','jornadaperfecta']){
+  const x=make(),points=x.packet.layouts[src].points;
+  points.push({...points[6],kind:'alternative',name:x.roster[11].name});
+  assert.throws(()=>produce(x),/revisar alternativa observada/);
+  delete x.packet.layouts[src];
+  assert.throws(()=>produce(x),/comprobar las parejas|coordenadas|layout/i);
+ }
+ const x=make(),pair=x.packet.comuniate_alternatives.players[0];
+ pair.starter=x.roster[6].name;
+ assert.throws(()=>produce(x),/revisar alternativa observada/);
+ pair.starter=x.roster[7].name;
+ pair.name=x.review.sources.comuniate.alternatives[0].name=x.roster[6].name;
+ for(const src of Object.values(x.packet.observations))src[7].probability=67;
+ delete x.review.selection.players[6].alternative_ids;
+ assert.throws(()=>produce(x),/revisar alternativa observada/);
+ for(const mutate of [
+  y=>y.review.selection.players[6].alternative_id=y.roster[11].id,
+  y=>y.review.selection.players[6].no_supported_alternative=false,
+  y=>Object.values(y.packet.observations).forEach(src=>src[6].probability=70)
+ ]){
+  const y=make();mutate(y);assert.throws(()=>produce(y),/excepción de alternativa incompatible/);
+ }
+});
 test('producer builds v6 eleven, independent candidate and absent P11 without a zero vote',()=>{
  const x=example(),{payload}=produce(x);
  assert.equal(payload.method_version,'editorial-v6');
@@ -133,8 +172,8 @@ test('SQL gateway pins destination, quotes payload and sets recovery context in 
  assert.match(calls[2].query,/FOR UPDATE/);assert.match(calls[2].query,/Overlapping active recovery/);
  assert.equal(literal('$forecast$'),'$forecastx$$forecast$$forecastx$');
 });
-function mockGateway({mode='automatic',initial=null,deliveryError=false,corrupt=false}={}) {
- const x=example(),team=x.packet.team,key='season-test',calls=[],attempts=initial?[{team,outcome:initial,fixture_key:x.review.fixture.key,published_at:x.window.notBefore}]:[];
+function mockGateway({mode='automatic',initial=null,deliveryError=false,corrupt=false,x=example()}={}) {
+ const team=x.packet.team,key='season-test',calls=[],attempts=initial?[{team,outcome:initial,fixture_key:x.review.fixture.key,published_at:x.window.notBefore}]:[];
  let draft=initial?{run_key:key+'-'+team,payload:{method_version:'editorial-v4'},projection:{...produce(x).payload,method_version:'editorial-v4',team,players:produce(x).payload.proposal.players,evidence_at:x.window.notBefore,fixture_key:x.review.fixture.key}}:null,pub=null;
  const run={key,expected:[team],slot_at:x.window.notBefore,started_at:x.window.notBefore};
  const state=()=>({observed_at:x.window.notBefore,run,attempts:structuredClone(attempts),draft:structuredClone(draft),public:structuredClone(pub),recovery:null});
@@ -152,6 +191,37 @@ async function runMock(config,reviewChange) {
 }
 test('workflow completes validation/save/deliver/public verification; manual never counts as publication',async()=>{
  for(const mode of ['automatic','manual']){const r=await runMock({mode});assert.deepEqual(r.calls,['validate','save','deliver','finish']);assert.equal(r.result.counts[mode==='automatic'?'published':'ready'],1);assert.equal(r.result.publication_complete,mode==='automatic');}
+});
+test('runner verifies a reviewed gap before saving and reports it for checks',async()=>{
+ for(const confirmed of [false,true]){
+  const x=require('./fixtures/forecast-producer.cjs').uncoveredExample(),m=mockGateway({x});
+  const validate=m.gateway.validate;
+  const project=p=>p.proposal.players.map(({unavailable_options,...player})=>
+   confirmed&&unavailable_options?{...player,alternative_status:'no_supported_option'}:player);
+  const state=m.gateway.state;
+  m.gateway.state=async team=>{
+   const s=await state(team);
+   if(s.draft){
+    s.draft.projection.players=project(s.draft.payload);
+    if(s.public)s.public.payload.players=project(s.draft.payload);
+   }
+   return s;
+  };
+  m.gateway.validate=async(t,f,p)=>{
+   const result=await validate(t,f,p);
+   result.projection.players=project(p);
+   return result;
+  };
+  const result=await runSeason({gateway:m.gateway,makeCollector:async()=>({reader:{close(){},stats(){return{}}},
+   collector:{collect:async()=>x.packet}}),reviewTeam:async()=>x.review});
+  if(confirmed){
+   assert.equal(result.verified_publications,1);
+   assert.deepEqual(result.teams[0].no_supported_alternative,[x.roster[6].id]);
+  }else{
+   assert.equal(m.calls.includes('save'),false);
+   assert.match(result.teams[0].reason,/no confirmó las excepciones/);
+  }
+ }
 });
 test('saved draft delivers unchanged without collecting or re-evaluating legacy method',async()=>{
  const r=await runMock({initial:'saved'});assert.equal(r.collected,0);assert.deepEqual(r.calls,['deliver','finish']);assert.equal((await r.gateway.state()).draft.payload.method_version,'editorial-v4');

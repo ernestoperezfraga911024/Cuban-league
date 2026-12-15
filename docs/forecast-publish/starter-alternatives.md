@@ -14,7 +14,9 @@ conservan la evidencia. El inspector marca las autorreferencias resueltas por ID
 y no las presenta como apoyo táctico. No se omiten observaciones para eludir el
 validador ni se inventan identidades.
 
-Bajo70 sigue siendo necesaria una alternativa distinta y evaluada. En v6 su
+Por debajo del 70% se exige una alternativa distinta y evaluada si existe.
+Para lecturas nuevas sin relevo válido se aplica la
+[excepción revisada del 15/12](selection-priority.md). En v6 su
 evaluación puede estar en los once o entre los candidatos; un mismo ID no se
 duplica en esas dos listas. La vista muestra su único porcentaje junto al relevo.
 La selección mantiene once IDs y puestos distintos. Una autorreferencia ignorada

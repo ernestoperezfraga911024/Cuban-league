@@ -15,7 +15,7 @@ test('large bridge responses preserve full UTF-8 JSON and reject truncated, unex
 });
 test('Comuniate alternative text, explicit zero and absent percentages stay distinct',()=>{
  const html='<div class="cuerpo_campo"><div class="jugador_campo"><div class="nombre_jugador">Starter 90%<div class="alternativo">Camavinga</div><div class="alternativo">Robert Navarro 0%</div></div></div></div>';
- assert.deepEqual(comuniateAlternatives(html),[{name:'Camavinga',probability:null},{name:'Robert Navarro',probability:0}]);
+ assert.deepEqual(comuniateAlternatives(html),[{starter:'Starter 90%',name:'Camavinga',probability:null},{starter:'Starter 90%',name:'Robert Navarro',probability:0}]);
 });
 test('captured Comuniate alternative cannot silently become not_listed or gain an invented percentage',()=>{
  for(const mutate of [x=>x.review.sources.comuniate.alternatives=[],x=>x.review.sources.comuniate.alternatives[0].probability=50,x=>delete x.packet.comuniate_alternatives]){const x=example();mutate(x);assert.throws(()=>compile(x.packet,x.review,x.roster,x.window),/alternativa/);}

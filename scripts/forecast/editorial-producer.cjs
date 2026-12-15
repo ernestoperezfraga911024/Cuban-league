@@ -22,6 +22,52 @@ const fixtureOf = f => {
 };
 const probability = n => n === null || Number.isInteger(n) && n >= 0 && n <= 100;
 
+// Only for explicitly reviewed gaps. A missing link alone proves nothing.
+// Check both directions, including players who start elsewhere in the XI.
+function checkUncovered(packet, review, resolve, baseline, evaluated, ordered) {
+  const gaps = new Map();
+  const selected = new Set(baseline.players.map(p=>p.id));
+  ordered.players.forEach((slot,i)=>{
+    if (!Object.hasOwn(slot,'no_supported_alternative')) return;
+    const choice = baseline.players[i];
+    requireThat(slot.no_supported_alternative === true && slot.id === choice.id &&
+      !choice.alternative_id && evaluated.get(choice.id).probability < 70,
+      packet.team + ': excepción de alternativa incompatible con el puesto de ' + slot.id);
+    gaps.set(slot.id,new Set([slot.alternative_id,...(slot.alternative_ids || [])].filter(id=>id && id!==slot.id)));
+  });
+  if (!gaps.size) return gaps;
+  const starts = Object.fromEntries(BASE.map(src=>[src,new Set(packet.observations[src].map(p=>resolve(p.name)))]));
+  const link = (src,starter,other) => {
+    const a=resolve(starter), b=resolve(other);
+    requireThat(starts[src].has(a) && review.sources[src].alternatives.some(p=>p.name===other) &&
+      evaluated.has(a) && evaluated.has(b), src + ': pareja sin evaluar para ' + other);
+    if (a===b) return;
+    gaps.get(a)?.add(b);
+    gaps.get(b)?.add(a);
+  };
+  for (const src of ['futbolfantasy','jornadaperfecta']) {
+    const layout=packet.layouts?.[src], doc=packet.docs[src];
+    requireThat(layout && layout.sha256===doc.sha256 && layout.fetched_at===doc.fetched_at &&
+      layout.url===doc.url && Array.isArray(layout.points), src + ': falta comprobar las parejas');
+    const starters=layout.points.filter(p=>p.kind==='starter');
+    requireThat(starters.length===11 && new Set(starters.map(p=>resolve(p.name))).size===11 &&
+      starters.every(p=>starts[src].has(resolve(p.name)) && Number.isFinite(p.x) && Number.isFinite(p.y)),
+      src + ': puestos incompletos para revisar alternativas');
+    for (const alt of layout.points.filter(p=>p.kind==='alternative')) {
+      const owners=starters.filter(p=>p.x===alt.x && p.y===alt.y);
+      requireThat(owners.length===1 && Number.isFinite(alt.x) && Number.isFinite(alt.y),
+        src + ': pareja ambigua para ' + alt.name);
+      link(src,owners[0].name,alt.name);
+    }
+  }
+  for (const alt of packet.comuniate_alternatives.players) link('comuniate',alt.starter,alt.name);
+  for (const [id,others] of gaps) for (const other of others) {
+    requireThat(selected.has(other) && evaluated.get(other).probability>evaluated.get(id).probability,
+      packet.team + ': revisar alternativa observada para ' + id + ': ' + other);
+  }
+  return gaps;
+}
+
 // PostgreSQL jsonb text inserts one space after structural commas and colons.
 // Count those separators outside strings so the local 64 KiB gate agrees with SQL.
 function jsonbByteLength(value) {
@@ -171,10 +217,11 @@ function compile(packet, review, roster, window) {
     evaluated.set(id,{id,name:byId.get(id).name,probability,reason:'Cálculo de titularidad según las fuentes y votos observados.',assessment});
   }
   const baseline = prioritizeSlots(ordered.players,evaluated,message=>requireThat(false,team+': '+message));
+  const gaps = checkUncovered(packet,review,resolve,baseline,evaluated,ordered);
   const priority = applyJ17Tiebreak(f,baseline,evaluated);
   const finalSelected = new Set(priority.players.map(p=>p.id));
   const shape = chosen.formation.split('-').map(Number);
-  const missingAlternatives=priority.players.filter(choice=>evaluated.get(choice.id).probability<70&&
+  const missingAlternatives=priority.players.filter(choice=>evaluated.get(choice.id).probability<70&&!gaps.has(choice.id)&&
     (!evaluated.has(choice.alternative_id)||choice.id===choice.alternative_id));
   requireThat(!missingAlternatives.length,missingAlternatives.map(choice=>{
     const player=evaluated.get(choice.id);
@@ -182,12 +229,15 @@ function compile(packet, review, roster, window) {
   }).join('; '));
   const players = priority.players.map((choice,i) => {
     const player = evaluated.get(choice.id), slot = i + 1;
+    const position=slot === 1 ? 'GK' : slot <= 1 + shape[0] ? 'DF' : slot > 11 - shape.at(-1) ? 'FW' : 'MF';
+    if (gaps.has(choice.id)) return {...player,slot,position,alternative:null,
+      unavailable_options:[...gaps.get(choice.id)],
+      reason:'Las fuentes no respaldan una alternativa válida para este puesto.'};
     let alternative = null;
     if (player.probability < 70) {
-      requireThat(evaluated.has(choice.alternative_id) && choice.id!==choice.alternative_id, `${team}: falta alternativa evaluada para ${player.name} (${player.probability}%)`);
       alternative = {id:choice.alternative_id,name:byId.get(choice.alternative_id).name};
     }
-    return {...player,slot,position:slot === 1 ? 'GK' : slot <= 1 + shape[0] ? 'DF' : slot > 11 - shape.at(-1) ? 'FW' : 'MF',alternative};
+    return {...player,slot,position,alternative};
   });
   const candidates = all.filter(id => !finalSelected.has(id)).map(id => evaluated.get(id));
   const disagreements = all.filter(id => new Set(sources.slice(0,3).map(s => s.starter_ids.includes(id))).size > 1).length;
