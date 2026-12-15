@@ -201,3 +201,100 @@ test('sin pronóstico publicado o sin simulaciones no inventa porcentajes ni con
   const bars=historyBars([{day:1,base:null},{day:2,base:0},{day:3,base:-1}]);
   assert.match(bars,/empty/);assert.match(bars,/<b>0<\/b>/);assert.match(bars,/minus/);
 });
+
+test('el estilo se comparte entre vistas, se recuerda por jornada y no cambia el mercado ni las peticiones',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
+  const original=global.document;
+  global.document=w.document;
+  let visit,requests=0;
+  t.after(()=>{visit?.abort();global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(global,'fetch',async()=>{requests++;return {ok:true,json:async()=>[]};});
+  const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
+  const selected=()=>find('[data-style][aria-pressed=true]').dataset.style;
+  const open=async()=>{
+    visit?.abort();
+    visit=new w.AbortController();
+    start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+      points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+      readSports:async()=>({scoring:a.scoring,calendar:[]})});
+    await new Promise(resolve=>setImmediate(resolve));
+  };
+  await open();
+  assert.equal(selected(),'balanced');
+  assert.deepEqual([...el.querySelectorAll('[data-style]')].map(b=>b.textContent),['Conservador','Equilibrado','Agresivo']);
+  const initial=find('.dd-pick').textContent;
+  find('[data-style=safe]').click();
+  assert.match(find('.dd-tip').textContent,/más difíciles/);
+  find('[data-view=team]').click();
+  assert.equal(selected(),'safe');
+  find('[data-act=compare]').click();
+  find('[data-style=bold]').click();
+  assert.equal(selected(),'bold');
+  assert.match(find('.dd-tip').textContent,/más favorables/);
+  find('[data-view=free]').click();
+  assert.ok(find('[data-area=coach]').hidden);
+  find('[data-view=captains]').click();
+  assert.equal(selected(),'bold');
+  assert.equal(requests,3);
+  assert.equal(w.localStorage.length,1);
+  const key=w.localStorage.key(0);
+  assert.equal(w.localStorage.getItem(key),'17:bold');
+  await open();
+  assert.equal(selected(),'bold');
+  find('[data-style=balanced]').click();
+  assert.equal(find('.dd-pick').textContent,initial);
+  w.localStorage.setItem(key,'16:bold');
+  await open();
+  assert.equal(selected(),'balanced');
+  assert.equal(w.localStorage.length,1);
+  Object.defineProperty(w,'localStorage',{get(){throw new Error('disabled');}});
+  await open();
+  find('[data-style=safe]').click();
+  assert.equal(selected(),'safe');
+});
+
+test('la revisión privada permanece intacta al cambiar de estilo o simular un precio',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
+  const doc=global.document,visit=new w.AbortController();
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=doc;w.close();});
+  const kickoff=a.round.start,at=kickoff-47*3600000,stamp=new Date(at).toISOString();
+  t.mock.method(Date,'now',()=>at);
+  a.market.capturedAt=a.scoring.at=stamp;
+  a.market.players.forEach(p=>{p.ownerId=p.ownerId==='owner'?'4776132':null;});
+  a.participant=undefined;
+  a.rows[0].participant_name='Ernesto';
+  const forecasts=[...a.round.clubs].map(([team,f])=>({
+    team,home:f.home?team:f.opponent,away:f.home?f.opponent:team,season:'2026-27',matchday:17,
+    kickoff_at:new Date(kickoff).toISOString(),status:'published',
+    players:a.catalog.players.slice(0,11).map(p=>({id:p.id,probability:90}))
+  }));
+  t.mock.method(global,'fetch',async url=>({ok:true,json:async()=>url.pathname.endsWith('forecast_season_public')?forecasts:[]}));
+  const tools=require('../director/brief.mjs');
+  const initial=analyze(prepare({...a,now:at}));
+  const model=tools.snapshot(initial.xi);
+  const report={version:'director-v1',day:17,kickoff:new Date(kickoff).toISOString(),stage:48,marketAt:stamp,
+    createdAt:stamp,status:'complete',reason:'Prueba',risk:'Prueba',model,pick:{...model,captain:model.alt}};
+  const before=JSON.stringify(report);
+  const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
+  start(el,{visit,config,verify:()=>true,market:{read:async()=>a.market},reportTools:tools,
+    points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+    readPrivate:async()=>({scoring:a.scoring,calendar:[],reports:[report]})});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(find('[data-text=report]').textContent,'Aplicado al once');
+  assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.alt);
+  find('[data-style=bold]').click();
+  assert.equal(find('[data-text=report]').textContent,'Solo consulta');
+  assert.match(find('[data-text=difference]').textContent,/Brazalete/);
+  assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.captain);
+  find('[data-field=value]').value='12';
+  find('[data-act=apply]').click();
+  assert.equal(find('[data-style=bold]').getAttribute('aria-pressed'),'true');
+  assert.equal(find('[data-text=report]').textContent,'Simulación activa');
+  find('[data-act=restore]').click();
+  find('[data-style=balanced]').click();
+  assert.equal(find('[data-text=report]').textContent,'Aplicado al once');
+  assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.alt);
+  assert.equal(JSON.stringify(report),before);
+});

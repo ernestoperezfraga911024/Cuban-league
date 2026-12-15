@@ -1,8 +1,9 @@
-import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=281';
+import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=283';
 import {breakdown,comparison,equation} from './insights.mjs?v=281';
-import {pitch,playerReport} from './pitch.mjs?v=281';
+import {pitch,playerReport} from './pitch.mjs?v=283';
 import {upcoming} from './round.mjs?v=275';
 import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=277';
+import {styles,coach,coachAvailable} from './coach.mjs?v=283';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=281';
 
@@ -76,6 +77,13 @@ const markup=participant=>`
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
   </div>
+  <section class="dd-coach" data-area="coach" hidden>
+    <div><b id="dd-style-title">Estilo del entrenador</b><span data-text="projection"></span></div>
+    <div class="dd-styles" role="group" aria-labelledby="dd-style-title">
+      ${styles.map(s=>`<button type="button" data-style="${s.id}" aria-pressed="false">${icon(s.icon)}${s.label}</button>`).join('')}
+    </div>
+    <div role="status" aria-atomic="true"><span data-text="goal"></span><span data-text="difference"></span></div>
+  </section>
   <div data-area="funds" hidden>
     <div class="dd-options"><small data-text="reading"></small>
       ${participant?'':'<button type="button" data-act="auto" hidden>Usar saldo de Mister</button>'}</div>
@@ -106,7 +114,8 @@ const markup=participant=>`
     <p>La media es la suma de las notas de Mister dividida entre los partidos puntuados. Para prever la próxima nota combinamos la temporada (25 %), las cinco últimas notas (15 %), local o visitante (15 %), cómo puntúa su posición contra el rival (20 %), la mediana (20 %) y la titularidad (5 %).</p>
     <p>Para evitar que un partido aislado mande, la temporada incorpora el equivalente de tres notas de la posición. La forma reciente y el campo incluyen tres y cuatro notas de referencia de la temporada, respectivamente. El rival se suaviza con 24 y la mediana con dos. Si falta una muestra se conserva la referencia.</p>
     <p>El 5 % combina el rendimiento de inicio y de suplente. Sin pronóstico usamos los últimos cuatro onces oficiales, con un acierto y un fallo adicionales. Para capitán se requieren dos puntuaciones, al menos un 60 % y ninguna duda médica. Lesionados, sancionados o con 0 % quedan fuera. El resto de la proyección no se vuelve a multiplicar por la titularidad.</p>
-    <p>Elegimos por los puntos extra esperados para el once. Las simulaciones de riesgo usan la frecuencia de salir de inicio y, en caso de suplencia, la de entrar o quedarse sin jugar. Añadimos tres casos de referencia para estabilizar cada grupo. Comparamos las notas posibles de forma independiente, sin modelar lesiones de última hora ni relaciones entre compañeros. El riesgo de ausencia debe revisarse antes del cierre.</p>
+    <p>Equilibrado usa el cálculo habitual. Para ordenar a cada futbolista y su bono, los otros estilos combinan un 70 % de la proyección habitual con un 30 % de la media de su peor cuarto de escenarios (Conservador) o del mejor (Agresivo). Los puntos que ves siempre son la proyección original. El estilo solo afecta al once y al capitán. Se recuerda en este navegador para tu perfil y esta jornada.</p>
+    <p>Las simulaciones de riesgo usan la frecuencia de salir de inicio y, en caso de suplencia, la de entrar o quedarse sin jugar. Añadimos tres casos de referencia para estabilizar cada grupo. Comparamos las notas posibles de forma independiente, sin modelar lesiones de última hora ni relaciones entre compañeros. El riesgo de ausencia debe revisarse antes del cierre.</p>
     <p>Comparamos ${participant?'los esquemas utilizados en la liga':'tus esquemas anteriores'} con el mejor capitán antes y después de cada fichaje individual. Para aconsejar la compra pedimos al menos un punto de mejora, dos muestras y un pronóstico publicado de al menos el 70 %. Los precios de jugadores libres son referencias. Verifica subasta y protección en Mister.</p>
     <p>Los goles de LaLiga se comparan por campo con la media de la competición. Sirven para valorar el partido y no se suman como puntos adicionales.</p>
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
@@ -118,6 +127,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
   let reading=null,venues=null,manual=false,original,reports=[],history=[];
   let duel=false,duelIds=[];
+  let style='balanced',styleDay;
+  const styleKey='cuban-league:coach:2026-27:'+(participant?.id??1);
   const prices=new Map();
   panel.innerHTML=markup(participant);
   const find=key=>panel.querySelector('[data-'+key+']');
@@ -127,6 +138,33 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const output=area('output');
   const tabs=panel.querySelector('.dd-tabs');
   const extras=area('tools');
+  const coachBox=area('coach');
+  const styleButtons=coachBox.querySelectorAll('[data-style]');
+  function showStyle(reference){
+    const available=coachAvailable(reference);
+    const current=result.style||'balanced';
+    for(const b of styleButtons){
+      b.disabled=!available&&b.dataset.style!=='balanced';
+      b.setAttribute('aria-pressed',String(b.dataset.style===current));
+    }
+    const plan=result.xi||result.draft,previous=reference.xi||reference.draft;
+    message('projection',plan?(result.xi?'XI':'Subtotal')+' · '+num(plan.total)+' pts':'');
+    message('goal',available?styles.find(s=>s.id===current).goal:'Faltan datos de riesgo para comparar estilos.');
+    let change='';
+    if(result.style){
+      const incoming=plan.lineup.filter(p=>!previous.lineup.includes(p));
+      const outgoing=previous.lineup.filter(p=>!plan.lineup.includes(p));
+      const parts=[];
+      if(incoming.length===1)parts.push('Entra '+incoming[0].name+' por '+outgoing[0].name);
+      else if(incoming.length)parts.push(incoming.length+' cambios en el once');
+      if(incoming.length===1&&plan.captain===incoming[0])parts[0]+=' y toma el brazalete';
+      else if(plan.captain!==previous.captain)parts.push(plan.captain?'Brazalete para '+plan.captain.name:'Sin capitán');
+      const delta=plan.total-previous.total;
+      if(Math.abs(delta)>=.05)parts.push(added(delta)+' pts frente a Equilibrado');
+      change=parts.length?parts.join(' · ')+'.':'Misma elección que en Equilibrado.';
+    }
+    message('difference',change);
+  }
   // Keep the same disclosure state and simulator fields in both layouts.
   function showOutput(html){
     output.innerHTML=html;
@@ -161,8 +199,12 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
     const current=tools?.currentReports(reports,round,now)??[];
     const latest=current.find(r=>r.stage!==25),reviewDeal=current.find(r=>r.stage===25);
-    const reviewed=simulated.length||buy?null:tools?.reconcile(original,latest,now);
-    result=reviewed||original;
+    const review=simulated.length||buy?null:tools?.reconcile(original,latest,now);
+    const reference=review||original;
+    result=buy?original:coach(reference,style,original);
+    const reviewed=result.style?null:review;
+    coachBox.hidden=buy;
+    if(!buy)showStyle(reference);
     const {xi,draft,captains}=result;
     const plan=xi||draft;
     const areaBrief=area('brief');
@@ -173,9 +215,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(areaBrief&&!areaBrief.hidden){
       const focus=mode==='deals'?reviewDeal:latest;
       const pending=round.start-48*hour;
-      message('report',simulated.length?'Simulación activa':reviewed?'Aplicado al once':
+      message('report',simulated.length?'Simulación activa':result.style&&focus?'Solo consulta':reviewed?'Aplicado al once':
         focus?'Disponible':now<pending?'Previa · '+time(pending):current.length?'Ver estado':'Pendiente');
-      area('report').innerHTML=tools.brief({round,reports,now,applied:!!reviewed,simulation:simulated.length>0,history,escape,mode,dealReady});
+      area('report').innerHTML=tools.brief({round,reports,now,applied:!!reviewed,simulation:simulated.length>0||!!result.style,history,escape,mode,dealReady});
     }
     if(captains.length<2)duel=false;
     panel.dataset.mode=duel?'duel':mode;
@@ -243,7 +285,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const benchRows=bench.map(p=>row(p,mode,null,venues)).join('');
       if(plan){
         html+='<div class="dd-layout">'+pitch(result,{escape,portrait,state})+'<div class="dd-side">'+
-          pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),reviewed,escape)+
+          pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),reviewed,escape,result.style)+
           (bench.length?disclosure('shirt','Banquillo',benchRows,bench.length===1?'1 jugador':bench.length+' jugadores'):'')+
           compareLink(captains.length)+'</div></div>';
       }else html+='<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p><h4>Plantilla</h4>'+benchRows;
@@ -251,14 +293,14 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(leader){
         const alt=captains.find(p=>p!==leader);
         const pair=pairFor(captains,leader,duelIds);
-        const advice=reviewed?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):
+        const advice=reviewed||result.style?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):
           explain(captainAdvice(leader,alt,venues));
         const risk=comparison(result,escape);
         html+='<div class="dd-layout"><div class="dd-primary">';
         if(duel){
           duelIds=pair.map(p=>p.id);
           html+=duelView(result,leader,pair,{escape,portrait});
-        }else html+=captainCard(leader,alt,xi&&leader.probability!==null,reviewed,{escape,portrait,match});
+        }else html+=captainCard(leader,alt,xi&&leader.probability!==null,reviewed,{escape,portrait,match},result.style);
         html+='</div><div class="dd-side">';
         if(!duel)html+=compareLink(captains.length);
         html+=disclosure('shirt','Ver '+countLabel(captains.length),captains.map(p=>row(p,mode,null,venues)).join(''))+
@@ -296,7 +338,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(area('brief')){area('brief').hidden=true;area('report').replaceChildren();}
     clearTimeout(timer);
     message('week','Actualizando…');message('source','');message('scenario','');
-    area('funds').hidden=area('price').hidden=tabs.hidden=true;
+    coachBox.hidden=area('funds').hidden=area('price').hidden=tabs.hidden=true;
     panel.append(extras);
     output.replaceChildren();
     const reload=find('act="refresh"');
@@ -320,6 +362,15 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(participant&&(!base.scoredAt||!verify()))throw Error('league_input_unavailable');
       prices.clear();
       original=result=analyze(base);
+      if(styleDay!==round.day){
+        styleDay=round.day;
+        style='balanced';
+        duelIds=[];
+        try{
+          const saved=panel.ownerDocument.defaultView.localStorage.getItem(styleKey);
+          style=styles.find(s=>saved===styleDay+':'+s.id)?.id||'balanced';
+        }catch{} // A blocked storage API still allows in-memory switching.
+      }
       reports=tools&&Array.isArray(facts?.reports)?facts.reports:[];
       history=reports.filter(r=>r?.version==='director-v1'&&r.stage===1&&Date.parse(r.kickoff)<=now&&Number.isInteger(r.day))
         .slice(0,5).map(r=>tools.assess(r,points.snapshot().model,context.past,facts?.scoring,facts?.calendar)).filter(Boolean);
@@ -380,6 +431,15 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(act==='refresh'){void load(true);return;}
     if(!result)return;
     if(Date.now()>=result.round.start){void load(true);return;}
+    if(button.dataset.style){
+      const next=button.dataset.style;
+      if(button.disabled||next===style||!styles.some(s=>s.id===next))return;
+      style=next;
+      duelIds=[];
+      try{panel.ownerDocument.defaultView.localStorage.setItem(styleKey,styleDay+':'+style);}catch{}
+      render();
+      return;
+    }
     if(act==='close-report'){button.closest('.dd-report').close();return;}
     if(mode==='team'&&button.hasAttribute('data-starter')){
       const player=result.own[Number(button.dataset.starter)];
