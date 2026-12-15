@@ -1,6 +1,8 @@
 import {clubByCode,timeline} from './fixtures.mjs?v=276';
 
 export const weights=Object.freeze({season:25,recent:15,venue:15,opponent:20,typical:20,starter:5});
+// Internal ceiling, never a published probability. See docs/automation/director.md.
+export const unlistedStartCap=.10;
 const hour=3600000;
 const mean=a=>a.reduce((n,x)=>n+x,0)/a.length;
 function observe(buckets,key,score){
@@ -80,7 +82,7 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market}){
     const last=history.filter(g=>g.role&&g.role!=='u').slice(-4);
     const starterCount=last.filter(g=>g.role==='s').length;
     const availability=last.length?{starts:starterCount,games:last.length}:{};
-    if(last.length&&p.probability===null&&p.chance>0)
+    if(last.length&&p.probability===null&&!p.unlistedBy&&p.chance>0)
       availability.chance=Math.min(p.status==='doubt' ? .5 : 1,(starterCount+1)/(last.length+2));
     const bare={...p,...availability,scores,recent,history,adjustment:0};
     if(!p.fixture||!scores.length)return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0}};
@@ -90,12 +92,11 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market}){
     const rival=pool.get(p.position+'/'+p.fixture.opponent)||[];
     const sorted=[...scores].sort((a,b)=>a-b);
     const middle=sorted.slice(Math.floor((scores.length-1)/2),Math.floor(scores.length/2)+1);
-    // Only this term sees the projected starting probability. The other 95%
-    // remain identical when the forecast changes. No second discount.
+    // The normal six factors keep the starting component at 5%.
     const starting=shrink(starts,season,3);
     const reserve=shrink(subs,priors.get(p.position+'/bench')||season,3);
-    // Scenario probabilities describe risk, never enter the optimizer. Split
-    // the non-start distribution into unused and played off the bench.
+    // The reserve distribution already includes confirmed absences at zero.
+    // Separate those from substitute appearances for the risk explanation.
     const absences=history.filter(g=>g.role==='x').length;
     const priorAbsence=expected(priors.get(p.position+'/absence')||[[0,1]]);
     const unused=(1-bare.chance)*(absences+3*priorAbsence)/(subs.length+3);
@@ -107,8 +108,14 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market}){
       starter:mix([[starting,bare.chance],[reserve,1-bare.chance]])
     };
     const counts=[scores.length,recent.length,venue.length,rival.length,scores.length,starts.length+subs.length];
-    const parts=Object.entries(components).map(([key,d],i)=>({key,n:counts[i],weight:weights[key],value:expected(d)}));
-    const outcomes=mix(Object.entries(components).map(([key,d])=>[d,weights[key]/100]));
+    // A complete forecast with no supporting source calls for the role
+    // scenarios themselves. Do not multiply the usual projection a second time.
+    const parts=bare.unlistedBy?[
+      {key:'startRole',n:starts.length,weight:100*bare.chance,value:expected(starting)},
+      {key:'reserveRole',n:subs.length,weight:100*(1-bare.chance),value:expected(reserve)}
+    ]:Object.entries(components).map(([key,d],i)=>({key,n:counts[i],weight:weights[key],value:expected(d)}));
+    const outcomes=bare.unlistedBy?scenarios.outcomes:
+      mix(Object.entries(components).map(([key,d])=>[d,weights[key]/100]));
     const base=expected(outcomes);
     const premiums={3:2*base,2:base,1.5:expected(outcomes,x=>Math.round(1.5*x)-x)};
     return {...bare,parts,scenarios,average:mean(scores),outcomes,base,premiums,supported:bare.chance>0};

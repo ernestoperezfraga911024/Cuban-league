@@ -1,6 +1,6 @@
 // Local choices only. Scores, eligibility and price bands always come from core.
-import {bestXI} from './core.mjs?v=277';
-import {num} from './advice.mjs?v=281';
+import {bestXI} from './core.mjs?v=285';
+import {num} from './advice.mjs?v=285';
 
 export const styles=[
   {id:'safe',label:'Conservador',icon:'shield',goal:'Prioriza la regularidad en los días difíciles.'},

@@ -188,7 +188,7 @@ test('scoped responsive CSS parses and public script/style versions match offlin
   assert.equal(layer['pointer-events'],'none');
   assert.match(css,/prefers-reduced-motion: reduce/);assert.match(css,/100dvh/);
   for(const file of ['month-award.js','month-award.css','viewer-profile.js','app.js']){
-    const version=file==='app.js'?'284-20261215-desafio':file.startsWith('month-award.')?'262-20261202-award-floating':'259-20261202-month-award';
+    const version=file==='app.js'?'285-20261215-titularidad':file.startsWith('month-award.')?'262-20261202-award-floating':'259-20261202-month-award';
     const ref=`${file}?v=${version}`;assert.ok(read('index.html').includes(ref));assert.ok(read('sw.js').includes(ref));
   }
 });

@@ -1,17 +1,18 @@
-import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=283';
-import {breakdown,comparison,equation} from './insights.mjs?v=281';
-import {pitch,playerReport} from './pitch.mjs?v=283';
-import {upcoming} from './round.mjs?v=275';
-import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=277';
-import {styles,coach,coachAvailable} from './coach.mjs?v=283';
+import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=285';
+import {breakdown,comparison,equation} from './insights.mjs?v=285';
+import {pitch,playerReport} from './pitch.mjs?v=285';
+import {upcoming} from './round.mjs?v=285';
+import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=285';
+import {styles,coach,coachAvailable} from './coach.mjs?v=285';
 
-import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=281';
+import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=285';
 
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
 const added=n=>n==null?'—':(n>0?'+':'')+num(n);
 const time=n=>new Date(n).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
-const state=p=>p.status==='injured'?'Lesionado':p.status==='suspended'?'Sancionado':p.status==='doubt'?'Duda':
+const state=p=>p.status==='injured'?'Lesionado':p.status==='suspended'?'Sancionado':
+  p.unlistedBy?'Riesgo alto · 0 de '+p.unlistedBy+' fuentes':p.status==='doubt'?'Duda':
   p.probability!==null?p.probability+' % titular':p.games?p.starts+'/'+p.games+' titular':'Sin pronóstico';
 const match=p=>p.rival?(p.fixture.home?'Recibe a ':'Visita a ')+escape(p.rival):'Rival pendiente';
 function limits(p){
@@ -115,7 +116,8 @@ const markup=participant=>`
     <p>El extra es lo que añade el brazalete al once. Se redondea cada puntuación histórica multiplicada antes de restar su base. Usamos ×3 por debajo de 5 M, ×2 de 5 a 10 M y ×1,5 por encima. Comprueba el multiplicador en Mister al inicio.</p>
     <p>La media es la suma de las notas de Mister dividida entre los partidos puntuados. Para prever la próxima nota combinamos la temporada (25 %), las cinco últimas notas (15 %), local o visitante (15 %), cómo puntúa su posición contra el rival (20 %), la mediana (20 %) y la titularidad (5 %).</p>
     <p>Para evitar que un partido aislado mande, la temporada incorpora el equivalente de tres notas de la posición. La forma reciente y el campo incluyen tres y cuatro notas de referencia de la temporada, respectivamente. El rival se suaviza con 24 y la mediana con dos. Si falta una muestra se conserva la referencia.</p>
-    <p>El 5 % combina el rendimiento de inicio y de suplente. Sin pronóstico usamos los últimos cuatro onces oficiales, con un acierto y un fallo adicionales. Para capitán se requieren dos puntuaciones, al menos un 60 % y ninguna duda médica. Lesionados, sancionados o con 0 % quedan fuera. El resto de la proyección no se vuelve a multiplicar por la titularidad.</p>
+    <p>El 5 % combina el rendimiento de inicio y de suplente. Si falta el pronóstico del equipo, usamos sus últimos cuatro partidos y añadimos una titularidad y una suplencia para suavizar el cálculo. Para capitán se requieren dos puntuaciones, al menos un 60 % y ninguna duda médica. Lesionados, sancionados o con 0 % quedan fuera. El resto de la proyección no se vuelve a multiplicar por la titularidad.</p>
+    <p>Si el equipo tiene al menos tres onces completos y ninguna fuente lo incluye como titular o alternativa, estimamos un 10 % de titularidad. En ese caso calculamos los puntos según lo que suele sumar al salir de inicio o desde el banquillo, contando también los partidos sin jugar. Si vuelve a aparecer, recupera el cálculo habitual.</p>
     <p>Equilibrado usa el cálculo habitual. Para ordenar a cada futbolista y su bono, los otros estilos combinan un 70 % de la proyección habitual con un 30 % de la media de su peor cuarto de escenarios (Conservador) o del mejor (Agresivo). Los puntos que ves siempre son la proyección original. El estilo solo afecta al once y al capitán. Se recuerda en este navegador para tu perfil y esta jornada.</p>
     <p>Las simulaciones de riesgo usan la frecuencia de salir de inicio y, en caso de suplencia, la de entrar o quedarse sin jugar. Añadimos tres casos de referencia para estabilizar cada grupo. Comparamos las notas posibles de forma independiente, sin modelar lesiones de última hora ni relaciones entre compañeros. El riesgo de ausencia debe revisarse antes del cierre.</p>
     <p>Comparamos ${participant?'los esquemas utilizados en la liga':'tus esquemas anteriores'} con el mejor capitán antes y después de cada fichaje individual. Para aconsejar la compra pedimos al menos un punto de mejora, dos muestras y un pronóstico publicado de al menos el 70 %. Los precios de jugadores libres son referencias. Verifica subasta y protección en Mister.</p>
@@ -161,7 +163,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const options=archive;
     challenge.innerHTML='<small role="status">Cargando el desafío…</small>';
     try{
-      const ui=await import('./challenge.mjs?v=284');
+      const ui=await import('./challenge.mjs?v=285');
       if(!task.signal.aborted)await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,escape,portrait,...options});
     }catch{
       if(!task.signal.aborted){
@@ -263,10 +265,12 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     panel.dataset.mode=duel?'duel':mode;
     const leader=plan?plan.captain:captains[0];
     const totalKnown=own.filter(p=>p.probability!==null).length;
+    const unlisted=own.filter(p=>p.unlistedBy).length;
     const provisional=totalKnown!==own.length;
     const warning=now-result.capturedAt>86400000?'Precios de hace más de 24 h. Actualiza antes de decidir.':'';
     let html=warning?'<p class="dd-alert">'+warning+'</p>':'';
-    const source='<p class="dd-note">'+(provisional?'Provisional · ':'')+totalKnown+'/'+own.length+' con pronóstico de J'+round.day+'. Las fracciones indican titularidades recientes.</p>'+
+    const source='<p class="dd-note">'+(provisional?'Provisional · ':'')+totalKnown+'/'+own.length+' con pronóstico de J'+round.day+'. '+
+      (unlisted?unlisted+' sin respaldo de las fuentes. ':'')+'Las fracciones indican titularidades recientes.</p>'+
       (venues?'<small>Goles · <a href="https://www.laliga.com/laliga-easports/clasificacion" target="_blank" rel="noreferrer">LaLiga</a> · '+time(venues.at)+' Miami</small>':'<small>Sin datos recientes de goles por campo.</small>');
     if(draft)html+='<p class="dd-alert">Once incompleto · '+draft.lineup.length+'/11 disponibles. Para un '+escape(draft.formation)+
       ' necesitas '+draft.gaps.map(pos=>({PT:'un portero',DF:'un defensa',MC:'un medio',DL:'un delantero'})[pos]).join(' · ')+
@@ -282,7 +286,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(!funds){showOutput(html);area('sources').innerHTML=source;return;}
       const free=mode==='free';
       const {list:shown,pick:choice,stale,locked}=shortlist(result,funds,free,now,field('position').value);
-      const pending=shown.find(p=>p.probability===null&&p.gain>=1&&p.scores.length>=2&&p.chance>0);
+      const pending=shown.find(p=>p.probability===null&&!p.unlistedBy&&p.gain>=1&&p.scores.length>=2&&p.chance>0);
       const advice=locked?'Plazo cerrado':stale?'Revisa los precios':!xi?'Once incompleto':
         choice?(free?'Vigilar a ':'Estudiar a ')+escape(choice.name):pending?'Esperar a los pronósticos':'Conservar el saldo';
       html+=`<div class="dd-verdict"><b>${advice}</b><small>${shown.length} ${free?'libres por valor de mercado':'cláusulas dentro del presupuesto'}${!locked&&!stale&&choice?' · '+added(choice.gain)+' pts al once':''}</small></div>`;

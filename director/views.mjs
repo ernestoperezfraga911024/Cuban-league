@@ -1,8 +1,8 @@
 // Presentation only. All estimates and simulation results come from the current XI.
-import {num,mult,priceWatch} from './advice.mjs?v=281';
-import {historyBars,percent} from './insights.mjs?v=281';
+import {num,mult,priceWatch} from './advice.mjs?v=285';
+import {historyBars,percent} from './insights.mjs?v=285';
 import {simulate,trials} from './simulate.mjs?v=276';
-import {styleTip} from './coach.mjs?v=283';
+import {styleTip} from './coach.mjs?v=285';
 
 const icons={
   shield:'M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6Z M8.5 12l2.5 2.5 4.5-5',

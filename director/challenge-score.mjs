@@ -1,5 +1,5 @@
 // Results use the immutable one-hour selections, never the current optimizer.
-import {decode} from './projection.mjs?v=276';
+import {decode} from './projection.mjs?v=285';
 import {timeline} from './fixtures.mjs?v=276';
 
 export const mainKeys=owner=>owner?['human','balanced','review']:['human','balanced'];
