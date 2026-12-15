@@ -32,9 +32,9 @@ export function breakdown(p){
   if(!p?.parts)return '';
   const total=p.scores.reduce((sum,x)=>sum+x,0);
   const bars=historyBars(p.history);
-  const shares=p.unlistedBy&&roleShares(p.scenarios);
+  const shares=p.byRole&&roleShares(p.scenarios);
   const fields=p.parts.map(part=>`<div><span>${part.key==='venue'?(p.fixture.home?'En casa':'Fuera de casa'):label[part.key]}</span>
-    <span>${part.weight} %</span><span>${num(part.value,2)}</span><b>${num(part.value*part.weight/100,2)}</b></div>`).join('');
+    <span>${part.weight.toLocaleString('es-ES',{maximumFractionDigits:2})} %</span><span>${num(part.value,2)}</span><b>${num(part.value*part.weight/100,2)}</b></div>`).join('');
   return `<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
     <b>${total} puntos ÷ ${p.scores.length} ${p.scores.length===1?'partido':'partidos'} = ${num(p.average,2)} de media</b>
     <div class="dd-bars" aria-label="Puntos de Mister por fecha de partido">${bars}</div>
@@ -43,7 +43,7 @@ export function breakdown(p){
     <div><b>Proyección</b><span>100 %</span><span></span><b>${num(p.base,2)}</b></div></div>
     <small>Cada aporte es la estimación por su peso. Redondeamos al mostrar. Las muestras pequeñas se acercan a la media de su posición o a su temporada.</small>
     ${shares?`<div class="dd-chances"><span>Titular <b>${shares[0]}</b></span><span>Entra <b>${shares[1]}</b></span><span>Sin jugar <b>${shares[2]}</b></span></div>
-    <p>Estimación del Director. Si no es titular, combinamos sus puntos desde el banquillo con los partidos sin minutos, que aportan cero al once. Su media de Mister se conserva.</p>`:
+    <p>Con menos del 70 % de opciones de ser titular, calculamos cuánto suele sumar de inicio y desde el banquillo. Si se queda sin jugar, suma cero. Su media de Mister se conserva.</p>`:
     `<p>Para la temporada usamos sus ${p.scores.length} notas y tres de referencia de su posición. Hay ${p.parts[2].n} ${p.parts[2].n===1?'partido':'partidos'} ${p.fixture.home?'en casa':'fuera'} y ${p.parts[3].n} notas de jugadores de su posición contra el rival.</p>`}
     </details>`;
 }
@@ -61,7 +61,7 @@ export function comparison(result,escape){
     <h4>Riesgo · 10.000 simulaciones</h4>
     ${best?.scenarios?`<p>Escenarios para ${escape(best.name)}</p>
     <div class="dd-chances"><span>Titular <b>${shares[0]}</b></span><span>Entra <b>${shares[1]}</b></span><span>Sin jugar <b>${shares[2]}</b></span></div>
-    <small>${best.probability===null?'Estimación provisional según sus últimas titularidades.':'Con el pronóstico de titularidad vigente.'} Aquí simulamos si juega y cómo puntúa en cada caso. El riesgo se muestra aparte y no descuenta puntos del once.</small>`:''}
+    <small>${best.probability===null?'Estimación provisional según sus últimas titularidades.':'Con el pronóstico de titularidad vigente.'} Aquí simulamos si juega y cómo puntúa en cada caso. La simulación no aplica un segundo descuento al once.</small>`:''}
     <div class="dd-grid"><div><span>Candidato</span><span>Mejor<br>extra</span><span>Más de<br>15 pts</span><span>0 pts<br>o menos</span></div>${rows}</div>
     <p>Menor riesgo de cero o menos · <b>${escape(shortest.p.name)}</b></p>
     ${highest.high?'<p>Más opciones de superar 15 · <b>'+escape(highest.p.name)+'</b></p>':''}

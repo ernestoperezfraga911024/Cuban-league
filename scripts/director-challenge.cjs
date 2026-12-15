@@ -33,7 +33,9 @@ function freeze(result,market,rows){
     if(day<=21&&team.xi){
       // Never let the optional experiment suppress a normal challenge.
       try{
-        const plan=require('./director-trial70.cjs').trial70(team,day);
+        // trial70 is the existing private transport key. Only plans.balanced
+        // goes to the league as Equilibrado, now using the 70% rule.
+        const plan=require('./director-trial70.cjs').previousXI(team,day);
         if(plan)entry.trial70=plan;
       }catch{/* Count missing pairs in the post-save coverage check. */}
     }

@@ -49,7 +49,8 @@ test('only verified XIs count, pending Predicted11 is not a vote and incomplete 
   ]){
     const bad=publication();damage(bad);
     const p=last(input(bad));
-    assert.equal(p.unlistedBy,0);assert.equal(p.chance,2/6);assert.equal(p.parts.length,6);
+    assert.equal(p.unlistedBy,0);assert.equal(p.chance,2/6);assert.equal(p.parts.length,2);
+    assert.equal(p.probability,null);assert.equal(p.byRole,true);
   }
 });
 
@@ -57,6 +58,7 @@ test('the bench and unused matches count once in projections, both profiles and 
   for(const peer of [true,false]){
     const data=input(publication(),peer),base=prepare(data),team=analyze(base);
     const p=team.own.at(-1),pending=last(input(null,peer));
+    assert.equal(last({...data,includeReference:true}).previousBase,p.base);
     assert.equal(p.unlistedBy,3);assert.equal(p.probability,null);assert.equal(p.chance,.1);
     assert.equal(p.starts,1);assert.equal(p.games,4);assert.equal(p.average,6.5);
     assert.equal(p.eligible,false);assert.ok(p.base>0&&p.base<pending.base);
@@ -79,20 +81,49 @@ test('the bench and unused matches count once in projections, both profiles and 
   }
 });
 
-test('one alternative restores normal weights immediately and an explicit zero remains unavailable',()=>{
+test('one alternative restores the published percentage, the switch is exactly at 70 and zero remains unavailable',()=>{
   const row=publication(),alt=structuredClone(row.players[0]);
   alt.id='p11';alt.probability=27;
   sources.forEach((_,i)=>alt.source_summary[i].prediction=i?'not_listed':'alternative');
   row.candidates.push(alt);
   const p=last(input(row));
   assert.equal(p.probability,27);assert.equal(p.chance,.27);assert.equal(p.unlistedBy,0);
-  assert.equal(p.parts.length,6);assert.equal(p.parts.at(-1).weight,5);
+  assert.equal(p.parts.length,2);assert.deepEqual(p.outcomes,p.scenarios.outcomes);
+  alt.probability=70;
+  const atLimit=last(input(row));
+  assert.equal(atLimit.parts.length,6);assert.equal(atLimit.parts.at(-1).weight,5);
+  const doubt=input(row);
+  doubt.health=[{season,matchday:17,team:'villarreal',player_id:'p11',status:'doubt'}];
+  const limited=last(doubt);
+  assert.equal(limited.probability,70);assert.equal(limited.chance,.5);assert.equal(limited.byRole,true);
   alt.probability=0;
   assert.equal(last(input(row)).supported,false);
   alt.id='mister-11';alt.probability=32;
   assert.equal(last(input(row)).probability,32);
 });
 
+test('el once del 70 % es el recomendado, la elección anterior se mantiene fuera de los planes públicos',()=>{
+  for(const peer of [true,false]){
+    const row=publication(),alt=structuredClone(row.players[0]);
+    alt.id='p11';alt.probability=15;
+    sources.forEach((_,i)=>alt.source_summary[i].prediction=i?'not_listed':'alternative');
+    row.candidates.push(alt);
+    const data=input(row,peer),page=analyze(prepare(data)),close=analyze(prepare({...data,includeReference:true}));
+    const p=page.own.at(-1),q=close.own.at(-1);
+    assert.equal(p.base,q.base);assert.equal(p.byRole,true);
+    assert.ok(!('previousBase' in p));assert.ok(q.previousBase>q.base);
+    const [record]=freeze(close,data.market,data.rows);
+    assert.deepEqual(record.plans.balanced,[page.xi.captain.id,...page.xi.lineup.map(p=>p.id)]);
+    assert.equal(record.trial70[0],record.plans.balanced[0]);
+    assert.ok(record.trial70.includes(p.id));
+    assert.ok(!record.plans.balanced.includes(p.id));
+    assert.deepEqual(Object.keys(record.plans).sort(),['balanced','bold','safe']);
+    assert.ok(!('trial70' in freeze(page,data.market,data.rows)[0]));
+    data.round.day=22;
+    assert.equal(last(data).byRole,true);
+    assert.ok(!('trial70' in freeze(analyze(prepare(data)),data.market,data.rows)[0]));
+  }
+});
 test('a suspension or injury always takes priority, even with no backing from any source',()=>{
   for(const status of ['injured','suspended']){
     const data=input(publication());

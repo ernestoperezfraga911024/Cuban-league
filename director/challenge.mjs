@@ -1,5 +1,5 @@
-import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=285';
-import {styles} from './coach.mjs?v=285';
+import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=288';
+import {styles} from './coach.mjs?v=288';
 
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
 const signed=n=>(n>0?'+':'')+number(n);
@@ -43,7 +43,7 @@ function styleBoard(days){
   return `<section class="dc-box"><h4>Duelo de estilos</h4>
     <small>${count?rounds(count)+' con los tres onces evaluados.':'Comparamos los tres estilos cuando haya resultados.'}</small>
     ${ranking.map(r=>`<div class="dc-row"><span>${styles.find(s=>s.id===r.key).label}</span><b>${count?number(r.points)+' pts':'—'}</b></div>`).join('')}
-    <small>Equilibrado representa al algoritmo. Tu selección en el simulador no altera el historial.</small></section>`;
+    <small>Equilibrado aplica la regla del 70 % de titularidad. Tu selección en el simulador no altera el historial.</small></section>`;
 }
 function reviewBoard(days){
   const s=impact(days);
@@ -152,7 +152,7 @@ export async function mount(host,{signal,config,participant,readChallenge,readTr
   let trial='';
   if(pilot){
     try{
-      const {trialBoard}=await import('./trial70.mjs?v=287');
+      const {trialBoard}=await import('./trial70.mjs?v=288');
       trial=trialBoard({records:pairs,calendar,rows,scoring,model,past,now,escape,catalog});
     }catch{trial='<p class="dd-note">Prueba del 70 % no disponible.</p>';}
     if(signal.aborted)return;

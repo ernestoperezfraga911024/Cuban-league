@@ -1,23 +1,21 @@
 'use strict';
-// Experiment only. The baseline XI, prices, eligibility and captain stay intact.
+// Private control only. Keep the official 70% captain fixed on the previous XI.
 const positions=['PT','DF','MC','DL'];
 const rank=(a,b)=>b.base-a.base||b.chance-a.chance||a.id.localeCompare(b.id);
 
-function trial70({own,shapes,xi},day){
+function previousXI({own,shapes,xi},day){
   if(!Number.isInteger(day)||day<17||day>21||xi?.lineup?.length!==11)return null;
   const captain=xi.captain?.id??null;
   const candidates=[];
   for(const p of own){
     if(!p.supported||p.chance<=0)continue;
-    // Do not count a fallback without role projections as a tested pair.
-    const outcomes=p.scenarios?.outcomes;
-    if(!outcomes?.length)return null;
-    const base=p.chance<.70?outcomes.reduce((n,[score,w])=>n+score*w,0):p.base;
-    if(!Number.isFinite(base))return null;
+    // A missing scorecard projection is not a valid comparison.
+    if(!p.scenarios?.outcomes?.length||!Number.isFinite(p.previousBase))return null;
+    const base=p.previousBase;
     candidates.push({id:p.id,position:p.position,chance:p.chance,base});
   }
   // The premium is constant in all legal shapes. Reserve the captain's slot
-  // before ranking the remaining players, including when his new mean falls.
+  // before ranking the remaining players by the previous model.
   const groups=positions.map(pos=>candidates.filter(p=>p.position===pos)
     .sort((a,b)=>Number(b.id===captain)-Number(a.id===captain)||rank(a,b)));
   let best=null;
@@ -46,4 +44,4 @@ if(require.main===module){
   const [cache,packet,records]=process.argv.slice(2);
   console.log(JSON.stringify(summary(read(cache),read(packet),read(records))));
 }
-module.exports={trial70,summary};
+module.exports={previousXI,summary};

@@ -1,4 +1,4 @@
-import {project,unlistedStartCap} from './projection.mjs?v=285';
+import {project,unlistedStartCap} from './projection.mjs?v=288';
 // Pure, read-only model. All money is integer euros. The price determining
 // captaincy is never the release clause or a proposed bid.
 export const factor=value=>value<5_000_000?3:value<=10_000_000?2:1.5;

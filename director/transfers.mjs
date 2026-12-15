@@ -1,6 +1,6 @@
-import {plan} from './planner.mjs?v=286';
+import {plan} from './planner.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
-import {euros} from './core.mjs?v=285';
+import {euros} from './core.mjs?v=288';
 import {num,euro} from './advice.mjs?v=285';
 
 const millions=n=>String(n/1e6).replace('.',',');
