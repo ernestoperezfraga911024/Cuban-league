@@ -8,15 +8,9 @@ on:
       - 'data/probabilities.json'
       - '.github/workflows/probabilities.yml'
       - 'league-roster.js'
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/probabilities/**'
-      - 'data/probabilities.json'
-      - '.github/workflows/probabilities.yml'
-      - 'league-roster.js'
   schedule:
-    - cron: '13,43 * * * *'
+    - cron: '0 15 * * 2'
+      timezone: 'America/New_York'
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +35,7 @@ jobs:
     needs: verify
     if: >-
       ${{ !cancelled() && (needs.verify.result == 'success' || github.event_name == 'schedule')
-      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
       && github.repository == 'ernestoperezfraga911024/Cuban-league' }}
     runs-on: ubuntu-latest
     timeout-minutes: 6

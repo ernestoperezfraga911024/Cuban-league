@@ -14,7 +14,16 @@ La vista de Clasificación muestra una estimación experimental para los 19 part
 
 ## Verificación
 
-`node --test tests/probabilities*.test.cjs` verifica los cálculos, la interfaz y la escritura aislada. `node scripts/probabilities/backtest.cjs` reproduce los cortes con las filas públicas disponibles, sin escribir en la liga. Para generar el resumen local se ejecuta `node scripts/probabilities/feed.cjs` y se guarda su salida JSON. La validación de los datos se repite antes de publicar. El flujo verifica cambios en los minutos 13 y 43 de cada hora y únicamente escribe `probabilities.json` en la rama `probabilities-feed` si cambia la huella. No utiliza claves de administración de Supabase.
+`node --test tests/probabilities*.test.cjs` verifica los cálculos, la interfaz y la escritura aislada. `node scripts/probabilities/backtest.cjs` reproduce los cortes con las filas públicas disponibles, sin escribir en la liga. Para generar el resumen local se ejecuta `node scripts/probabilities/feed.cjs` y se guarda su salida JSON. La validación de los datos se repite antes de publicar. El publicador solo escribe `probabilities.json` en la rama `probabilities-feed`. No utiliza claves de administración de Supabase.
+
+## Turno semanal
+
+La única cita automática es el martes a las 15:00 de Miami (`America/New_York`). Publicar resultados, integrar código o abrir la pestaña no lanza el cálculo. Si cambia la clasificación antes del martes, el panel explica el horario y mantiene oculta cualquier proyección incompatible.
+
+- GitHub Actions usa el horario local. Supabase solicita el mismo flujo en `main` desde `scripts/probabilities/schedule.sql`. El reloj de la base está en GMT. Solo una de las dos horas UTC posibles corresponde a las 15:00 locales. La otra termina antes de consultar Vault o llamar a GitHub.
+- Los dos avisos comparten el grupo de publicación. El primer intento válido guarda `checkedAt` tras verificar el resultado. El segundo sale antes de leer jornadas o simular. Un fallo previo a la escritura deja el turno disponible para el respaldo. Si la huella no cambia se mantiene `generated` y se registra solo la comprobación. La copia local corresponde al cálculo extraordinario de J16.
+- La solicitud se envía a las 15:00. Se admite la espera de los ejecutores dentro de esa hora. Los intentos fuera de la hora local, incluidas las ejecuciones manuales, salen antes de leer los datos. El límite de temporada sigue en el 1 de julio de 2027 a las 00:00 UTC.
+- Para verificar, revisar el historial de Probabilidades de Primera en Actions, el turno de `checkedAt` y la coincidencia de `revision` con la clasificación. Para retirar el refuerzo, ejecutar `select cron.unschedule('cuban-league-probabilities-weekly')` y comprobar que el trabajo desapareció. El horario de GitHub se controla en `.github/workflows/probabilities.yml`.
 
 En la comprobación del 14 de diciembre se compararon 190 predicciones de puntos de J6 a J15 con el promedio simple. Error absoluto medio de 12,32 puntos frente a 13,02. Para la clasificación tres jornadas después de cada uno de ocho cortes se hicieron 20.000 simulaciones por modelo y corte. El error de Brier medio por participante para podio fue 0,08527 frente a 0,09138 y para los últimos cuatro puestos 0,10828 frente a 0,11292. Menor es mejor. El líder no cambió. Estos cortes se solapan, no miden la clasificación final, la permanencia por Champions ni el efecto de plantillas antiguas que no están archivadas. No permiten afirmar que los porcentajes de fin de temporada estén calibrados.
 
