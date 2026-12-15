@@ -127,3 +127,57 @@ test('se puede conservar el once y descartar al jugador que no entra ni ahora ni
   assert.equal(o.plans.length,0);
   assert.match(results(o,ui),/Mantendría/);
 });
+
+test('la recomendación distingue precio de venta, compra, margen y puestos con recambio',()=>{
+  const {JSDOM}=require('jsdom');
+  const r=fixture([player('nuevo','DL',12,10,12*M)],[player('banquillo','DF',2,2)]);
+  const o=plan(r,{...exit,sell:true,offers:new Map([['banquillo',3*M]]),
+    keep:r.own.filter(p=>p.id!=='banquillo').map(p=>p.id)});
+  const root=JSDOM.fragment(results(o,ui)),pick=root.querySelector('.dt-pick');
+  assert.match(pick.querySelector('h4').textContent,/nuevo/);
+  assert.match(pick.querySelector('.dt-move').textContent,/banquillo.*3,00\sM.*12,00\sM/);
+  assert.match(pick.querySelector('.dt-scores').textContent,/Te quedan1,00\sM/);
+  assert.equal(pick.querySelectorAll('.dt-bar i').length,11);
+  assert.equal(pick.querySelectorAll('.dt-bar .gap').length,o.prudent.critical.length);
+  assert.equal(pick.querySelectorAll('.dt-bar .good').length,11-o.prudent.fragile.length);
+  assert.equal(pick.querySelectorAll('.dt-fold').length,4);
+  assert.equal(pick.querySelector('details[open]'),null);
+  assert.equal(root.querySelector('.dt-alternatives'),null);
+});
+
+test('editar invalida el resultado y ordenar conserva el plan, el horizonte y el presupuesto',async t=>{
+  const {JSDOM}=require('jsdom'),{mount}=require('../director/transfers.mjs');
+  const dom=new JSDOM('<section></section>'),w=dom.window,prior=global.document;
+  const ctrl=new w.AbortController(),host=w.document.querySelector('section');
+  global.document=w.document;
+  t.after(()=>{ctrl.abort();global.document=prior;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  const r=fixture([player('máximo','DL',10,11,9*M),player('ahorro','DL',7,6,3*M),
+    player('inmediato','DL',12,3,8*M),player('estable','DL',8,7,6*M)]);
+  mount(host,r,{...ui,signal:ctrl.signal,time:String});
+  const el=k=>host.querySelector('[data-dt="'+k+'"]');
+  function set(field,value){
+    el(field).value=value;
+    el(field).dispatchEvent(new w.Event('change',{bubbles:true}));
+  }
+  set('cash','11');set('reserve','1');set('loss','p10');set('credit','0');set('horizon','5');
+  assert.match(el('available').textContent,/10\.000\.000/);
+  host.querySelector('.dt-run').click();
+  await new Promise(resolve=>setTimeout(resolve,60));
+  const picked=host.querySelector('.dt-pick'),setup=host.querySelector('.dt-setup');
+  assert.equal(setup.open,false);
+  assert.match(picked.textContent,/5 jornadas/);
+  assert.match(picked.textContent,/máximo/);
+  const before=el('list').children.length;
+  assert.ok(before>=2);
+  const first=()=>el('list').firstElementChild.querySelector('summary b').textContent;
+  set('order','now');assert.equal(first(),'inmediato');
+  set('order','cost');assert.equal(first(),'ahorro');
+  set('order','risk');set('order','total');
+  assert.equal(el('list').children.length,before);
+  assert.equal(host.querySelector('.dt-pick'),picked);
+  assert.equal(el('cash').value,'11');
+  setup.open=true;set('reserve','3');
+  assert.equal(host.querySelector('.dt-pick'),null);
+  assert.match(el('available').textContent,/8\.000\.000/);
+});

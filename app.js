@@ -1,4 +1,4 @@
-const APP_VERSION='289-20261215-estrategia';
+const APP_VERSION='290-20261215-planes';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5643,7 +5643,7 @@ function connectDirector(participantId,access=()=>{}){
       }
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
-    const route=privatePilot?import('./director/access.mjs?v=289'):import('./director/league.mjs?v=289');
+    const route=privatePilot?import('./director/access.mjs?v=290'):import('./director/league.mjs?v=290');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
         host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
