@@ -6,6 +6,7 @@ const {gameModel}=require('./director-report.cjs');
 const {prepare,reprice}=require('../director/core.mjs');
 const {decode}=require('../director/projection.mjs');
 const {timeline}=require('../director/fixtures.mjs');
+const {forecastSignals}=require('../director/round.mjs');
 const raw=require('../catalog/players.json');
 const catalog={players:raw.players.map(p=>({id:p.id,clubId:p.club_id,misterId:p.mister_id})),
   clubsById:new Map(raw.clubs.map(c=>[c.id,c]))};
@@ -29,12 +30,9 @@ function historical({scoring,market,rows,past,calendar=[]},days){
     const start=Math.min(...fixtures.map(([,g])=>g.at)),lock=start-3600000;
     const clubs=new Map();
     for(const [key,g] of fixtures){
-      const team=key.split('/')[0],odds=new Map();
+      const team=key.split('/')[0];
       const r=past.find(r=>r.matchday===day&&r.team===team&&Date.parse(r.prediction_published_at)<=lock);
-      if(r?.players?.length===11)for(const p of [...r.players,...(r.candidates||[])]){
-        if(p.id&&Number.isFinite(p.probability)&&p.probability>=0&&p.probability<=100)odds.set(p.id,p.probability);
-      }
-      clubs.set(team,{...g,odds});
+      clubs.set(team,{...g,...forecastSignals(r)});
     }
     const previous=rows.filter(r=>r.matchday<day&&Date.parse(r.updated_at)<=lock);
     const input={market,catalog,model:gameModel(previous),round:{day,start:lock,clubs},rows:previous,

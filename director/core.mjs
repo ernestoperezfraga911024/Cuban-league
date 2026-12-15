@@ -1,4 +1,4 @@
-import {project} from './projection.mjs?v=276';
+import {project,unlistedStartCap} from './projection.mjs?v=285';
 // Pure, read-only model. All money is integer euros. The price determining
 // captaincy is never the release clause or a proposed bid.
 export const factor=value=>value<5_000_000?3:value<=10_000_000?2:1.5;
@@ -95,14 +95,16 @@ export function prepare(input){
     }
     const last=(teams.get(team)??[]).slice(0,4);
     const starts=last.filter(g=>g.starters.has(person.id)).length;
-    const probability=fixture?.odds.get(person?.id)??null;
+    const probability=fixture?.odds.get(person?.id)??fixture?.odds.get('mister-'+p.id)??null;
+    const unlistedBy=person?.id&&probability===null?fixture?.sourceCount||0:0;
     const status=statuses.get(team+'/'+person?.id);
-    // Unknown lineups use a smoothed starts ratio, never a published percentage.
-    const likelihood=probability===null?(starts+1)/(last.length+2):probability/100;
+    // A missing team forecast still uses recent starts. Keep internal estimates
+    // separate from actual published odds, including an explicit zero.
+    const likelihood=unlistedBy?unlistedStartCap:probability===null?(starts+1)/(last.length+2):probability/100;
     const chance=status==='injured'||status==='suspended'?0:status==='doubt'?Math.min(.5,likelihood):likelihood;
     const owner=owners.get(p.ownerId);
     raw.push({...p,owner:owner?.name,own:owner===manager,team,person,fixture,
-      rival:catalog.clubsById.get(fixture?.opponent)?.name,probability,chance,status,starts,
+      rival:catalog.clubsById.get(fixture?.opponent)?.name,probability,unlistedBy,chance,status,starts,
       games:last.length,scores:scores.slice(-5),recent:recent.slice(-5)});
   }
   const shapes=formations(rows,round.day,manager.name);

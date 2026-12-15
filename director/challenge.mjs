@@ -1,5 +1,5 @@
-import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=284';
-import {styles} from './coach.mjs?v=283';
+import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=285';
+import {styles} from './coach.mjs?v=285';
 
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
 const signed=n=>(n>0?'+':'')+number(n);

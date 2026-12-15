@@ -1,8 +1,8 @@
-import {num,mult} from './advice.mjs?v=281';
+import {num,mult} from './advice.mjs?v=285';
 import {simulate} from './simulate.mjs?v=276';
 
 const label={season:'Temporada',recent:'Últimas 5',venue:'Mismo campo',opponent:'Rival por posición',
-  typical:'Mediana',starter:'Titularidad'};
+  typical:'Mediana',starter:'Titularidad',startRole:'Titular',reserveRole:'No titular'};
 export const percent=x=>x>0&&x<.005?'&lt;1 %':x<1&&x>.995?'&gt;99 %':Math.round(100*x)+' %';
 // Allocate the last percentage points to the largest fractions. These are
 // mutually exclusive states, so the three displayed shares must add to 100.
@@ -32,6 +32,7 @@ export function breakdown(p){
   if(!p?.parts)return '';
   const total=p.scores.reduce((sum,x)=>sum+x,0);
   const bars=historyBars(p.history);
+  const shares=p.unlistedBy&&roleShares(p.scenarios);
   const fields=p.parts.map(part=>`<div><span>${part.key==='venue'?(p.fixture.home?'En casa':'Fuera de casa'):label[part.key]}</span>
     <span>${part.weight} %</span><span>${num(part.value,2)}</span><b>${num(part.value*part.weight/100,2)}</b></div>`).join('');
   return `<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
@@ -41,7 +42,9 @@ export function breakdown(p){
     <div class="dd-sum"><div><span>Factor</span><span>Peso</span><span>Estim.</span><span>Aporta</span></div>${fields}
     <div><b>Proyección</b><span>100 %</span><span></span><b>${num(p.base,2)}</b></div></div>
     <small>Cada aporte es la estimación por su peso. Redondeamos al mostrar. Las muestras pequeñas se acercan a la media de su posición o a su temporada.</small>
-    <p>Para la temporada usamos sus ${p.scores.length} notas y tres de referencia de su posición. Hay ${p.parts[2].n} ${p.parts[2].n===1?'partido':'partidos'} ${p.fixture.home?'en casa':'fuera'} y ${p.parts[3].n} notas de jugadores de su posición contra el rival.</p>
+    ${shares?`<div class="dd-chances"><span>Titular <b>${shares[0]}</b></span><span>Entra <b>${shares[1]}</b></span><span>Sin jugar <b>${shares[2]}</b></span></div>
+    <p>Estimación del Director. Si no es titular, combinamos sus puntos desde el banquillo con los partidos sin minutos, que aportan cero al once. Su media de Mister se conserva.</p>`:
+    `<p>Para la temporada usamos sus ${p.scores.length} notas y tres de referencia de su posición. Hay ${p.parts[2].n} ${p.parts[2].n===1?'partido':'partidos'} ${p.fixture.home?'en casa':'fuera'} y ${p.parts[3].n} notas de jugadores de su posición contra el rival.</p>`}
     </details>`;
 }
 export function comparison(result,escape){

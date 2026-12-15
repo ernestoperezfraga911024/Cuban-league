@@ -14,6 +14,39 @@ const initial=[
     ['malaga','elche'],['racing-santander','athletic-club'],['deportivo-la-coruna','celta-vigo'],['real-betis','alaves']
   ]]
 ];
+// The published XI plus candidates is the union of the source observations.
+// A missing ID is meaningful only if all three full lineups can be verified.
+// Predicted11 without a complete ballot is neither a vote nor a negative.
+function completeSources(all,odds){
+  if(odds.size!==all.length||all.some(p=>typeof p.id!=='string'||!p.id.trim()||
+      (p.alternative&&!odds.has(p.alternative.id))||!Array.isArray(p.source_summary)))return 0;
+  const summaries=all.map(p=>new Map(p.source_summary.map(s=>[s?.id,s])));
+  if(summaries.some((s,i)=>s.size!==all[i].source_summary.length))return 0;
+  for(const id of ['futbolfantasy','jornadaperfecta','comuniate']){
+    const roles=summaries.map(s=>s.get(id)?.prediction);
+    if(roles.some(r=>!['starter','alternative','not_listed'].includes(r))||
+       roles.filter(r=>r==='starter').length!==11)return 0;
+  }
+  const votes=summaries.map(s=>s.get('predicted11'));
+  if(votes.every(v=>v?.prediction==='not_available'&&v.ballots===0))return 3;
+  const ballots=votes[0]?.ballots;
+  return Number.isInteger(ballots)&&ballots>0&&votes.every(v=>v?.prediction==='consensus'&&
+    v.ballots===ballots&&Number.isInteger(v.votes)&&v.votes>=0&&v.votes<=ballots)&&
+    votes.reduce((n,v)=>n+v.votes,0)===11*ballots?4:0;
+}
+
+export function forecastSignals(row){
+  const odds=new Map();
+  if(!Array.isArray(row?.players)||row.players.length!==11)return {odds,sourceCount:0};
+  const candidates=Array.isArray(row.candidates)?row.candidates:null;
+  const all=[...row.players,...(candidates||[])];
+  for(const p of all){
+    if(p?.id&&Number.isFinite(p.probability)&&p.probability>=0&&p.probability<=100)
+      odds.set(p.id,p.probability);
+  }
+  return {odds,sourceCount:candidates?completeSources(all,odds):0};
+}
+
 export function upcoming(forecasts,now,calendar=[]){
   const slates=new Map(initial.map(([day,start,fixtures])=>[day,{day,start:Date.parse(start),fixtures,rows:[]}]));
   for(const row of forecasts){
@@ -49,14 +82,7 @@ export function upcoming(forecasts,now,calendar=[]){
       for(const team of [home,away]){
         const row=rows.find(r=>r.team===team&&r.home===home&&r.away===away&&Date.parse(r.kickoff_at)>now&&
           (!date||Date.parse(r.kickoff_at)===Date.parse(date)));
-        const odds=new Map();
-        if(Array.isArray(row?.players)&&row.players.length===11){
-          for(const p of [...row.players,...(Array.isArray(row.candidates)?row.candidates:[])]){
-            if(p?.id&&Number.isFinite(p.probability)&&p.probability>=0&&p.probability<=100)
-              odds.set(p.id,p.probability);
-          }
-        }
-        clubs.set(team,{home:home===team,opponent:team===home?away:home,odds});
+        clubs.set(team,{home:home===team,opponent:team===home?away:home,...forecastSignals(row)});
       }
     }
     next.push({day:slate.day,start:slate.start,cutoff:slate.start-86400000,clubs});

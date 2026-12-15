@@ -68,7 +68,9 @@ function calculate(data,packet,now){
     above15:+high.toFixed(3),atMostZero:+low.toFixed(3),unused:+p.scenarios.unused.toFixed(3)}));
   const detail=p=>({id:p.id,name:p.name,role:p.position,club:p.team,opponent:p.rival,home:p.fixture?.home,
     status:p.status,probability:p.probability,starts:[p.starts,p.games],base:+p.base.toFixed(2),scores:p.scores.slice(-5),
-    ...(p.parts?{mean:+p.average.toFixed(2),n:p.scores.length,venueN:p.parts[2].n,vsN:p.parts[3].n,
+    ...(p.parts?{mean:+p.average.toFixed(2),n:p.scores.length,...(p.unlistedBy?
+        {unlistedBy:p.unlistedBy,startEstimate:p.chance,unused:+p.scenarios.unused.toFixed(3)}:
+        {venueN:p.parts[2].n,vsN:p.parts[3].n}),
       contributions:Object.fromEntries(p.parts.map(a=>[a.key,+(a.value*a.weight/100).toFixed(2)]))}:{}),
     extra:+p.extra.toFixed(2),mult:p.mult,value:p.value,eligible:p.eligible,match:matchup(p,venues)});
   const shortlist=[false,true].flatMap(free=>deals.filter(p=>p.free===free).slice(0,3)).map(p=>({...detail(p),
