@@ -1,5 +1,5 @@
 // Local choices only. Scores, eligibility and price bands always come from core.
-import {bestXI} from './core.mjs?v=285';
+import {bestXI} from './core.mjs?v=288';
 import {num} from './advice.mjs?v=285';
 
 export const styles=[

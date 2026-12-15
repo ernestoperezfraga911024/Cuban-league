@@ -15,9 +15,9 @@ const entry=(day,points)=>day+':'+points+':'+codes.get(games.get(team+'/'+day).o
 const points=[entry(1,'x'),entry(2,'-1s'),entry(3,'0b'),entry(4,'7s'),entry(5,'u'),entry(6,'x')].join(',');
 const round={day:17,start:Date.parse('2026-12-19T13:00:00Z')};
 const player={id:'test',position:'DF',name:'<jugador>',person:{id:'one'},team,fixture:{home:false,opponent:'osasuna'}};
-function get(chance,card=points){
+function get(chance,card=points,includeReference=false){
   const scoring={season,at:new Date(now).toISOString(),cards:{test:card}};
-  return project([{...player,chance,probability:chance*100}],{scoring,now,round,market:{season}}).players[0];
+  return project([{...player,chance,probability:chance*100}],{scoring,now,round,market:{season},includeReference}).players[0];
 }
 test('la cronología comprueba cada rival y respeta adelantos, aplazamientos y el primer partido',()=>{
   assert.equal(new Set(fixtures.map(([d,h])=>h+'/'+d)).size,162);
@@ -44,8 +44,11 @@ test('media de Mister incluye negativos, ceros y suplentes, sin convertir ausenc
   assert.equal(reprice(get(.6),1).eligible,true);
   assert.equal(project([],{now,round,scoring:{season:'2025-26'},market:{season}}),null);
 });
-test('95 % idéntico al cambiar el pronóstico, titularidad exactamente 5 % sin segundo descuento',()=>{
-  const a=get(.1),b=get(1);
+test('desde el 70 % inclusive, 95 % idéntico y titularidad al 5 % sin segundo descuento',()=>{
+  const a=get(.70),b=get(1);
+  assert.equal(a.parts.length,6);
+  assert.equal(a.byRole,false);
+  assert.equal(get(.70,points,true).previousBase,a.base);
   assert.equal(weights.starter,5);assert.equal(Object.values(weights).reduce((x,y)=>x+y),100);
   assert.deepEqual(a.parts.slice(0,-1),b.parts.slice(0,-1));
   near(b.base-a.base,(b.parts.at(-1).value-a.parts.at(-1).value)*.05);
@@ -57,6 +60,26 @@ test('95 % idéntico al cambiar el pronóstico, titularidad exactamente 5 % sin 
     for(const price of [4999999,5000000,10000000,10000001]){
       near(reprice(p,price).extra,p.outcomes.reduce((s,[n,w])=>s+w*bonus(n,price),0));
     }
+  }
+});
+test('por debajo del 70 % usa el escenario completo una sola vez y conserva la base anterior solo para el cierre',()=>{
+  for(const chance of [.01,.27,1/3,.60,.6999]){
+    const p=get(chance),close=get(chance,points,true),high=get(1);
+    assert.equal(p.byRole,true);
+    assert.equal('previousBase' in p,false);
+    assert.equal(close.base,p.base);
+    assert.deepEqual(p.parts.map(p=>p.key),['startRole','reserveRole']);
+    assert.deepEqual(p.outcomes,p.scenarios.outcomes);
+    near(p.base,p.parts.reduce((n,x)=>n+x.value*x.weight/100,0));
+    near(p.base,p.scenarios.outcomes.reduce((n,[x,w])=>n+x*w,0));
+    near(close.previousBase,high.base+(p.base-high.parts.at(-1).value)*.05);
+    near(p.scenarios.start+p.scenarios.sub+p.scenarios.unused,1);
+    for(const price of [4999999,5000000,10000000,10000001])
+      near(reprice(p,price).extra,p.outcomes.reduce((s,[n,w])=>s+w*bonus(n,price),0));
+    const d=new JSDOM(breakdown(p)).window.document;
+    assert.equal(d.querySelectorAll('.dd-chances b').length,3);
+    assert.match(d.body.textContent,/menos del 70 %/);
+    assert.doesNotMatch(d.body.textContent,/undefined|NaN|333333/);
   }
 });
 test('10.000 simulaciones reproducibles, empates repartidos, compara extra y no total',()=>{

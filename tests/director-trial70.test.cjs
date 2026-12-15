@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
-const {trial70,summary}=require('../scripts/director-trial70.cjs');
+const {previousXI,summary}=require('../scripts/director-trial70.cjs');
 const {compare,trialBoard}=require('../director/trial70.mjs');
 const {mount}=require('../director/challenge.mjs');
 const {freeze}=require('../scripts/director-challenge.cjs');
@@ -10,30 +10,32 @@ const kickoff='2026-12-19T13:00:00Z';
 const ids=roles.map((_,i)=>String(i+1));
 function team(){
   const own=roles.map((position,i)=>({id:ids[i],position,ownerId:'4776132',value:9e6,team:'villarreal',
-    supported:true,chance:i===9?.62:i===10?.69:.70,base:i===11?4:5,
+    supported:true,chance:i===9?.62:i===10?.69:.70,base:i===11?4:5,previousBase:i===9?1:i===10?2:5,
     scores:[5,4],premiums:{2:4},scenarios:{outcomes:[[-1,.5],[3,.5]]}}));
   const xi={lineup:own.slice(0,11),captain:own[9]};
   return {own,players:own,xi,shapes:new Map([['3-5-2',[1,3,5,2]]])};
 }
-test('solo J17–J21, debajo de 70, conserva capitán incluso cuando baja de rango y deja intacto el once',()=>{
+test('solo J17–J21, el control usa la base antigua y reserva el capitán del 70 % aun si baja de rango',()=>{
   const a=team(),copy=structuredClone(a);
-  for(const day of [16,22,38,undefined])assert.equal(trial70(a,day),null);
+  for(const day of [16,22,38,undefined])assert.equal(previousXI(a,day),null);
   for(const day of [17,18,19,20,21]){
-    const plan=trial70(a,day);
+    const plan=previousXI(a,day);
     assert.equal(plan[0],'10');assert.ok(plan.slice(1).includes('10'));
     assert.ok(plan.includes('12'));assert.ok(!plan.includes('11'));
   }
   assert.deepEqual(a,copy);
-  a.own[10].chance=.70;
-  assert.ok(trial70(a,17).includes('11'));
-  a.own[10].chance=.69;a.own[11].chance=.38;a.own[11].scenarios.outcomes=[[6,1]];
-  assert.ok(trial70(a,17).includes('12'));
+  a.own[10].previousBase=6;
+  assert.ok(previousXI(a,17).includes('11'));
+  a.own[10].previousBase=2;a.own[11].chance=.38;a.own[11].scenarios.outcomes=[[-6,1]];
+  assert.ok(previousXI(a,17).includes('12'));
   a.own[11].chance=0;
-  assert.ok(!trial70(a,17).includes('12'));
+  assert.ok(!previousXI(a,17).includes('12'));
   a.xi.captain=null;
-  assert.equal(trial70(a,17)[0],null);
-  delete a.own[1].scenarios;
-  assert.equal(trial70(a,17),null);
+  assert.equal(previousXI(a,17)[0],null);
+  delete a.own[1].previousBase;
+  assert.equal(previousXI(a,17),null);
+  a.own[1].previousBase=5;delete a.own[1].scenarios;
+  assert.equal(previousXI(a,17),null);
 });
 test('el lote adjunta la variante solo en la ventana y sin tocar los tres estilos',()=>{
   const a=team(),market={managers:[{participantId:1,id:'4776132',name:'Ernesto'}]};
@@ -51,7 +53,7 @@ function sample(){
   const cards=Object.fromEntries(ids.map(id=>[id,'17:2s:50']));
   cards['1']='17:-3s:50';cards['11']='17:x:50';cards['12']='17:5b:50';
   const record={participant_id:1,day,kickoff,frozen_at:'2026-12-19T12:35Z',squad,
-    balanced:['1',...ids.slice(0,11)],trial70:['1',...ids.slice(0,10),'12']};
+    trial70:['1',...ids.slice(0,11)],balanced:['1',...ids.slice(0,10),'12']};
   return {now,calendar,rows:[{matchday:17,published:true}],scoring:{season:'2026-27',at:'2026-12-22T01:00Z',cards},
     records:[record],past:[],catalog:{players:ids.map(misterId=>({misterId,displayName:'<b>'+misterId}))},
     escape:s=>s.replaceAll('<','&lt;')};
@@ -59,11 +61,12 @@ function sample(){
 test('suma solo pares completos, incluye empates, ausencias y negativos, separa el acumulado personal',()=>{
   const a=sample(),r=a.records[0];
   a.records.push({...r,participant_id:2,balanced:r.trial70,trial70:r.balanced},
-    {...r,participant_id:3,trial70:r.balanced});
+    {...r,participant_id:3,balanced:r.trial70}); // tie on the previous XI, including the absence
   const {total,rounds}=compare(a);
   assert.deepEqual(total,{pairs:3,base:47,trial:47,wins:1,losses:1,ties:1,missed:2,avoided:0});
   assert.equal(rounds[0].own.b.total-rounds[0].own.a.total,5);
   assert.doesNotMatch(trialBoard(a),/<b>11|<b>12/);
+  assert.match(trialBoard(a),/Anterior · &lt;b>11 .+Con el 70 % · &lt;b>12/);
   a.scoring.cards['12']='17:7b:50';
   assert.equal(compare(a).rounds[0].own.b.total-rounds[0].own.a.total,7);
 });
@@ -71,6 +74,9 @@ test('el resumen de la previa conserva los mismos totales y solo devuelve cifras
   const a=sample();
   const report=summary({...a,rows:[{matchday:17,participant_name:'Ernesto',lineup:[]}]},a,a.records,a.now);
   assert.equal(report.complete,false);
+  assert.equal(report.total.base,14);assert.equal(report.total.trial,19);
+  assert.equal(report.total.avoided,1);assert.equal(report.total.wins,1);
+  assert.match(trialBoard(a),/70 % \/ anterior<b>19 \/ 14/);
   assert.equal(report.rounds[0].personal,5);
   assert.equal(report.total.trial-report.total.base,5);
   assert.doesNotMatch(JSON.stringify(report),/squad|players|captain|participant_id/);
@@ -104,5 +110,5 @@ test('panel privado, fallo aislado y cero consultas antes del inicio o en perfil
   assert.match(host.textContent,/No se pudo leer la prueba/);assert.match(host.textContent,/El Desafío/);
   t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>[]}));
   await mount(host,{...opts,participant:{id:2,name:'Test'},config:{url:'https://example.test'}});
-  assert.equal(calls,1);assert.doesNotMatch(host.textContent,/Prueba de titularidad/);
+  assert.equal(calls,1);assert.doesNotMatch(host.textContent,/frente a la fórmula anterior|anterior ·/i);
 });

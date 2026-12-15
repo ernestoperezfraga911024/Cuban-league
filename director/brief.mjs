@@ -1,8 +1,8 @@
-import {decode} from './projection.mjs?v=285';
+import {decode} from './projection.mjs?v=288';
 import {timeline} from './fixtures.mjs?v=276';
 // Scheduled recommendations are immutable. Re-evaluate all live prices and
 // eligibility before using one on the pitch. Never use it in a simulation.
-import {bestXI,bonus} from './core.mjs?v=285';
+import {bestXI,bonus} from './core.mjs?v=288';
 import {hour,num} from './advice.mjs?v=285';
 const stages=[[48,'Previa'],[25,'Mercado'],[1,'Once final']];
 const stamp=v=>Date.parse(v);

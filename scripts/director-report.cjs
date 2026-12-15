@@ -58,7 +58,8 @@ function calculate(data,packet,now){
   check(round?.day===packet.day&&round.start===Date.parse(packet.kickoff),'calendar_mismatch');
   check(Date.parse(market.capturedAt)===Date.parse(packet.marketAt),'market_changed');
   const model=gameModel(rows);
-  const result=analyze(prepare({market,model,catalog,round,health,past,rows,now,scoring:packet.scoring,calendar:packet.calendar}));
+  const result=analyze(prepare({market,model,catalog,round,health,past,rows,now,scoring:packet.scoring,calendar:packet.calendar,
+    includeReference:packet.stage===1&&round.day>=17&&round.day<=21}));
   check(result.capturedAt>now-24*hour&&result.capturedAt<=now+300000,'stale_market');
   const allowed=new Set(Array.isArray(packet.allowed)?packet.allowed:[]);
   const venues=venueContext(packet,now);
@@ -68,8 +69,9 @@ function calculate(data,packet,now){
     above15:+high.toFixed(3),atMostZero:+low.toFixed(3),unused:+p.scenarios.unused.toFixed(3)}));
   const detail=p=>({id:p.id,name:p.name,role:p.position,club:p.team,opponent:p.rival,home:p.fixture?.home,
     status:p.status,probability:p.probability,starts:[p.starts,p.games],base:+p.base.toFixed(2),scores:p.scores.slice(-5),
-    ...(p.parts?{mean:+p.average.toFixed(2),n:p.scores.length,...(p.unlistedBy?
-        {unlistedBy:p.unlistedBy,startEstimate:p.chance,unused:+p.scenarios.unused.toFixed(3)}:
+    ...(p.parts?{mean:+p.average.toFixed(2),n:p.scores.length,...(p.byRole?
+        {byRole:true,...(p.unlistedBy?{unlistedBy:p.unlistedBy}:{}),startEstimate:p.chance,
+          sub:+p.scenarios.sub.toFixed(3),unused:+p.scenarios.unused.toFixed(3)}:
         {venueN:p.parts[2].n,vsN:p.parts[3].n}),
       contributions:Object.fromEntries(p.parts.map(a=>[a.key,+(a.value*a.weight/100).toFixed(2)]))}:{}),
     extra:+p.extra.toFixed(2),mult:p.mult,value:p.value,eligible:p.eligible,match:matchup(p,venues)});
