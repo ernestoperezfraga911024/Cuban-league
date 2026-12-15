@@ -76,7 +76,9 @@ const markup=participant=>`
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
+    <button type="button" data-view="challenge">Desafío</button>
   </div>
+  <section class="dc" data-area="challenge" hidden></section>
   <section class="dd-coach" data-area="coach" hidden>
     <div><b id="dd-style-title">Estilo del entrenador</b><span data-text="projection"></span></div>
     <div class="dd-styles" role="group" aria-labelledby="dd-style-title">
@@ -121,7 +123,7 @@ const markup=participant=>`
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
   </details></div>`;
 
-export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,participant,reportTools,onWeek}){
+export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,reportTools,onWeek}){
   const {signal}=visit;
   const tools=participant?null:reportTools;
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
@@ -138,6 +140,36 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const output=area('output');
   const tabs=panel.querySelector('.dd-tabs');
   const extras=area('tools');
+  const challenge=area('challenge');
+  let session,archive;
+  function resetChallenge(){
+    session?.abort();
+    session=null;archive=null;
+    challenge.replaceChildren();
+    challenge.hidden=true;
+    output.hidden=extras.hidden=find('text="scenario"').hidden=false;
+  }
+  async function openChallenge(){
+    if(!archive||signal.aborted)return;
+    mode='challenge';duel=false;duelIds=[];
+    panel.dataset.mode=mode;
+    for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
+    area('funds').hidden=coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
+    challenge.hidden=false;
+    if(session)return;
+    const task=session=new AbortController();
+    const options=archive;
+    challenge.innerHTML='<small role="status">Cargando el desafío…</small>';
+    try{
+      const ui=await import('./challenge.mjs?v=284');
+      if(!task.signal.aborted)await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,escape,portrait,...options});
+    }catch{
+      if(!task.signal.aborted){
+        task.abort();session=null;
+        challenge.textContent='No se pudo verificar el historial. Pulsa Actualizar para reintentar.';
+      }
+    }
+  }
   const coachBox=area('coach');
   const styleButtons=coachBox.querySelectorAll('[data-style]');
   function showStyle(reference){
@@ -179,7 +211,15 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     field('income').value='0';
   }
   function render(){
-    if(!result||signal.aborted)return;
+    if(signal.aborted)return;
+    if(mode==='challenge'){
+      if(result&&Date.now()>=result.round.start){void load(true);return;}
+      void openChallenge();
+      return;
+    }
+    if(!result)return;
+    challenge.hidden=true;
+    output.hidden=extras.hidden=find('text="scenario"').hidden=false;
     const {round,own}=original;
     const now=Date.now();
     if(now>=round.start){void load(true);return;}
@@ -330,6 +370,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   async function load(force=false){
     if(loading||signal.aborted)return;
     loading=true;
+    resetChallenge();
     result=original=null;
     reports=[];history=[];
     delete panel.dataset.mode;
@@ -357,7 +398,15 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       ]);
       if(signal.aborted)return;
       const now=Date.now(),round=upcoming(context.forecasts,now,facts?.calendar);
-      if(!round){message('week','Calendario pendiente');output.textContent='Aún no hay una jornada futura completa. Vuelve a consultar cuando se publiquen los partidos.';return;}
+      archive={rows,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
+      for(const button of tabs.children)button.disabled=!round&&button.dataset.view!=='challenge';
+      if(!round){
+        tabs.hidden=false;
+        message('week','Calendario pendiente');
+        if(archive.calendar?.length)void openChallenge();
+        else output.textContent='Aún no hay una jornada futura completa. Vuelve a consultar cuando se publiquen los partidos.';
+        return;
+      }
       base=prepare({round,now,market:capture,participant,scoring:facts?.scoring,calendar:facts?.calendar,model:points.snapshot().model,catalog:catalog(),rows,health:context.health,past:context.past});
       if(participant&&(!base.scoredAt||!verify()))throw Error('league_input_unavailable');
       prices.clear();
@@ -429,7 +478,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(!button)return;
     const {view,act}=button.dataset;
     if(act==='refresh'){void load(true);return;}
-    if(!result)return;
+    if(view==='challenge'&&archive&&!result){void openChallenge();return;}
+    if(!result||challenge.contains(button))return;
     if(Date.now()>=result.round.start){void load(true);return;}
     if(button.dataset.style){
       const next=button.dataset.style;
@@ -488,6 +538,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     render();
   },{signal});
-  signal.addEventListener('abort',()=>{clearTimeout(timer);reports=history=[];original=result=base=reading=venues=funds=null;prices.clear();panel.replaceChildren();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);resetChallenge();reports=history=[];original=result=base=reading=venues=funds=null;prices.clear();panel.replaceChildren();},{once:true});
   void load();
 }

@@ -439,3 +439,10 @@
 @container(max-width:299px){
   #playerModal .director .dd-styles button{font-size:10px;letter-spacing:-.04em}
 }
+
+#playerModal .director .dd-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#playerModal .director .dd-tabs button{font-size:clamp(10px,3.05cqi,15px);letter-spacing:-.015em}
+@container(max-width:345px){
+  #playerModal .director .dd-tabs{grid-template-columns:1fr 1fr 1.18fr .8fr 1fr;padding-inline:1px}
+  #playerModal .director .dd-tabs button{font-size:clamp(9px,3.28cqi,11px);letter-spacing:-.03em}
+}
