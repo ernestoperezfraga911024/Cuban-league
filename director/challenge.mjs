@@ -1,4 +1,4 @@
-import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=288';
+import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=294';
 import {styles} from './coach.mjs?v=288';
 
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
@@ -99,7 +99,7 @@ export function view({days,id,metric,day,choice,escape,portrait,next,trial=''}){
     <div class="dc-metrics" role="group" aria-label="Clasificación">${Object.entries(metrics).map(([k,v])=>`<button type="button" data-metric="${k}" aria-pressed="${metric===k}">${v}</button>`).join('')}</div>
     ${podium(ranking,count,id)}
     ${count?`<p class="dc-status">${summary}</p>`:`<div class="dd-tip"><b>${next?'Próximo duelo · J'+next.day:'A la espera de resultados'}</b>
-      <p>Tu once real competirá contra ${owner?'el algoritmo y el Director IA':'el algoritmo'}. Las recomendaciones se guardan durante la última hora antes del primer partido. Tu alineación llega con la publicación de la jornada.</p></div>`}
+      <p>Tu once real competirá contra ${owner?'el algoritmo y el Director IA':'el algoritmo'}. Cuenta el último análisis diario guardado antes del primer partido. Tu alineación llega con la publicación de la jornada.</p></div>`}
     ${graph(ranking,count)}
     ${styleBoard(days)}${owner?reviewBoard(days)+trial:''}
     </div><div>
@@ -137,7 +137,7 @@ export async function mount(host,{signal,config,participant,readChallenge,readTr
     // The public request is identical across member profiles. It carries no
     // participant identifier, session, live recommendations or private pick.
     const [history,official,trialRecords]=await Promise.all([
-      participant?publicRows(config,'director_challenge',{select:'participant_id,day,kickoff,frozen_at,squad,plans',order:'day.asc'},signal):readChallenge(signal),
+      participant?publicRows(config,'director_challenge',{select:'participant_id,day,kickoff,frozen_at,squad,plans,daily:daily->pick->xi->>0',order:'day.asc'},signal):readChallenge(signal),
       finished.length>5?publicRows(config,'forecast_history_public',{select:'matchday,team,home,away,kickoff_at,status,official_starters',
         matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>past):past,
       pilot&&finished.some(c=>c.day>=17&&c.day<=21)?Promise.resolve().then(()=>readTrial(signal)).catch(()=>null):[]
@@ -152,7 +152,7 @@ export async function mount(host,{signal,config,participant,readChallenge,readTr
   let trial='';
   if(pilot){
     try{
-      const {trialBoard}=await import('./trial70.mjs?v=288');
+      const {trialBoard}=await import('./trial70.mjs?v=294');
       trial=trialBoard({records:pairs,calendar,rows,scoring,model,past,now,escape,catalog});
     }catch{trial='<p class="dd-note">Prueba del 70 % no disponible.</p>';}
     if(signal.aborted)return;

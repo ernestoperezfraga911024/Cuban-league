@@ -1,6 +1,6 @@
 # Director Deportivo · análisis para los 19 participantes
 
-De martes a viernes a las 11 en America/New_York, una tarea de ChatGPT prepara un solo lote para la próxima jornada abierta. La temporada cubierta es 2026-27. El cambio de estación mantiene la hora local. Las tres revisiones privadas de Ernesto siguen su calendario. Nunca leer el saldo o los informes privados en esta tarea.
+De martes a viernes a las 11 en America/New_York, una tarea de ChatGPT prepara un solo lote para la próxima jornada abierta. La temporada cubierta es 2026-27. El cambio de estación mantiene la hora local. Previa y Mercado conservan sus dos horarios privados. Se retiró el informe de una hora antes. Nunca leer el saldo o los informes privados en esta tarea.
 
 ## Preparación
 
@@ -10,7 +10,7 @@ De martes a viernes a las 11 en America/New_York, una tarea de ChatGPT prepara u
 
 ## Decisiones y publicación
 
-Crear `$TMP/decisions.json` como array JSON con los 19 objetos. Cada uno contiene exactamente estos campos.
+Crear `$TMP/decisions.json` como array JSON con los 19 objetos. Cada objeto lleva los campos indicados a continuación.
 
 - `id` es el número de participante, de 1 a 19, una sola vez.
 - `reason` y `risk` son frases concretas en español de 12 a 420 caracteres cada una. Nombrar al capitán, justificar el once y señalar la principal duda o el relevo. Personalizar incluso cuando se mantenga el once. No incluir importes privados, credenciales, HTML ni información ajena al deporte.
@@ -35,3 +35,19 @@ order by kickoff limit 1
 El workflow director-suspensions consulta FútbolFantasy para la jornada confirmada a las 05:15, 10:15, 14:15 y 18:15 de Miami. El lector comprueba competición, temporada, jornada, club y jugador antes de publicar suspensions.json en director-bans-feed. No deduce sanciones de amarillas acumuladas en la base local ni de la ficha de lesiones. Si falla la descarga, solo se admite la última lista validada de la misma jornada. Revisar las identidades sin resolver en el log. La primera lista de J17 está incluida como respaldo.
 
 El panel muestra las sanciones y descarta a esos jugadores antes de elegir el once, incluso sin informe. El análisis diario vigente se aplica en Equilibrado si siguen siendo válidos la plantilla, titularidad, multiplicadores y jornada. El informe privado más reciente tiene preferencia si sigue siendo aplicable. Los cambios de precio simulados, otros estilos y datos que cambian dejan el análisis diario para consulta. Nunca se modifica una alineación en Mister.
+
+
+## Historial y últimas cinco jornadas
+
+A partir de la J17, revisar para cada participante los resultados disponibles en `recent`. Considerar las titularidades verificables, los nombres de los fallos repetidos, el bono real del capitán y la diferencia de puntos frente a la fórmula. Si hay un patrón respaldado por la muestra, explicar brevemente cómo influye en la decisión de hoy. No contar vacantes, partidos pendientes ni notas contradictorias como fallos. Las jornadas sin pronóstico previo no se reconstruyen. El análisis común no solicita el historial privado de Ernesto, que se evalúa también en su Previa.
+
+El comando `finish` construye el campo `history` a partir de la misma captura y de las decisiones de IA. Ejecutar la sentencia generada completa desde el archivo local sin copiarla a mano. El servidor guarda en una sola transacción el informe, los 19 historiales, los planes del Desafío y los controles de J17 a J21. Antes de dar por verificada la publicación, sustituir DIA e INICIO por la jornada y hora confirmadas y ejecutar esta consulta solo de recuentos.
+
+```sql
+select count(*) filter(where daily is not null) as historiales,
+       count(*) filter(where plans ? 'balanced') as completos,
+       (select count(*) from private.director_trial70 where day=DIA and kickoff=INICIO) as parejas
+from public.director_challenge where day=DIA and kickoff=INICIO
+```
+
+Se requieren 19 historiales. Conservar las vacantes reales. De J17 a J21 contrastar las parejas con los onces completos. El lote del siguiente día puede actualizar la misma jornada mientras siga abierta. Al comenzar el primer partido se bloquea la selección y se habilita la lectura de resultados. No publicar saldos, decisiones privadas ni alineaciones ajenas en el resumen.

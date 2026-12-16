@@ -1,6 +1,6 @@
 'use strict';
 // Pure sports data from the same market, forecasts and card projection as
-// the one-hour report. Never pass the private editorial decision into this loop.
+// the daily analysis. Never pass the private editorial decision into this loop.
 const {bestXI,formations,reprice}=require('../director/core.mjs');
 const {coach,coachAvailable}=require('../director/coach.mjs');
 const pack=xi=>xi?[xi.captain?.id??null,...xi.lineup.map(p=>p.id)]:null;

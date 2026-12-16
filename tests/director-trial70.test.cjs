@@ -112,3 +112,12 @@ test('panel privado, fallo aislado y cero consultas antes del inicio o en perfil
   await mount(host,{...opts,participant:{id:2,name:'Test'},config:{url:'https://example.test'}});
   assert.equal(calls,1);assert.doesNotMatch(host.textContent,/frente a la fórmula anterior|anterior ·/i);
 });
+
+test('el control del 70 % conserva la pareja diaria sin otra revisión antes del partido',()=>{
+  const a=sample();
+  a.records[0].from_daily=true;
+  a.records[0].frozen_at='2026-12-17T16:10Z';
+  assert.equal(compare(a).total.pairs,1);
+  a.records[0].frozen_at=kickoff;
+  assert.equal(compare(a).total.pairs,0);
+});

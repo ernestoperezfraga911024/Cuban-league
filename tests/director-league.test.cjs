@@ -337,3 +337,26 @@ test('la revisión pública respeta capitán elegible y vuelve al once base al c
   assert.equal(dailyReview(changed,batch,now).applied,null);
   assert.ok(!changed.captains.some(x=>x.id===alt.id));
 });
+
+test('cada participante puede abrir Aciertos y errores sin pedir informes privados ni inventar jornadas',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
+  const visit=new w.AbortController(),original=global.document;
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(global,'fetch',async url=>{assert.match(url.pathname,/forecast_/);return {ok:true,json:async()=>[]};});
+  const el=w.document.querySelector('#panel');
+  start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+    points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+    readSports:async()=>({scoring:a.scoring,calendar:[]}),readChallenge:()=>assert.fail('private call')});
+  await new Promise(resolve=>setImmediate(resolve));
+  const fold=el.querySelector('[data-area=record]');
+  const ready=new Promise(resolve=>fold.addEventListener('toggle',resolve,{once:true}));
+  fold.open=true;await ready;
+  for(let i=0;i<40&&!fold.textContent.includes('Desde la J17');i++)await new Promise(resolve=>setTimeout(resolve,5));
+  assert.match(fold.textContent,/Aciertos y errores/);
+  assert.match(fold.textContent,/Desde la J17/);
+  assert.doesNotMatch(fold.textContent,/0 %/);
+  el.querySelector('[data-view=team]').click();
+  assert.ok(fold.open&&fold.isConnected);
+});

@@ -1,10 +1,8 @@
-import {decode} from './projection.mjs?v=293';
-import {timeline} from './fixtures.mjs?v=276';
+export {assess} from './history.mjs?v=294';
 // Scheduled recommendations are immutable. Re-evaluate all live prices and
 // eligibility before using one on the pitch. Never use it in a simulation.
-import {bonus} from './core.mjs?v=293';
 import {hour,num} from './advice.mjs?v=285';
-const stages=[[48,'Previa'],[25,'Mercado'],[1,'Once final']];
+const stages=[[48,'Previa'],[25,'Mercado']];
 const stamp=v=>Date.parse(v);
 const score=x=>Math.round(x*10)/10;
 const valid=(r,round,now)=>r?.version==='director-v1'&&r.day===round.day&&stamp(r.kickoff)===round.start&&
@@ -44,42 +42,8 @@ export function reconcile(result,r,now){
     .sort((a,b)=>b.extra-a.extra||b.chance-a.chance)};
 }
 
-// Never infer a zero from missing data. A verified non-appearance contributes
-// zero to the XI only. Do not add it to the player's average.
-export function assess(r,model,past,scoring,calendar){
-  const games=scoring?.season==='2026-27'?timeline(past,calendar):null;
-  function measure(pick){
-    if(!Array.isArray(pick?.xi)||pick.xi.length!==11||!pick.xi.some(p=>p.id===pick.captain))return null;
-    let seen=0,starts=0,scored=0,total=0,extra=null,altExtra=null,brier=0,predicted=0;
-    for(const p of pick.xi){
-      const row=past.find(g=>g.team===p.team&&g.matchday===r.day&&g.status==='evaluated');
-      const ids=row?.official_starters?.map(x=>x.id);
-      if(ids?.length===11&&new Set(ids.filter(Boolean)).size===11){
-        const played=Number(ids.includes(p.player));
-        starts+=played;seen++;
-        if(Number.isFinite(p.chance)){brier+=(p.chance/100-played)**2;predicted++;}
-      }
-      const day=model.playersByMisterId.get(p.id)?.matchdays.find(d=>d.matchday===r.day);
-      const evidence=games&&decode(scoring.cards?.[p.id],p.team,games,Date.parse(scoring.at),0).find(g=>g.day===r.day);
-      const known=evidence?.role==='x'?0:evidence?.base;
-      const published=Number.isFinite(day?.points)?Math.round(day.points):null;
-      if(day?.provisional||known!=null&&published!=null&&known!==published)continue;
-      const base=known??published;
-      if(base===null)continue;
-      const award=bonus(base,p.mult===3?1:p.mult===2?5000000:10000001);
-      total+=base;scored++;
-      if(p.id===pick.captain){extra=award;total+=award;}
-      if(p.id===pick.alt)altExtra=award;
-    }
-    return {starts,seen,scored,extra,altExtra,total:scored===11?total:null,brier:predicted?brier/predicted:null,predicted};
-  }
-  const pick=measure(r.pick),base=measure(r.model);
-  if(!pick||!base)return null;
-  return {...pick,day:r.day,delta:pick.total!==null&&base.total!==null?pick.total-base.total:null,
-    modelExtra:base.extra,modelStarts:base.starts,modelSeen:base.seen};
-}
 const fmt=t=>new Date(t).toLocaleString('es-US',{timeZone:'America/New_York',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}).replace(/ | /g,' ');
-export function brief({round,reports,now,applied,simulation,history,escape,mode='captains',dealReady=false}){
+export function brief({round,reports,now,applied,simulation,escape,mode='captains',dealReady=false}){
   const list=currentReports(reports,round,now),latest=list[0];
   const timeline=stages.map(([s,title],i)=>{
     const done=list.find(r=>r.stage===s),t=round.start-s*hour;
@@ -113,10 +77,5 @@ export function brief({round,reports,now,applied,simulation,history,escape,mode=
   }else html+='<small class="dd-pending">'+(now>=round.start-48*hour?'Sin informe guardado en esta lectura. Pulsa Actualizar para comprobarlo.':'Horas de Miami · Mientras llega el informe, ves el cálculo de tu plantilla.')+'</small>';
   if(list.find(r=>r.stage===48)?.lesson)html+='<details class="dd-history"><summary>Qué aprendimos</summary><p>'+
     escape(list.find(r=>r.stage===48).lesson)+'</p></details>';
-  if(history.length)html+='<details class="dd-history"><summary>Resultados del pronóstico</summary>'+
-    history.map(h=>'<div><b>J'+h.day+'</b> · '+(h.seen?h.starts+' de '+h.seen+' titulares verificados':'Titulares pendientes')+
-      '<small>Extra del capitán '+(h.extra===null?'pendiente':num(h.extra))+' · '+(h.total===null?h.scored+'/11 con puntos':num(h.total)+' puntos')+
-      (h.delta===null?'':' · '+(h.delta>0?'+':'')+num(h.delta)+' frente al cálculo inicial')+'</small></div>').join('')+
-    '<small>Cuentan las fichas de Mister y los resultados publicados. Una ausencia confirmada vale cero en el once. Si faltan datos o no coinciden, queda pendiente.</small></details>';
   return html+'</section>';
 }

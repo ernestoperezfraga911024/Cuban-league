@@ -1,4 +1,4 @@
-// Results use the immutable one-hour selections, never the current optimizer.
+// Results use the immutable pre-match selections, never the current optimizer.
 import {decode} from './projection.mjs?v=288';
 import {timeline} from './fixtures.mjs?v=276';
 
@@ -77,7 +77,7 @@ export function season({participant,records,rows,model,catalog,scoring,calendar=
     const item={day,kickoff,teams:{}};
     days.push(item);
     const frozen=Date.parse(record?.frozen_at);
-    if(!(frozen>=kickoff-3600000&&frozen<kickoff)){
+    if(!((record?.daily||frozen>=kickoff-3600000)&&frozen<kickoff)){
       item.excluded=true;item.reason='Sin pronóstico guardado a tiempo. Fuera del marcador.';continue;
     }
     item.frozen=frozen;

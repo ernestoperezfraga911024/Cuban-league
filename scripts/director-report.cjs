@@ -9,7 +9,7 @@ const {hour,venueContext,matchup}=require('../director/advice.mjs');
 const {build}=require('../player-points.js');
 const {readBans,activeBans}=require('../director/suspensions.mjs');
 const raw=require('../catalog/players.json');
-const people=raw.players.map(p=>({id:p.id,clubId:p.club_id,misterId:p.mister_id}));
+const people=raw.players.map(p=>({id:p.id,displayName:p.display_name,clubId:p.club_id,misterId:p.mister_id}));
 const catalog={players:people,clubsById:new Map(raw.clubs.map(c=>[c.id,c])),playersById:new Map(people.map(p=>[p.id,p]))};
 function check(ok,reason){if(!ok)throw Error(reason);}
 // Same base points as leagueNoBonusCaptainAdjustment. Comparisons in tests.
@@ -51,7 +51,7 @@ async function readSources(){
 }
 function windowOpen({kickoff,stage},now){
   const until=Date.parse(kickoff)-now;
-  return [48,25,1].includes(stage)&&until<=stage*hour&&until>({48:25,25:24,1:0})[stage]*hour;
+  return [48,25].includes(stage)&&until<=stage*hour&&until>({48:25,25:24})[stage]*hour;
 }
 function calculate(data,packet,now){
   const {rows,market,forecasts,health,past}=data;
@@ -59,12 +59,11 @@ function calculate(data,packet,now){
   check(round?.day===packet.day&&round.start===Date.parse(packet.kickoff),'calendar_mismatch');
   check(Date.parse(market.capturedAt)===Date.parse(packet.marketAt),'market_changed');
   const model=gameModel(rows);
-  const result=analyze(prepare({market,model,catalog,round,health:[...health,...(activeBans(data.bans,round.day,now)?.rows||[])],past,rows,now,scoring:packet.scoring,calendar:packet.calendar,
-    includeReference:packet.stage===1&&round.day>=17&&round.day<=21}));
+  const result=analyze(prepare({market,model,catalog,round,health:[...health,...(activeBans(data.bans,round.day,now)?.rows||[])],past,rows,now,scoring:packet.scoring,calendar:packet.calendar}));
   check(result.capturedAt>now-24*hour&&result.capturedAt<=now+300000,'stale_market');
   const allowed=new Set(Array.isArray(packet.allowed)?packet.allowed:[]);
   const venues=venueContext(packet,now);
-  const deals=packet.stage!==1&&now<round.cutoff?result.deals.filter(p=>allowed.has(p.id)&&p.gain>=1&&
+  const deals=now<round.cutoff?result.deals.filter(p=>allowed.has(p.id)&&p.gain>=1&&
     p.scores.length>=2&&p.probability!==null&&p.chance>=.7&&!['injured','doubt','suspended'].includes(p.status)):[];
   const risks=simulate(result).map(({p,win,high,low})=>({id:p.id,bestExtra:+win.toFixed(3),
     above15:+high.toFixed(3),atMostZero:+low.toFixed(3),unused:+p.scenarios.unused.toFixed(3)}));
@@ -109,11 +108,6 @@ async function main(){
   if(mode==='finish'){
     const sha=execFileSync('git',['rev-parse','HEAD'],{cwd:__dirname,encoding:'utf8'}).trim();
     const report=compose(computed,packet,read(editorPath),sha,Date.now());
-    if(packet.stage===1){
-      // One receipt. Keep the challenge out of the AI summary and private report.
-      try{report.challenge=require('./director-challenge.cjs').freeze(computed.result,data.market,data.rows);}
-      catch{report.challenge=[];} // Keep the private receipt and flag zero coverage.
-    }
     const payload=Buffer.from(JSON.stringify(report)).toString('base64');
     console.log("select private.save_director(convert_from(decode('"+payload+"','base64'),'UTF8')::jsonb) as receipt;");
   }else{
