@@ -9,7 +9,9 @@ const coaches=new Map([
   ['Ernesto','pochettino'],
   ['Victor Manuel','spalletti'],['Juventus','spalletti'],
   ['Arian Mirandez Li','mourinho'],['GNT D ZONA','mourinho'],['ANDOBA THE BEST','mourinho'],
+  ['Patria FC','mourinho'],['Roberto Piñeiro','mourinho'],
   ['Julio','flick'],['Yovany R9','flick'],['Rivaldo','flick'],['Viva Libre','flick'],
+  ['MONEY MON$TER','flick'],['Andy','flick'],['Mario Fernandez','flick'],
   ['Bayer Munich','kompany']
 ]);
 
