@@ -213,7 +213,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const task=planner=new AbortController();
     transfers.textContent='Preparando las opciones de fichaje…';
     try{
-      const ui=await import('./transfers.mjs?v=296');
+      const ui=await import('./transfers.mjs?v=297');
       if(task.signal.aborted)return;
       // Rebuild from observed market values if the pitch has hypothetical prices.
       const originalMarket=prices.size?analyze(base):original;
