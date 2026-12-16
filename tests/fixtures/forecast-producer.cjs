@@ -54,3 +54,17 @@ function uncoveredExample(){
  return x;
 }
 module.exports.uncoveredExample=uncoveredExample;
+
+// A synthetic 49/43 duel with three explicit bench roles and no P11 ballot.
+function benchDuel(){
+ const x=example(),f=x.review.fixture;
+ f.matchday=17;f.key=f.key.replace('j13','j17');
+ for(const [id,source] of Object.entries(x.review.sources)){
+  Object.assign(source.observed_fixture,{matchday:17,key:f.key});
+  x.packet.observations[id][6].probability=43;
+  source.alternatives[0].probability=49;
+ }
+ x.packet.comuniate_alternatives.players=structuredClone(x.review.sources.comuniate.alternatives);
+ return x;
+}
+module.exports.benchDuel=benchDuel;

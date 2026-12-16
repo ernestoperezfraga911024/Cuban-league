@@ -71,7 +71,12 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  regression.packet.expected_fixture=structuredClone(x.packet.expected_fixture);
  for(const source of Object.values(regression.review.sources))source.observed_fixture=structuredClone(x.review.sources.futbolfantasy.observed_fixture);
  regression.review.predicted11.observed_fixture=structuredClone(x.review.sources.futbolfantasy.observed_fixture);
- const prioritized=compile(regression.packet,regression.review,regression.roster,regression.window);
+ const adjusted=compile(regression.packet,regression.review,regression.roster,regression.window);
+ // Recreate the pre-penalty input for the migration chain and historical retries.
+ const prioritized=structuredClone(adjusted);
+ delete prioritized.payload.bench_slots;
+ prioritized.payload.proposal.players[6].probability=55;
+ prioritized.payload.proposal.players[6].reason=prioritized.payload.proposal.players[0].reason;
  const proof=await gateway.validate(regression.packet.team,prioritized.fixture,prioritized.payload);
  assert.equal(proof.projection.players[6].probability,55);assert.equal(proof.projection.players[6].alternative.id,x.roster[6].id);
  // Earlier evidence is readable and retryable after saving. Only the club leader can enter a new save.
@@ -253,6 +258,58 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
  for(const source of Object.values(u.review.sources))source.observed_fixture=structuredClone(j.review.sources.futbolfantasy.observed_fixture);
  const gap=compile(u.packet,u.review,u.roster,u.window).payload;
  await assert.rejects(build(gap),/Falta alternativa/);
+ const benchSql=read('docs/forecast-publish/bench-penalty.sql');
+ const rollbackBench=benchSql.replace('undo constant boolean := false','undo constant boolean := true');
+ async function testBench() {
+   await db.exec(benchSql);
+   assert.deepEqual(await build(prioritized.payload),baseline);
+   assert.deepEqual(await build(trial),result);
+   const published=await build(adjusted.payload);
+   assert.equal(published.players[6].probability,45);
+   assert.equal(published.players[6].alternative.id,x.roster[6].id);
+   assert.equal(published.candidates[0].probability,44);
+   assert.equal(published.bench_slots,undefined);
+   assert.deepEqual(published.players[6].source_summary,baseline.players[6].source_summary);
+   for(const change of [
+     p=>p.proposal.players[6].probability=55,
+     p=>p.proposal.players[6].probability=35,
+     p=>p.proposal.candidates[0].probability=34,
+     p=>p.bench_slots[6].pop(),
+     p=>p.bench_slots[6].reverse(),
+     p=>p.bench_slots[6].push('unknown'),
+     p=>p.bench_slots[6]=p.bench_slots[0],
+     p=>delete p.signal_policy
+   ]){
+     const bad=structuredClone(adjusted.payload);change(bad);
+     await assert.rejects(build(bad),e=>e.code==='22023');
+   }
+   // Re-evaluate the losing candidate as well as the new occupant and the J17 pair.
+   const flip=require('./fixtures/forecast-producer.cjs').benchDuel();
+   flip.review.fixture=flip.packet.expected_fixture=structuredClone(jf);
+   for(const source of Object.values(flip.review.sources))source.observed_fixture=structuredClone(j.review.sources.futbolfantasy.observed_fixture);
+   const moved=compile(flip.packet,flip.review,flip.roster,flip.window).payload;
+   const actual=await build(moved);
+   assert.equal(actual.players[6].probability,43);
+   assert.equal(actual.candidates[0].probability,39);
+   assert.equal(actual.candidates[0].source_summary.filter(s=>s.prediction==='alternative').length,3);
+   assert.equal(actual.players[6].alternative.id,actual.candidates[0].id);
+   for(const pct of [29,49]){
+    const bad=structuredClone(moved);bad.proposal.candidates[0].probability=pct;
+    await assert.rejects(build(bad),/Evaluación de candidato/);
+   }
+   const bad=structuredClone(moved);bad.bench_slots[6].reverse();
+   await assert.rejects(build(bad),/Opciones de suplentes/);
+   await assert.rejects(db.query('select forecast_season.save_draft($1,$2::jsonb)',['season-test',JSON.stringify(prioritized.payload)]),/revisar suplentes/);
+   await db.exec('begin;');
+   const save=async p=>(await db.query('select forecast_season.save_draft($1,$2::jsonb) result',['season-test',JSON.stringify(p)])).rows[0].result;
+   assert.equal((await save(adjusted.payload)).outcome,'saved');
+   assert.equal((await save(adjusted.payload)).already_saved,true);
+   await db.exec('rollback;');
+   await db.exec(rollbackBench);
+   assert.deepEqual(await build(prioritized.payload),baseline);
+   await assert.rejects(build(adjusted.payload),/inconsistente/);
+ }
+ await testBench();
  const privateDir=process.env.FORECAST_PRIVATE_MIGRATIONS;
  await t.test('private builder accepts reviewed gaps, verifies original pairs and rolls back exactly',
   {skip:privateDir?false:'Requires the private migration and rollback'},async()=>{
@@ -264,6 +321,10 @@ test('producer and gateway run against PostgreSQL v6 with the installed legacy h
    await db.exec(migration('no-supported-alternative.sql','951910783ee43e6c8c4a7f203b7253ef1a789693e7ce8e3864b3685ef65764d9'));
    assert.deepEqual(await build(prioritized.payload),baseline);
    assert.deepEqual(await build(trial),result);
+   await db.exec(benchSql);
+   assert.equal((await build(gap)).players[6].alternative_status,'no_supported_option');
+   await db.exec(rollbackBench);
+   await testBench();
    const pub=await build(gap),player=pub.players[6];
    assert.equal(player.probability,67);
    assert.equal(player.alternative,null);

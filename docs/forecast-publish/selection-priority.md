@@ -1,3 +1,34 @@
+# Suplente en tres fuentes · 15/12/2026
+
+En las lecturas nuevas, calcular primero el once de mayor porcentaje con
+once jugadores distintos. Comparar a cada uno con su mejor alternativa válida
+en el puesto, incluso cuando el porcentaje inicial alcance el 70 %. Si lo
+supera estrictamente y FutbolFantasy, Jornada Perfecta y Comuniate lo ponen
+como alternativa, descontarle 10 puntos porcentuales una sola vez. Se mantiene
+el mínimo del 5 %. Cada fuente tiene un único rol canónico por jugador. Un
+titular que además cubre otro puesto conserva el rol de titular. Las ausencias
+y los votos de Predicted11 quedan fuera del recuento de suplencias.
+
+Por ejemplo, 49 % frente a 43 % pasa a 39 % frente a 43 %. Si la ventaja
+original era de 11 puntos, el primero aún gana por un punto. Sin una alternativa
+válida, o con empate inicial, se mantienen los porcentajes. El ajuste parte de
+las parejas iniciales y se conserva aunque el jugador acabe como candidato.
+Repartir otra vez los puestos compatibles con los porcentajes finales y aplicar
+el umbral de visibilidad del 70 % y el desempate de J17 sobre ese resultado.
+No repetir el descuento ni modificar las señales leídas.
+
+El productor conserva el titular inicial y las opciones de cada puesto en
+`bench_slots` en privado. `layout.bench_adjustments` recoge los cambios. El
+servidor verifica las señales y el descuento en titulares y candidatos. El
+runner contrasta tanto el promedio original como el porcentaje final. Los
+guardados y el historial previos mantienen sus valores y fechas.
+
+Instalar `bench-penalty.sql` en mantenimiento, fuera de los turnos deportivos.
+Comprueba las huellas de las dos funciones antes y después del cambio. Para
+revertir, comprobar primero que no queden entregas pendientes que dependan de
+esta regla y usar el mismo archivo con `undo constant boolean := true`. Coordinar
+la reversión con la versión del productor.
+
 # Titular sin relevo respaldado por las fuentes · 15/12/2026
 
 Para nuevas lecturas de editorial-v6 con pesos por club y señales 90/40/25,

@@ -161,7 +161,8 @@ test('complete P11 votes, missing, failed and incomplete authors have distinct d
  assert.deepEqual(produce(candidateBallot),candidateBaseline);
  assert.equal(candidateBaseline.payload.sources[3].player_observations.find(o=>o.player_id===candidate.id).votes,1);
  assert.equal(candidateBaseline.payload.proposal.players[10].id,candidate.id);
- assert.equal(candidateBaseline.payload.proposal.players[10].probability,52);
+ assert.equal(candidateBaseline.layout.bench_adjustments[0].before,52);
+ assert.equal(candidateBaseline.payload.proposal.players[10].probability,42);
  assert.ok(candidateBaseline.payload.proposal.candidates.some(p=>p.id===x.roster[10].id));
  x.packet.predictions[0].data.participacion[0].nombre='Unknown P11';assert.throws(()=>produce(x),/Unknown P11/);
 });
@@ -385,7 +386,8 @@ test('lost error inspection gets one read retry; persistent loss returns unknown
 test('Club leader vote promotes the stronger alternative in the same slot, sources and other positions unchanged',()=>{
  const x=require('./fixtures/forecast-producer.cjs').priorityExample(),input=structuredClone(x),out=produce(x);
  const promoted=out.payload.proposal.players[6],demoted=out.payload.proposal.candidates.find(p=>p.id===x.roster[6].id);
- assert.equal(promoted.id,x.roster[11].id);assert.equal(promoted.probability,55);assert.equal(promoted.slot,7);assert.equal(promoted.position,'MF');
+ assert.equal(promoted.id,x.roster[11].id);assert.equal(promoted.probability,45);assert.equal(promoted.slot,7);assert.equal(promoted.position,'MF');
+ assert.deepEqual(out.layout.bench_adjustments,[{id:promoted.id,slot:7,alternative_id:x.roster[6].id,before:55,probability:45}]);
  assert.equal(promoted.alternative.id,x.roster[6].id);assert.equal(demoted.probability,44);assert.equal(demoted.slot,undefined);
  assert.deepEqual(out.payload.proposal.players.filter(p=>p.slot!==7).map(p=>p.id),x.roster.slice(0,11).filter((p,i)=>i!==6).map(p=>p.id));
  assert.equal(new Set(out.payload.proposal.players.map(p=>p.id)).size,11);
@@ -417,13 +419,18 @@ test('slot priority handles ties, multiple compatible options, cycles and occupi
  const valid=prioritizeSlots([{id:'c',alternative_id:'b'},{id:'b',alternative_id:'e'}],evaluated,fail);assert.deepEqual(valid.players.map(p=>p.id),['c','b']);
  assert.throws(()=>prioritizeSlots([{id:'a',alternative_ids:'bad'}],evaluated,fail),/lista/);
 });
-test('promotion over 70 removes the displayed alternative but preserves the old starter as a candidate',()=>{
+test('the 70% display threshold is applied after the penalty, even for a promoted player',()=>{
  const x=example();for(const source of Object.keys(x.review.sources)){
   x.packet.observations[source][6].probability=30;
   x.review.sources[source].alternatives[0].probability=75;
  }
  x.packet.comuniate_alternatives.players=structuredClone(x.review.sources.comuniate.alternatives);
- const out=produce(x).payload.proposal;assert.equal(out.players[6].probability,75);assert.equal(out.players[6].alternative,null);
+ const out=produce(x).payload.proposal;assert.equal(out.players[6].probability,65);
+ assert.equal(out.players[6].alternative.id,x.roster[6].id);
+ for(const source of Object.keys(x.review.sources))x.review.sources[source].alternatives[0].probability=80;
+ x.packet.comuniate_alternatives.players=structuredClone(x.review.sources.comuniate.alternatives);
+ const high=produce(x).payload.proposal;
+ assert.equal(high.players[6].probability,70);assert.equal(high.players[6].alternative,null);
  assert.equal(out.candidates.find(p=>p.id===x.roster[6].id).probability,30);
 });
 
@@ -468,4 +475,71 @@ test('unknown fixtures enter the normal editorial and SQL path; a discovery erro
   assert.equal(r.counts.published,1);assert.equal(r.counts.missing,1);assert.equal(r.publication_complete,false);
   assert.match(r.teams.find(a=>a.team===other).reason,/jornadaperfecta: HTTP 403/);
   assert.deepEqual(m.calls,['validate','save','deliver','finish']);
+});
+
+test('three explicit bench listings flip the duel once, before the J17 tiebreak',()=>{
+ const x=require('./fixtures/forecast-producer.cjs').benchDuel(),original=structuredClone(x);
+ const out=produce(x),p=out.payload,starter=p.proposal.players[6],reserve=p.proposal.candidates[0];
+ assert.equal(starter.id,x.roster[6].id);assert.equal(starter.probability,43);
+ assert.equal(starter.alternative.id,reserve.id);assert.equal(reserve.probability,39);
+ assert.match(reserve.reason,/suplente.*49% al 39%/);
+ assert.deepEqual(p.bench_slots[6],[reserve.id,starter.id]);
+ assert.deepEqual(p.j17_pairs[6],[starter.id,reserve.id]);
+ assert.equal(new Set(p.proposal.players.map(m=>m.id)).size,11);
+ assert.equal(out.layout.bench_adjustments.length,1);
+ assert.deepEqual(produce(x),out);assert.deepEqual(x,original);
+});
+
+test('bench penalty requires a strict lead over the best eligible option and three distinct sources',()=>{
+ const {rankWithBenchPenalty}=require('../scripts/forecast/selection-priority.cjs');
+ const fail=m=>{throw Error(m);};
+ const bench=['futbolfantasy','comuniate','jornadaperfecta'].map(id=>({id,prediction:'alternative'}));
+ const player=(id,probability,sources=bench)=>({id,probability,assessment:{sources}});
+ function duel(a=49,b=43,sources=bench,options=['b']){
+  const players=[player('a',a,sources),player('b',b),player('c',49)];
+  const raw=new Map(players.map(p=>[p.id,p]));
+  const result=rankWithBenchPenalty([{id:'a',alternative_ids:options}],raw,fail);
+  assert.equal(raw.get('a').probability,a);return result;
+ }
+ for(const sources of [
+  [bench[0],bench[1],bench[1]],
+  ...['starter','not_listed'].map(prediction=>[bench[0],bench[1],{...bench[2],prediction},
+    {id:'predicted11',prediction:'consensus',votes:0,ballots:1}])
+ ])assert.equal(duel(49,43,sources).adjustments.length,0);
+ for(const options of [[],['a'],['b','c']])assert.equal(duel(49,43,bench,options).adjustments.length,0);
+ assert.equal(duel(43,43).adjustments.length,0);
+ assert.equal(duel(14,9).evaluated.get('a').probability,5);
+ const changed=duel();
+ assert.equal(changed.priority.players[0].id,'b');
+ assert.equal(changed.evaluated.get('b').probability,43); // no cascade
+ assert.equal(changed.evaluated.get('a').probability,39);
+});
+
+test('runner checks the raw and final percentages for a displaced candidate before saving',async()=>{
+ for(const corrupt of [null,'raw','final']){
+  const x=require('./fixtures/forecast-producer.cjs').benchDuel(),m=mockGateway({x});
+  const validate=m.gateway.validate;
+  m.gateway.validate=async(t,f,p)=>{
+   const result=structuredClone(await validate(t,f,p));
+   result.scores.find(s=>s.id===x.roster[11].id).probability=corrupt==='raw'?39:49;
+   if(corrupt==='final')result.projection.candidates[0].probability=49;
+   return result;
+  };
+  const result=await runSeason({gateway:m.gateway,makeCollector:async()=>({reader:{close(){},stats(){return{}}},
+   collector:{collect:async()=>x.packet}}),reviewTeam:async()=>x.review});
+  assert.equal(m.calls.includes('save'),!corrupt);
+  if(corrupt)assert.match(result.teams[0].reason,/assessment differs/);
+  else assert.equal(result.verified_publications,1);
+ }
+});
+
+test('two slots sharing a reserve keep distinct starters and never transfer the discount',()=>{
+ const {rankWithBenchPenalty}=require('../scripts/forecast/selection-priority.cjs');
+ const sources=['futbolfantasy','comuniate','jornadaperfecta'].map(id=>({id,prediction:'alternative'}));
+ const raw=new Map([['a',55],['b',54],['c',52]].map(([id,probability])=>[id,{id,probability,assessment:{sources}}]));
+ const choices=['a','b'].map(id=>({id,alternative_id:'c'}));
+ const {priority,adjustments,evaluated}=rankWithBenchPenalty(choices,raw,m=>{throw Error(m);});
+ assert.deepEqual(adjustments.map(a=>[a.id,a.probability]),[['a',45],['b',44]]);
+ assert.deepEqual(priority.players.map(p=>p.id),['a','c']);
+ assert.equal(evaluated.get('c').probability,52);
 });
