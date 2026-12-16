@@ -10,7 +10,7 @@ const ids = '13314107 5014980 14549454 5003988 10341686 4987333 4776132 5004779 
 // Emulate only Playwright's page/handle boundary. The exact production
 // extension scripts and their async DOM interactions run in a new document
 // on every navigation, without a server, network access or a saved session.
-function fixture(t, {change, pending, archived, otherLeague, unknown, incompleteXi, during} = {}) {
+function fixture(t, {change, pending, archived, otherLeague, unknown, incompleteXi, during,brokenBlock} = {}) {
   let w, league = otherLeague ? '978196' : '649733', visits = 0, lineups = 0;
   t.after(() => w?.close());
   const progress = [];
@@ -56,6 +56,7 @@ function fixture(t, {change, pending, archived, otherLeague, unknown, incomplete
               <div class="points ${waiting?'pending':''}">${waiting?'':1}</div></div></a>`;
           }).join('') + '</div>').join('');
           doc.body.insertAdjacentHTML('beforeend',`<section class="team-lineup"><div class="lineup-starting">${lines}</div></section>`);
+          if(brokenBlock && visits===1 && lineups===5)doc.querySelector('.lineup-starting .line').className='incomplete';
         } else if (e.target.closest('a.lineup-player')) {
           const stats = {goals:{value:0},redCard:{value:0},doubleYellowCard:{value:0},minutesPlayed:{value:90},goalsAgainst:{value:0,rating:4}};
           doc.body.insertAdjacentHTML('beforeend',`<div id="overlay" class="show"><button class="popup-close">Cerrar</button><div id="popup-content">
@@ -73,7 +74,7 @@ function fixture(t, {change, pending, archived, otherLeague, unknown, incomplete
     async evaluate(fn) {return w.eval('('+fn.toString()+')()');},
     async evaluateHandle(script) {
       const view = await w.eval(script);
-      return {async evaluate(fn) { return structuredClone(await fn(view)); }, async dispose() {}};
+      return {async evaluate(fn,params) { return structuredClone(await fn(view,params)); }, async dispose() {}};
     }
   };
   return {read: () => readMatchday(page, {matchday:16,progress: x => progress.push(x)}),
@@ -108,6 +109,15 @@ test('Reject changed standings, unknown IDs and stale gameweeks', async t => {
       {code: change === 'id' ? 'matchday_roster_mismatch' : change === 'gameweek' ? 'matchday_context_changed' : 'matchday_table_changed'}))
   ]);
   assert.equal(bad.counts().lineups,0);
+});
+test('A failed second block is discarded and reread on a fresh document only for the same table',async t=>{
+  const ok=fixture(t,{brokenBlock:true});
+  const result=await ok.read();
+  assert.equal(ok.progress.filter(s=>s.step==='retry_block').length,1);
+  assert.equal(ok.counts().visits,3);
+  assert.deepEqual(result.managers.map(m=>m.misterManagerId),ids);
+  assert.equal(result.officialXi.players.length,11);
+  await assert.rejects(fixture(t,{brokenBlock:true,change:'points'}).read(),{code:'matchday_table_changed'});
 });
 test('Reject invalid requests, redact navigation errors and stop a hung page', async () => {
   await assert.rejects(readMatchday({}, {matchday:39}),{code:'invalid_matchday_request'});

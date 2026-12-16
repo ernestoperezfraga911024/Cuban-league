@@ -19,7 +19,8 @@ const readerSource = extension('collector.js');
 function bridge(job, core) {
   let onMessage, ready, finish;
   const discovered = new Promise(resolve => { ready = resolve; });
-  const captured = new Promise(resolve => { finish = resolve; });
+  // A short block is the retry unit. Each block uses the same collector and
+  // the same ordered table, with a new statistics cache. Never retain a failed XI.
   const runtime = {
     id: job.id,
     onMessage: { addListener(listener) { onMessage = listener; } },
@@ -31,14 +32,28 @@ function bridge(job, core) {
         ready({
           discovery: job.discovery,
           table: () => standings(job.discovery.gameweekId),
-          run() {
-            onMessage({type: 'RUN', job}, {id: runtime.id}, () => {});
-            return captured;
+          run(start, end, xi) {
+            return new Promise(resolve => {
+              finish = resolve;
+              const discovery = {...job.discovery, managers:job.discovery.managers.slice(start,end)};
+              const part = {...job, discovery, readOfficialXi:xi};
+              setTimeout(()=>onMessage({type:'RUN',job:part},{id:runtime.id},()=>{}),50);
+            });
           }
         });
       }
       if (type === 'RESULT') finish(input.payload);
-      if (type === 'FAIL') { ready(null); finish(null); }
+      if (type === 'FAIL') {
+        const reason = String(input.error || '');
+        const failure = /leer la ficha|cerrar la ficha/.test(reason) ? 'stats_timeout'
+          : /cargó la alineación/.test(reason) ? 'team_timeout'
+          : /Formación ilegible|11 puestos/.test(reason) ? 'formation'
+          : /identificar|liga activa|jornada activa/.test(reason) ? 'identity'
+          : /no jugó|ilegible|puntos|puntua/i.test(reason) ? 'score'
+          : /ficha estadística/.test(reason) ? 'stats_missing'
+          : /capitán/i.test(reason) ? 'captain' : 'reader';
+        ready(null); if (finish) finish({failure});
+      }
       // PROGRESS and FAIL may contain private names. Never forward their text.
       return {ok: true};
     }
@@ -84,7 +99,7 @@ function compareTable(rows, baseline) {
   })) fail('matchday_table_changed');
 }
 
-async function readPass(page, script, {verify = false, progress}) {
+async function readPass(page, script, {verify = false, progress, resume}) {
   progress({phase: 'matchday', step: verify ? 'verify_table' : 'discover'});
   const navigate = async () => {
     await page.goto(ORIGIN + '/standings', {waitUntil: 'domcontentloaded', timeout: 30000});
@@ -106,9 +121,28 @@ async function readPass(page, script, {verify = false, progress}) {
       row.id !== discovery.managers[i].id || (row.negative && row.points !== 0))) fail('matchday_table_changed');
     if (verify) return {table, gameweekId: discovery.gameweekId};
     progress({phase: 'matchday', step: 'lineups'});
-    const payload = await reader.evaluate(view => view.run());
-    if (payload?.schemaVersion !== 3 || payload.league?.id !== withdrawal.leagueId
-        || payload.gameweekId !== discovery.gameweekId || !Array.isArray(payload.managers)) fail('matchday_capture_failed');
+    if(resume.table){
+      compareTable(table,resume.table);
+      if(resume.gameweekId!==discovery.gameweekId)fail('matchday_context_changed');
+    }
+    resume.table=table; resume.gameweekId=discovery.gameweekId;
+    while(resume.rows.length < active.length){
+      const start=resume.rows.length, end=Math.min(start+4,active.length);
+      const part=await reader.evaluate((view,args)=>view.run(...args),
+        [start,end,end===active.length&&!resume.pending]);
+      if(part?.failure)fail('matchday_block_'+part.failure);
+      if (part?.schemaVersion !== 3 || part.league?.id !== withdrawal.leagueId
+          || part.gameweekId !== discovery.gameweekId || !Array.isArray(part.managers)
+          || part.managers.length!==end-start) fail('matchday_capture_failed');
+      compareTable(part.managers.map(m=>({id:m.misterManagerId,points:m.points,negative:m.negativeBalanceNoScore})),active.slice(start,end));
+      if(!start)resume.started=part.capturedStartedAt;
+      resume.rows.push(...part.managers);
+      resume.pending ||= part.provisional;
+      resume.last=part;
+      resume.warnings.push(...part.warnings);
+    }
+    const payload={...resume.last,managers:resume.rows,warnings:resume.warnings,
+      provisional:resume.pending,capturedStartedAt:resume.started};
     compareTable(payload.managers.map(m => ({
       id: m.misterManagerId, points: m.points, negative: m.negativeBalanceNoScore
     })), active);
@@ -124,7 +158,16 @@ async function readMatchday(page, {matchday, season = '2026/27', progress = () =
   let timer;
   async function read() {
     const script = source(matchday, season);
-    const {table, payload} = await readPass(page, script, {progress});
+    let first;
+    const resume={rows:[],pending:false,warnings:[]};
+    for(let attempt=0; !first; attempt++){
+      try { first=await readPass(page,script,{progress,resume}); }
+      catch(error){
+        if(attempt>=2||!['matchday_block_team_timeout','matchday_block_stats_timeout','matchday_block_formation'].includes(error.code))throw error;
+        progress({phase:'matchday',step:'retry_block'});
+      }
+    }
+    const {table,payload}=first;
     if (payload.season !== season || payload.matchday !== matchday) fail('matchday_context_changed');
     if (payload.officialXi && (payload.provisional || payload.officialXi.matchday !== matchday
         || payload.officialXi.gameweekId !== payload.gameweekId
