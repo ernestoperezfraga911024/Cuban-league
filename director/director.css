@@ -492,3 +492,19 @@
 #playerModal .director .dd-calendar>small{display:block;font-size:11.5px;margin-top:5px}
 #playerModal .director .dd-calendar [data-difficulty="Favorable"]{color:var(--dd-mint)}
 #playerModal .director .dd-calendar [data-difficulty="Difícil"]{color:#f4b8a4}
+
+/* Detailed XI comparisons load only when the disclosure opens. */
+#playerModal .director .dd-staff {min-width:0;padding:4px 0 12px;overflow-wrap:anywhere}
+#playerModal .director .dd-staff-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:12px 0;border-bottom:1px solid var(--dd-line)}
+#playerModal .director .dd-staff-row>span {color:var(--dd-forest);font-weight:700}
+#playerModal .director .dd-staff-row>small,
+#playerModal .director .dd-staff-row>div {grid-column:1/-1}
+#playerModal .director .dd-staff-row>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-top:5px;font-size:11px;line-height:1.35;color:var(--dd-muted);text-align:center}
+#playerModal .director .dd-staff-row>div span {display:flex;flex-direction:column;justify-content:space-between}
+#playerModal .director .dd-staff-row>div b {display:block;color:var(--dd-ink);font-size:15px;margin-top:3px}
+#playerModal .director .dd-staff summary {display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;cursor:pointer;font-size:13px}
+#playerModal .director .dd-staff summary::after {color:var(--dd-forest);flex:none}
+#playerModal .director .dd-staff-person summary::after {margin-left:4px}
+#playerModal .director .dd-staff p {font-size:13px;line-height:1.48;margin:6px 0 12px}
+#playerModal .director .dd-staff-person {border-top:1px solid var(--dd-line)}
+#playerModal .director .dd-staff-person small {margin-left:auto;text-align:right}

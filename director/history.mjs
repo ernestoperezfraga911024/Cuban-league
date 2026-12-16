@@ -12,7 +12,7 @@ export function assess(r,model,past,scoring,calendar,now=Date.now()){
     if(!Array.isArray(xi)||xi.length>11||new Set(xi.map(p=>p.id)).size!==xi.length||
       (pick.captain!=null&&!xi.some(p=>p.id===pick.captain)))return null;
     let scored=0,total=0,extra=null,altExtra=null,brier=0,predicted=0;
-    const hits=[],misses=[],pending=[];
+    const hits=[],misses=[],pending=[],unused=[],subs=[],low=[];
     for(const p of xi){
       const fixture=slate?.games?.find(([home,away])=>p.team===home||p.team===away);
       const official=past.filter(g=>g.team===p.team&&g.matchday===r.day&&g.status==='evaluated'&&
@@ -31,18 +31,27 @@ export function assess(r,model,past,scoring,calendar,now=Date.now()){
       if(day?.provisional||known!=null&&published!=null&&known!==published)continue;
       const base=known??published;
       if(base===null)continue;
+      // A missing rating never explains a missed start. Classify only confirmed roles.
+      if(p.player&&misses.includes(p.player)){
+        if(evidence?.role==='x')unused.push(p.player);
+        if(evidence?.role==='b')subs.push(p.player);
+      }
+      if(p.player&&hits.includes(p.player)&&base<=0&&(!evidence?.role||evidence.role==='s'))low.push(p.player);
       const award=bonus(base,p.mult===3?1:p.mult===2?5000000:10000001);
       total+=base;scored++;
       if(p.id===pick.captain){extra=award;total+=award;}
       if(p.id===pick.alt)altExtra=award;
     }
-    return {hits,misses,pending,size:xi.length,starts:hits.length,seen:hits.length+misses.length,
+    return {hits,misses,pending,unused,subs,low,size:xi.length,starts:hits.length,seen:hits.length+misses.length,
       captain:xi.find(p=>p.id===pick.captain)?.player,scored,extra,altExtra,
       total:scored===11?total:null,brier:predicted?brier/predicted:null,predicted};
   }
   const pick=measure(r.pick),base=measure(r.model);
   if(!pick||!base)return null;
-  return {...pick,day:r.day,delta:pick.total!==null&&base.total!==null?pick.total-base.total:null,
+  const delta=pick.total!==null&&base.total!==null?pick.total-base.total:null;
+  const captainDelta=delta!==null&&pick.extra!==null&&base.extra!==null?pick.extra-base.extra:null;
+  const lineupDelta=captainDelta===null?null:delta-captainDelta;
+  return {...pick,day:r.day,delta,captainDelta,lineupDelta,
     modelExtra:base.extra,modelStarts:base.starts,modelSeen:base.seen};
 }
 
@@ -110,6 +119,8 @@ export function historyView(records,catalog,escape){
     '<small>Pronóstico del '+date(r.at)+' · Miami</small>'+
     (r.size<11?'<p>Once incompleto · '+r.size+' de 11 plazas cubiertas.</p>':'')+
     group('Aciertos',r.hits)+group('No fueron titulares',r.misses)+group('Por verificar',r.pending)+
+    group('No jugaron',r.unused||[])+group('Entraron desde el banco',r.subs||[])+group('Titulares con cero o menos',r.low||[])+
+    (Number.isFinite(r.captainDelta)&&(r.captainDelta||r.lineupDelta)?'<p>Frente a la fórmula · Once sin bono '+signed(r.lineupDelta)+' pts · Bono de capitán '+signed(r.captainDelta)+' pts</p>':'')+
     '<p><b>Capitán</b> · '+(r.captain?name(r.captain)+' · Bono '+signed(r.extra):'Sin elección')+'</p>'+
     (r.delta===null?'<p>Faltan datos para comparar los dos onces.</p>':'<p>Director '+r.total+' pts · Fórmula '+(r.total-r.delta)+' pts · Diferencia '+signed(r.delta)+'</p>')+'</details>';
   const old=records.filter(r=>!r.recent);
