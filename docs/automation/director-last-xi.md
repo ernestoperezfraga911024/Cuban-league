@@ -9,6 +9,6 @@ Los 19 registros se guardan juntos antes del inicio. Si cambian los datos durant
 ## Despliegue y comprobación
 
 1. Desplegar `director-last-xi` con la lista de archivos JSON que genera `node scripts/director-last-package.cjs` desde la raíz del repositorio. Repetir al modificar las dependencias compartidas del cálculo. La entrada es `index.ts` y la autenticación es un ticket aleatorio de un solo uso, con `verify_jwt=false`. Solo el servidor puede reclamarlo y cerrar el lote.
-2. Aplicar una vez `docs/automation/director-last-xi.sql` tras las migraciones de historial y decisiones. El trabajo programado utiliza pg_cron y pg_net.
+2. Aplicar una vez `docs/automation/director-last-xi.sql` tras las migraciones de historial y decisiones. A continuación aplicar una vez `docs/automation/director-shared.sql` para excluir los informes privados del perfil y del cierre. El trabajo programado utiliza pg_cron y pg_net.
 3. Como administrador de la base, `select private.director_queue_last(true)` valida la próxima jornada con datos vigentes sin escribir predicciones. Comprobar `day, requested_at, started_at, finished_at, dry, saved` en `private.director_lock_jobs`. La respuesta HTTP debe confirmar 19 y la columna `saved` debe ser 0 en la prueba y 19 en un cierre real. Nunca publicar tickets ni respuestas privadas.
 4. Para detener nuevas capturas, usar `select cron.unschedule('cuban-league-director-last-xi')`. Conservar ambas tablas históricas y los informes diarios.
