@@ -1,5 +1,5 @@
 /* Match presentation only: reuse the stadium already loaded by the site. */
-body[data-section="forecasts"]:not([data-forecast-view="history"])::before{background-image:linear-gradient(180deg,#040e0be8,#040e0bd9 55%,#040e0bf0),url("bernabeu-bg.jpg")!important}
+body[data-section="forecasts"]::before{background-image:linear-gradient(180deg,#040e0be8,#040e0bd9 55%,#040e0bf0),url("bernabeu-bg.jpg")!important}
 .fp-card{--fp-gold:#e6ca86;--fp-ink:#f4f4e9;--fp-muted:#afc2b5;box-sizing:border-box;color:var(--fp-ink);background:transparent;border:0;border-radius:0;box-shadow:none;font-family:inherit;max-width:880px;margin:0 auto}
 .fp-card *{box-sizing:border-box}.fp-card [hidden]{display:none!important}
 .fp-match{padding:18px 8px 26px;text-align:center;background:transparent}
@@ -129,10 +129,13 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
   grid-template-rows:auto 1fr;max-width:none;isolation:isolate;
 }
 .fp-split:before{content:'';grid-area:1/2/3/3;align-self:stretch;background:var(--fp-panel);border:1px solid var(--fp-rule);border-radius:22px;z-index:-1}
+.fp-once{min-width:0}
+.fp-split .fp-once{display:contents}
 .fp-split .fp-pitch{grid-area:1/1/3/2}
+.fp-split .fp-squad{grid-column:1/-1;grid-row:3}
 .fp-split .fp-caption time{display:none}
 .fp-split .fp-views{grid-area:1/2/2/3;margin:8px 22px 0}
-.fp-split :is(.fp-squad,.fp-duels){grid-area:2/2/3/3}
+.fp-split :is(.fp-set-pieces,.fp-duels){grid-area:2/2/3/3}
 .fp-views{display:flex;border-bottom:1px solid var(--fp-rule);gap:6px;margin:0 3px}
 .fp-views button{position:relative;min-height:48px;flex:1 0 auto;color:#b2c4b9;font-size:14px;font-weight:750;letter-spacing:-.02em;border-radius:4px}
 /* Only the forecast tab bar uses the gold underline instead of the global filled tab. */
@@ -163,9 +166,9 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
 .fp-live .fp-penalty-arc{width:38%;left:31%;height:24%}
 .fp-live .fp-line{gap:2px;justify-content:space-evenly}
 .fp-live .fp-line[data-size="3"]:first-of-type{padding-top:10px}
-.fp-live button.fp-player{
+.fp-live .fp-line .fp-player{
   --face:clamp(38px,12cqi,59px);position:relative;flex:1 1 0;max-width:32%;padding:2px 0;
-  flex-direction:column;justify-content:flex-start;gap:0;line-height:1.22;color:var(--fp-ink);border-radius:12px;
+  display:flex;align-items:center;min-width:0;flex-direction:column;justify-content:flex-start;gap:0;line-height:1.22;color:var(--fp-ink);border-radius:12px;
 }
 .fp-live .fp-line[data-size="2"] .fp-player{max-width:26%}
 .fp-live .fp-player:before{
@@ -201,7 +204,7 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
 
 /* Pairings are reused in the dialog. Candidates without a paired starter stay visible. */
 .fp-live :is(.fp-duels,.fp-squad){padding:22px 8px 12px;min-width:0;color:var(--fp-ink)}
-.fp-live .fp-split :is(.fp-duels,.fp-squad){padding:22px 25px}
+.fp-live .fp-split .fp-duels{padding:22px 25px}
 .fp-live :is(.fp-duels,.fp-squad) h3{font:800 21px/1.25 Manrope,Inter,sans-serif;color:var(--fp-ink);margin:0;letter-spacing:-.035em}
 .fp-duels .fp-legend{display:flex;gap:27px;margin:12px 0 0;font-size:13px;color:#dde8df}
 .fp-legend span{display:flex;align-items:center;gap:8px}
@@ -231,6 +234,12 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
 .fp-meter span{height:5px;border-radius:5px;background:#284137}
 .fp-meter i{display:block;height:100%;background:var(--fp-gold);border-radius:inherit}
 .fp-meter span:last-child i{margin-left:auto;background:#88c3a3}
+.fp-live .fp-squad{margin-top:13px;border-top:1px solid var(--fp-rule)}
+.fp-live .fp-split .fp-squad{padding-inline:0}
+.fp-live .fp-split .fp-reserves{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:26px;align-items:stretch;
+}
+.fp-live .fp-split .fp-reserves button:nth-child(-n+3):before{display:none}
 .fp-live .fp-squad h3{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 17px}
 .fp-squad h3 small{flex:none;font:500 12px/1.25 Manrope,Inter,sans-serif;letter-spacing:0;color:var(--fp-muted)}
 .fp-live .fp-squad details{margin-top:8px}
@@ -265,7 +274,7 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
 }
 @media(max-width:900px){
   body[data-section=forecasts] #mainContent{padding:5px max(12px,env(safe-area-inset-right)) 94px max(12px,env(safe-area-inset-left))!important}
-  body[data-section=forecasts]:not([data-forecast-view=history]) #mainContent{background:var(--fp-bg,#081c15)!important}
+  body[data-section=forecasts] #mainContent{background:var(--fp-bg,#081c15)!important}
   #forecasts .forecast-public-heading{margin:0 auto 3px;gap:0 3px;min-height:50px}
   #forecasts .forecast-public-heading h1{font-size:clamp(18px,5.46vw,26px)}
   #forecasts .fh-tabs button{font-size:13px;gap:4px}
@@ -279,7 +288,7 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
   .forecast-club-list button img{width:31px;height:33px}
   .forecast-club-list button[aria-pressed=true] img,.forecast-club-list button:hover img{width:35px;height:36px}
   .forecast-clubs .fp-scroll-clubs{width:24px}
-  #forecastPublicBody .fp-match{
+  #forecastPublicBody .fp-match,#forecastHistoryBody .fp-match{
     margin-inline:-12px;padding:12px;
     background:linear-gradient(#081c15f7,#081c15b8 50%,#081c15fa),url("bernabeu-bg.jpg") center 53%/cover;
   }
@@ -310,6 +319,34 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
   .fp-live button:is(.fp-reserve,.fp-other){column-gap:6px}
   .fp-live :is(.fp-reserve,.fp-other) .fp-name{font-size:13px}
   .fp-live .fp-caption{font-size:11px;padding-inline:0}
+}
+
+/* The existing lazy disclosure opens directly inside the third tab. */
+.fp-live .fp-set-pieces{min-width:0;padding:0 8px 16px}
+.fp-split .fp-set-pieces{padding:2px 25px 22px}
+.fp-set-pieces .sp-panel{margin:0;max-width:none;background:none;border:0;border-radius:0;color:var(--fp-ink)}
+.fp-set-pieces .sp-panel>summary{display:none}
+.fp-set-pieces .sp-body{padding:0}
+.fp-set-pieces .sp-role{padding:18px 0;border-color:var(--fp-rule)}
+.fp-set-pieces .sp-role h3{color:var(--fp-ink);font-size:18px;letter-spacing:-.03em;margin-bottom:14px}
+.fp-set-pieces .sp-players{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+.fp-set-pieces .sp-avatar{background:#213e30;box-shadow:0 0 0 1px #799a85;margin-left:2px}
+.fp-set-pieces .sp-player-text strong{font-size:14px;letter-spacing:-.025em}
+.fp-set-pieces .sp-player-text small{color:var(--fp-muted)}
+.fp-set-pieces .sp-player-text .sp-agreement{color:var(--fp-mint)}
+.fp-set-pieces :is(.sp-status,.sp-note,.sp-sources,.sp-sources summary,.sp-refresh,.sp-conflict){font-size:12px}
+.fp-set-pieces :is(.sp-refresh,.sp-sources summary,.sp-sources a){color:var(--fp-gold);font-weight:700}
+.fp-set-pieces .sp-sources summary{padding:10px 0;min-height:40px}
+.fp-set-pieces .sp-refresh{min-height:42px;padding-inline:18px;background:#112d22}
+@media(max-width:360px){
+  .fp-live .fp-views{gap:2px;margin-inline:0}
+  .fp-live .fp-views button{font-size:11.5px;gap:4px}
+  .fp-live .fp-views button .fp-icon{width:14px;height:14px}
+  .fp-set-pieces .sp-players{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:400px){
+  .fp-live .fp-set-pieces{padding-inline:4px}
+  .fp-set-pieces .sp-player-text strong{font-size:13px}
 }
 
 /* Player sheet: native top layer, shared by public views and admin previews. */

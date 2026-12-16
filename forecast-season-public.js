@@ -9,11 +9,7 @@
  const date=value=>value?new Intl.DateTimeFormat('es',{dateStyle:'short',timeStyle:'short',timeZone:'America/New_York'}).format(new Date(value))+' Miami':'pendiente';
  function buttonState(){
   for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.forecastTeam===selected));
-  const b=list.querySelector('[aria-pressed=true]');
-  if(!b||!list.clientWidth)return;
-  // Reveal a deep-linked club without scrolling the page or moving a visible selection.
-  const left=b.offsetLeft-list.scrollLeft;
-  if(left<0||left+b.offsetWidth>list.clientWidth)list.scrollLeft=b.offsetLeft-(list.clientWidth-b.offsetWidth)/2;
+  reveal();
  }
  function stopContext(){context?.stop?.();context=null;}
  function show(){
@@ -33,7 +29,9 @@
    if(!catalog)status.textContent+=' · Fotos no disponibles; se conservan nombres y explicaciones.';
   }catch{host.replaceChildren();status.textContent='No se pudo verificar la publicación actual. Reintenta para consultar el once vigente.';}
   finally{
-   try{window.CubanSetPieces?.mount(host,selected,catalog);}catch{/* An optional reference must never block news or the XI. */}
+   const pieces=host.querySelector('.fp-set-pieces');
+   try{window.CubanSetPieces?.mount(pieces||host,selected,catalog);}
+   catch{if(pieces)pieces.textContent='No se pudo cargar el balón parado. Pulsa Actualizar para reintentar.';}
    context?.renderClub(host);context?.attach(host);context?.start();
   }
  }
@@ -44,20 +42,7 @@
   name.textContent=team.name;
   b.append(img,name);b.addEventListener('click',()=>{if(selected!==team.id){selected=team.id;show();}document.dispatchEvent(new CustomEvent('forecast:team-selected',{detail:{team:selected}}));});list.append(b);
  }
- function scrollControl(direction,label){
-  const b=document.createElement('button');b.type='button';b.className='fp-scroll-clubs';
-  b.setAttribute('aria-label',label);b.dataset.direction=direction;
-  b.addEventListener('click',()=>list.scrollBy({left:direction*list.clientWidth*.8}));
-  return b;
- }
- const prev=scrollControl(-1,'Clubes anteriores'),next=scrollControl(1,'Clubes siguientes');
- function arrows(){
-  const end=list.scrollWidth-list.clientWidth;
-  prev.disabled=list.scrollLeft<=1;next.disabled=list.scrollLeft>=end-1;
- }
- nav.replaceChildren(prev,list,next);buttonState();arrows();
- list.addEventListener('scroll',arrows,{passive:true});
- if(window.ResizeObserver)new ResizeObserver(()=>{buttonState();arrows();}).observe(list);
+ const reveal=window.CubanForecastPitch.clubRail(nav,list);buttonState();
  async function load(){
   stopContext();controller?.abort();controller=new AbortController();const current=++sequence,currentController=controller,signal=controller.signal;
   host.replaceChildren();rows=[];loading=true;status.classList.remove('fp-published');status.textContent='Consultando las publicaciones vigentes.';retry.disabled=true;section.setAttribute('aria-busy','true');

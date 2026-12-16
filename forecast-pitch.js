@@ -20,6 +20,7 @@
   const symbols={
     pitch:'M4 3h16v18H4zM4 12h16 M12 9a3 3 0 1 0 .01 0M9 3v2.5h6V3M9 21v-2.5h6V21',
     swap:'M3 8h17l-4-4 M21 16H4l4 4',
+    pieces:'M5 21V3l14 4-14 4M3 21h6M17 14a3.5 3.5 0 1 0 .01 0',
     squad:'M9 4a3.6 3.6 0 1 0 .01 0 M2.5 20v-1.3c0-3 2.5-4.4 6.5-4.4s6.5 1.4 6.5 4.4V20M16 4c4.2.3 4.4 6.8.1 7.1M18 14q4 1.2 3.6 6',
     next:'M9 5l7 7-7 7',
     info:'M12 2a10 10 0 1 0 .01 0M12 11v5M12 7.5v.2',
@@ -29,6 +30,32 @@
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','fp-icon');svg.setAttribute('aria-hidden','true');
     path.setAttribute('d',symbols[key]);svg.append(path);return svg;
+  }
+  // Share the club strip, including keyboard scrolling and deep-linked club visibility.
+  function clubRail(nav,list){
+    function scrollControl(direction,label){
+     const b=document.createElement('button');b.type='button';b.className='fp-scroll-clubs';
+     b.setAttribute('aria-label',label);b.dataset.direction=direction;
+     b.addEventListener('click',()=>list.scrollBy({left:direction*list.clientWidth*.8}));
+     return b;
+    }
+    const prev=scrollControl(-1,'Clubes anteriores'),next=scrollControl(1,'Clubes siguientes');
+    function arrows(){
+     const end=list.scrollWidth-list.clientWidth;
+     prev.disabled=list.scrollLeft<=1;next.disabled=list.scrollLeft>=end-1;
+    }
+    function reveal(){
+      const b=list.querySelector('[aria-pressed=true]');
+      if(!b||!list.clientWidth)return;
+      // Reveal a deep-linked club without scrolling the page or moving a visible selection.
+      const left=b.offsetLeft-list.scrollLeft;
+      if(left<0||left+b.offsetWidth>list.clientWidth)list.scrollLeft=b.offsetLeft-(list.clientWidth-b.offsetWidth)/2;
+      arrows();
+    }
+    nav.replaceChildren(prev,list,next);arrows();
+    list.addEventListener('scroll',arrows,{passive:true});
+    if(window.ResizeObserver)new ResizeObserver(reveal).observe(list);
+    return reveal;
   }
   function matchHeader(p,clubs,preview){
     const header=el('header',null,'fp-match');
@@ -52,6 +79,17 @@
     header.append(title);return header;
   }
 
+  function pitchFrame(team,formation,label){
+    const pitch=el('div',null,'fp-pitch'),field=el('div',null,'fp-field');
+    const heading=el('div',null,'fp-pitch-heading');
+    heading.append(el('h3',team),el('span',formation,'fp-formation'));
+    field.setAttribute('aria-label',label);
+    const markings=el('span',null,'fp-markings');markings.setAttribute('aria-hidden','true');field.append(markings);
+    for(const end of ['top','bottom']){const area=el('span',null,'fp-penalty fp-penalty-'+end);area.append(el('span',null,'fp-goal-area'),el('span',null,'fp-penalty-arc'));markings.append(area);}
+    pitch.append(heading,field);
+    return {pitch,field};
+  }
+
   // A split view is based on the space actually available, including in admin previews.
   function arrange(layout,panels,key){
     if(panels.length===1){layout.append(panels[0].node);return;}
@@ -61,10 +99,14 @@
     function select(i,focus=false){
       active=i;
       const selected=split&&i===0?1:i;
-      panels.forEach(({button,node},index)=>{
+      panels.forEach(({button,node,name},index)=>{
         const pinned=split&&index===0,chosen=index===selected;
         button.hidden=pinned;button.tabIndex=chosen?0:-1;button.setAttribute('aria-selected',String(chosen));
         node.hidden=!(pinned||chosen);
+        if(chosen&&name==='pieces'){
+          const reference=node.querySelector('.sp-panel');
+          if(reference)reference.open=true;
+        }
         node.setAttribute('role',pinned?'region':'tabpanel');
         node.setAttribute('aria-labelledby',button.id);
       });
@@ -179,12 +221,9 @@
       {name:'Celta',id:'celta-vigo',crest:'catalog/crests/celta-vigo.webp'}
     ];
     shell.append(matchHeader(p,clubs,preview));
-    const layout=el('div',null,'fp-layout'),pitch=el('div',null,'fp-pitch'),field=el('div',null,'fp-field');
-    const pitchHeading=el('div',null,'fp-pitch-heading');
-    pitchHeading.append(el('h3',extended?teamInfo(p.team).name:'Real Madrid'),el('span',p.formation,'fp-formation'));pitch.append(pitchHeading);
-    field.setAttribute('aria-label','Once propuesto de '+(extended?teamInfo(p.team).name:'Real Madrid')+', '+p.formation);
-    const markings=el('span',null,'fp-markings');markings.setAttribute('aria-hidden','true');field.append(markings);
-    for(const end of ['top','bottom']){const area=el('span',null,'fp-penalty fp-penalty-'+end);area.append(el('span',null,'fp-goal-area'),el('span',null,'fp-penalty-arc'));markings.append(area);}
+    const layout=el('div',null,'fp-layout'),once=el('div',null,'fp-once');
+    const teamName=extended?teamInfo(p.team).name:'Real Madrid';
+    const {pitch,field}=pitchFrame(teamName,p.formation,'Once propuesto de '+teamName+', '+p.formation);
     // A native modal stays inside the host so lazy player context retains its lifecycle.
     // The browser owns focus isolation and releases it even if a refresh removes the host.
     const detail=el('dialog',null,'fp-detail');detail.hidden=true;detail.tabIndex=-1;
@@ -262,7 +301,7 @@
       }
       const footer=el('div',null,'fp-sheet-footer'),back=el('button',null,'fp-link');
       const fromDuel=button.closest('.fp-duels');
-      back.append(icon(fromDuel?'swap':player.slot?'pitch':'squad'),fromDuel?'Volver a alternativas':player.slot?'Volver al campo':'Volver a la plantilla');
+      back.append(icon(fromDuel?'swap':player.slot?'pitch':'squad'),fromDuel?'Volver a alternativas':player.slot?'Volver al campo':'Volver a suplentes');
       back.type='button';back.addEventListener('click',close);footer.append(back);detail.append(footer);
       if(!detail.open){if(typeof detail.showModal==='function')detail.showModal();else{detail.setAttribute('open','');detail.setAttribute('role','dialog');detail.setAttribute('aria-modal','true');}}
       detail.scrollTop=0;detail.focus({preventScroll:true});
@@ -294,7 +333,7 @@
       }
       field.append(row);
     }
-    pitch.append(field);
+    once.append(pitch);
     const caption=el('div',null,'fp-caption');
     if(publishedAt&&Number.isFinite(Date.parse(publishedAt))){
       const time=el('time');time.dateTime=publishedAt;
@@ -304,7 +343,7 @@
     if(disputes.length){const hint=el('span');hint.append(icon('swap'),'Alternativa');caption.append(hint);}
     if(caption.children.length)pitch.append(caption);
 
-    const panels=[{name:'pitch',label:'Once',node:pitch}];
+    const panels=[{name:'pitch',label:'Once',node:once}];
     function listPlayer(player,other=false){
       const button=el('button',null,other?'fp-other':'fp-reserve'),name=el('span',player.name,'fp-name');
       if(other&&positions[player.position])name.append(el('small',positions[player.position]));
@@ -329,7 +368,7 @@
       panels.push({name:'swap',label:'Alternativas',node:duels});
     }
     if(playerContext||estimates.size){
-      const squad=el('section',null,'fp-squad'),title=el('h3','Resto de la plantilla');
+      const squad=el('section',null,'fp-squad'),title=el('h3','Suplentes');
       squad.append(title);
       const others=roster.filter(x=>!p.players.some(y=>y.id===x.id)).map(x=>({...x,...estimates.get(x.id)}));
       if(!(playerContext?playerContext.rosterAvailable:Array.isArray(catalog?.players)))squad.append(el('p','No se pudo cargar la plantilla. Pulsa Actualizar.'));
@@ -341,9 +380,12 @@
         const disclosure=el('details'),summary=el('summary',label),line=el('div',null,'fp-reserves');
         summary.append(el('span',String(group.length)),icon('next'));
         for(const player of group)line.append(listPlayer(player));
-        disclosure.append(summary,line);squad.append(disclosure);
+        disclosure.open=true;disclosure.append(summary,line);squad.append(disclosure);
       }
-      panels.push({name:'squad',label:'Plantilla',node:squad});
+      once.append(squad);
+    }
+    if(!preview&&window.CubanSetPieces?.mount){
+      panels.push({name:'pieces',label:'Balón parado',node:el('section',null,'fp-set-pieces')});
     }
     shell.append(layout);arrange(layout,panels,sheetSequence);layout.append(detail);
     const footer=el('div',null,'fp-evidence');const context=el('details',null,'fp-context');context.append(el('summary','Criterio y contexto del once'),el('p',p.note));footer.append(context);
@@ -354,5 +396,5 @@
     for(const s of p.sources){const block=el('p'),a=el('a',s.id);a.href=extended?round.sourceUrl(s):core.sourceUrl(s);a.target='_blank';a.rel='noopener noreferrer';block.append(a,el('span',' · Consultada: '+date(s.fetched_at)+' · Actualización de la fuente: '+date(s.source_updated_at)));if(s.id==='predicted11')block.append(el('span',s.ballots>0?' · '+s.ballots+' onces completos de autores únicos':' · Sin pronósticos utilizables; no aporta al cálculo'));sources.append(block);}
     sources.append(el('p','Consultar una fuente no confirma cuándo fue actualizada. Las posiciones representan esta propuesta táctica.','fp-meta'));footer.append(sources);shell.append(footer);host.append(shell);
   }
-  window.CubanForecastPitch={render,date};
+  window.CubanForecastPitch={render,date,clubRail,matchHeader,pitchFrame,portrait};
 })();

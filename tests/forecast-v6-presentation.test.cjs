@@ -114,16 +114,24 @@ test('responsive tabs pin the pitch only when the card fits, preserve disclosure
    constructor(cb){resize=width=>cb([{contentRect:{width}}]);}
    observe(target){observed=target;}
   };
+  b.w.CubanSetPieces={mount(){}};
   b.w.CubanForecastPitch.render(b.host,p,null,{playerContext:context});
   const tabs=[...b.host.querySelectorAll('[role=tab]')];
-  const [pitch,duels,squad]=tabs.map(t=>b.w.document.getElementById(t.getAttribute('aria-controls')));
+  const [pitch,duels,pieces]=tabs.map(t=>b.w.document.getElementById(t.getAttribute('aria-controls')));
   const check=(visible,index)=>{
-   assert.deepEqual([pitch,duels,squad].map(n=>!n.hidden),visible);
+   assert.deepEqual([pitch,duels,pieces].map(n=>!n.hidden),visible);
    assert.deepEqual(tabs.filter(t=>t.tabIndex===0),[tabs[index]]);
    assert.equal(tabs[index].getAttribute('aria-selected'),'true');
   };
   assert.equal(observed,b.host.querySelector('.fp-live'));
-  assert.deepEqual(tabs.map(t=>t.textContent),['Once','Alternativas','Plantilla']);
+  assert.deepEqual(tabs.map(t=>t.textContent),['Once','Alternativas','Balón parado']);
+  const squad=pitch.querySelector('.fp-squad');
+  assert.equal(pitch.firstElementChild.querySelectorAll('.fp-player').length,11);
+  assert.equal(pitch.lastElementChild,squad);
+  assert.match(squad.querySelector('h3').textContent,/Suplentes/);
+  const reserveButton=squad.querySelector('.fp-reserve');reserveButton.click();
+  const back=b.host.querySelector('dialog .fp-link');
+  assert.equal(back.textContent,'Volver a suplentes');back.click();assert.equal(b.w.document.activeElement,reserveButton);
   for(const width of [320,390,430,768]){resize(width);check([true,false,false],0);}
   tabs[0].dispatchEvent(new b.w.KeyboardEvent('keydown',{key:'ArrowRight',cancelable:true}));
   check([false,true,false],1);assert.equal(b.w.document.activeElement,tabs[1]);
@@ -136,12 +144,13 @@ test('responsive tabs pin the pitch only when the card fits, preserve disclosure
   assert.match(sheet.querySelector('.fp-detail-prob').textContent,/40%/);
   assert.match(sheet.querySelector('.fp-link').textContent,/alternativas/);
   sheet.querySelector('.fp-link').click();assert.equal(b.w.document.activeElement,pair[1]);
-  tabs[2].click();check([false,false,true],2);
+  tabs[0].click();
   const group=squad.querySelector('details');assert.match(group.querySelector('summary').textContent,/Defensas.*1/);
-  group.querySelector('summary').click();assert.ok(group.open);
+  assert.equal(group.open,true);group.querySelector('summary').click();assert.equal(group.open,false);
+  tabs[2].click();check([false,false,true],2);
   resize(1110);check([true,false,true],2);assert.equal(tabs[0].hidden,true);
   tabs[2].dispatchEvent(new b.w.KeyboardEvent('keydown',{key:'ArrowRight',cancelable:true}));
-  check([true,true,false],1);assert.ok(group.open);
+  check([true,true,false],1);assert.equal(group.open,false);group.querySelector('summary').click();assert.ok(group.open);
   resize(390);check([false,true,false],1);tabs[0].click();resize(1024);check([true,true,false],1);
   resize(390);check([true,false,false],0);
   assert.equal(JSON.stringify(p),before);
