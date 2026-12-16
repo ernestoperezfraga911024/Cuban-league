@@ -1,8 +1,8 @@
 import {purchases,rankedMarket} from './purchases.mjs?v=300';
 import {outlook} from './market-view.mjs?v=300';
-import {dailyReview,readReviews} from './daily.mjs?v=308';
-import {statusFor,changedXI} from './review-status.mjs?v=295';
-export {readUpdates} from './daily.mjs?v=308';
+import {dailyReview,readReviews} from './daily.mjs?v=311';
+import {statusFor,changedXI} from './review-status.mjs?v=311';
+export {readUpdates} from './daily.mjs?v=311';
 import {activeBans} from './suspensions.mjs?v=293';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=293';
 import {breakdown,comparison,equation} from './insights.mjs?v=288';
@@ -395,10 +395,12 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     if(report){
       const {reason,risk,sources}=report.entry;
-      const state=useDaily?(changedXI(original,report.applied)?'Aplicado al once':'Sin cambios'):report.applied?'Solo consulta':'Datos actualizados · solo consulta';
+      const showLive=report.adjusted&&!simulated.length&&style==='balanced'&&!review;
+      const state=showLive?report.label:useDaily?(changedXI(original,report.applied)?'Aplicado al once':'Sin cambios'):report.applied?'Solo consulta':'Datos actualizados · solo consulta';
       const links=sources.map(url=>'<a target="_blank" rel="noreferrer" href="'+escape(url)+'">'+escape(new URL(url).hostname.replace(/^www\./,''))+'</a>');
       html+=disclosure('report','Análisis IA · J'+round.day,
-        '<p class="dd-note">'+time(report.at)+' Miami</p>'+explain([['Recomendación',reason],['Riesgo',risk]])+
+        (showLive?explain([['Ahora',report.note]]):'')+
+        '<p class="dd-note">'+time(report.at)+' Miami</p>'+explain([[report.adjusted?'Informe original':'Recomendación',reason],['Riesgo',risk]])+
         (links.length?'<p class="dd-note">'+links.join(' · ')+'</p>':''),state);
     }
     const suspensions=!readUpdates?'':bans?disclosure('flag','Sancionados · J'+round.day,

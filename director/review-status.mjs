@@ -34,6 +34,7 @@ export function changedXI(original,applied){
 
 export function changesFor(original,review,receipt){
   if(!review)return '';
+  if(review.adjusted)return review.label;
   const id=original.participantId;
   const saved=Date.parse(receipt?.saved_at)===review.at&&receipt?.day===original.round.day&&
     Date.parse(receipt.kickoff)===original.round.start?receipt.changes?.[id]:null;
@@ -66,7 +67,7 @@ export function statusFor({now,original,review,receipt,dailyError,receiptError,l
   if(active){
     const summary=changesFor(original,review,receipt);
     return state('ok','IA actualizada · J'+original.round.day,
-      summary+(!review.applied&&!simulation?' · Datos actualizados, solo consulta':''));
+      summary+(!review.adjusted&&!review.applied&&!simulation?' · Datos actualizados, solo consulta':''));
   }
   if(recent&&receipt.state==='running'&&now-checked<2*hour)return state('wait','IA en curso','Revisando los 19 equipos',true);
   if(recent&&receipt.state==='failed')return state('error','Falló la revisión','No se publicó un nuevo análisis.');

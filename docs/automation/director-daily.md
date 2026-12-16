@@ -2,6 +2,21 @@
 
 De martes a viernes a las 11 en America/New_York, una tarea de ChatGPT prepara un solo lote para la próxima jornada abierta. La temporada cubierta es 2026-27. El cambio de estación mantiene la hora local. Previa y Mercado conservan sus dos horarios privados. Se retiró el informe de una hora antes. Nunca leer el saldo o los informes privados en esta tarea.
 
+## Vigencia de las decisiones
+
+El productor guarda automáticamente en history.basis las referencias de cada cambio y del capitán.
+No se añaden campos a decisions.json. En un relevo explícito, emparejar cada salida con la entrada del mismo índice.
+En la instalación inicial aplicar director-decision-basis.sql después de director-substitutions.sql.
+La ejecución diaria nunca instala SQL. Verificar que decision_basis tiene 19 referencias con firma coincidente al releer la publicación.
+
+El panel conserva la propuesta original cuando coincide la captura. Si los datos cambian, parte del once actual,
+comprueba cada relevo y prueba las combinaciones legales. Se retira el cambio afectado si aparece una baja,
+una duda nueva del relevo, cambia la identidad o el partido, falta el pronóstico que tenía o la probabilidad
+se mueve más de 10 puntos porcentuales en contra. Una alternativa que aumente en más de un punto el coste
+estimado frente al aprobado obliga a recalcular. La capitanía se revisa por separado, incluida su banda de precio.
+Ratificar al mejor capitán matemático no obliga a conservarlo cuando otro lo supera.
+Los ajustes locales no sustituyen el informe, el historial ni el Desafío y no requieren otra llamada de IA.
+
 ## Estado de la revisión compartida
 
 Al iniciar el turno de las 11 de Miami, ejecutar `select private.director_review_progress('running')`. Al terminar, repetir la llamada con el estado que corresponda.

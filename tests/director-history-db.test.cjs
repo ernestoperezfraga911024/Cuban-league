@@ -39,6 +39,7 @@ test('historial diario · 19 equipos antes del inicio, última publicación, pru
   await exec('20261216014223_director_history');
   await exec('20261216025841_director_review_status');
   await db.exec(fs.readFileSync(require.resolve('../docs/automation/director-substitutions.sql'),'utf8'));
+  await db.exec(fs.readFileSync(require.resolve('../docs/automation/director-decision-basis.sql'),'utf8'));
   const mark=async state=>(await q('select private.director_review_progress($1) s',state)).s;
   const status=()=>q('select * from public.director_review_status');
   await assert.rejects(mark('published'),/publication_not_verified/);
@@ -96,9 +97,26 @@ test('historial diario · 19 equipos antes del inicio, última publicación, pru
   reports[0].include=['700'];
   history[3].plans={};delete history[3].trial70;
   history[3].pick.pop();history[3].model.pop();
+  const readBasis=async()=> (await q("select decision_basis from public.director_daily")).decision_basis;
+  assert.equal(await readBasis(),null);
+  for(const h of history)h.basis={line:'ab12cd34',swaps:[],losses:[],captain:null};
+  history[0].basis={line:'abcdef01',swaps:[['0123abcd',80,35,1]],losses:[155],captain:['01234567',80,90]};
+  for(const invalid of [{balance:1},{losses:[-40]},{swaps:[['0123abcd',101,30,1]]},{captain:['private',90,0]}]){
+    const bad=structuredClone(batch);
+    Object.assign(bad.history[0].basis,invalid);
+    await assert.rejects(save(bad),/invalid_decision/);
+    assert.equal(await readBasis(),null);
+  }
+  const subset=structuredClone(batch);delete subset.history[1].basis;
+  await assert.rejects(save(subset),/incomplete_decision_basis/);
   assert.equal(await save(batch),19);
   assert.equal(await count(),19);
   assert.equal(await countTrial(),18);
+  const refs=await readBasis();
+  assert.equal(Object.keys(refs).length,19);
+  assert.deepEqual(refs[1],{...history[0].basis,signature:reports[0].signature});
+  assert.equal(await save(batch),0);
+  assert.deepEqual(await readBasis(),refs);
   assert.equal(await mark('published'),'published');
   assert.deepEqual((await status()).changes[1],[1,true]);
   assert.deepEqual((await q("select reports->0 as r from public.director_daily")).r.include,['700']);
