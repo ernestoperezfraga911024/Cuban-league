@@ -5,9 +5,28 @@ const {validateResearch}=require('../scripts/director-research.cjs');
 const {project}=require('../director/projection.mjs');
 const {bestXI,reprice}=require('../director/core.mjs');
 const {decision,signature,dailyReview}=require('../director/daily.mjs');
-const {plan,movement,summarize}=require('../scripts/director-focus.cjs');
+const {plan,movement,summarize,contrast}=require('../scripts/director-focus.cjs');
 const team='rayo-vallecano',season='2026-27',now=Date.parse('2026-12-16T16:00Z');
 const published_at='2026-12-16T11:32:02.716Z',kickoff='2026-12-19T13:00:00Z';
+test('finish puede contrastar durante la carga del CLI sin volver a importar su propio módulo',t=>{
+  const {snapshot,result}=sample();
+  const fs=require('node:fs'),path=require('node:path');
+  const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'director-compare-'));
+  const summary=path.join(folder,'teams.json');
+  fs.writeFileSync(summary,JSON.stringify({token:'test-focus'}));
+  t.after(()=>{fs.unlinkSync(summary);fs.rmdirSync(folder);});
+  let calls=0;
+  function activeLeague(input){
+    assert.equal(input.data.at,snapshot.data.at);
+    calls++;
+    return {teams:[{result,participant:{id:1}}]};
+  }
+  const resultSet=contrast(snapshot,summary,[],[{id:1,exclude:[],captain:null}],activeLeague);
+  assert.equal(resultSet.token,'test-focus');
+  assert.equal(calls,2);
+  assert.deepEqual(resultSet.plans[0].base,resultSet.plans[0].refreshed);
+  assert.equal(resultSet.plans[0].base.xi.length,11);
+});
 function sample(){
   const fixture={home:true,opponent:'malaga',odds:new Map([['f-lejeune',35]])};
   const round={day:17,start:Date.parse(kickoff),clubs:new Map([[team,fixture]])};
