@@ -314,7 +314,7 @@ test('el estilo se comparte entre vistas, se recuerda por jornada y no cambia el
   assert.equal(selected(),'safe');
 });
 
-test('la revisión privada permanece intacta al cambiar de estilo o simular un precio',async t=>{
+test('Ernesto mantiene la IA común y descarta informes privados incluso al simular y restaurar',async t=>{
   const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
   const doc=global.document,visit=new w.AbortController();
   global.document=w.document;
@@ -335,28 +335,41 @@ test('la revisión privada permanece intacta al cambiar de estilo o simular un p
   const initial=analyze(prepare({...a,now:at}));
   const model=tools.snapshot(initial.xi);
   const report={version:'director-v1',day:17,kickoff:new Date(kickoff).toISOString(),stage:48,marketAt:stamp,
-    createdAt:stamp,status:'complete',reason:'Prueba',risk:'Prueba',model,pick:{...model,captain:model.alt}};
+    createdAt:stamp,status:'complete',reason:'Prueba privada',risk:'Prueba',model,pick:{...model,captain:model.alt}};
   const before=JSON.stringify(report);
+  const {signature}=require('../director/daily.mjs');
+  const common=initial.own.find(p=>p.eligible&&p.id!==model.captain&&p.id!==model.alt).id;
+  const daily={day:17,kickoff:report.kickoff,market_at:stamp,created_at:stamp,
+    reports:Array.from({length:19},(_,i)=>({id:i+1,exclude:[],captain:common,sources:['https://example.org/'],
+      reason:'Revisión común '+(i+1),risk:'Rotación',signature:signature(initial)}))};
   const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
+  const clean=()=>{
+    assert.equal(find('[data-area=brief],[data-text=report],[data-area=report]'),null);
+    assert.doesNotMatch(el.textContent,/Informe exclusivo|Previa ·|Prueba privada/);
+  };
   start(el,{visit,config,verify:()=>true,market:{read:async()=>a.market},reportTools:tools,
     points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
-    readPrivate:async()=>({scoring:a.scoring,calendar:[],reports:[report]})});
+    readUpdates:async()=>({daily}),readPrivate:async()=>({scoring:a.scoring,calendar:[],
+      reports:[report,{...report,stage:25,reason:'Informe exclusivo'}]})});
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(find('[data-text=report]').textContent,'Aplicado al once');
+  clean();
+  assert.match(el.textContent,/Revisión común 1/);
   assert.equal(find('[data-view=transfers]').textContent,'Fichajes');
-  assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.alt);
-  find('[data-style=bold]').click();
-  assert.equal(find('[data-text=report]').textContent,'Solo consulta');
-  assert.match(find('[data-text=difference]').textContent,/Brazalete/);
+  assert.equal(find('.dd-identity strong').textContent,'Jugador '+common);
+  find('[data-style=bold]').click();clean();
+  // Bold compares with the mathematical baseline, as it does on the other profiles.
+  assert.equal(find('[data-text=difference]').textContent,'Misma elección que en Equilibrado.');
   assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.captain);
   find('[data-field=value]').value='12';
-  find('[data-act=apply]').click();
+  find('[data-act=apply]').click();clean();
   assert.equal(find('[data-style=bold]').getAttribute('aria-pressed'),'true');
-  assert.equal(find('[data-text=report]').textContent,'Simulación activa');
   find('[data-act=restore]').click();
-  find('[data-style=balanced]').click();
-  assert.equal(find('[data-text=report]').textContent,'Aplicado al once');
-  assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.alt);
+  find('[data-style=balanced]').click();clean();
+  assert.equal(find('.dd-identity strong').textContent,'Jugador '+common);
+  find('[data-view=team]').click();clean();
+  assert.equal(el.querySelectorAll('.dd-armband').length,1);
+  find('[data-view=deals]').click();clean();
+  assert.ok(find('[data-act=auto]'));
   assert.equal(JSON.stringify(report),before);
 });
 

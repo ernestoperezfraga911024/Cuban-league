@@ -1,6 +1,6 @@
 # Director Deportivo · análisis para los 19 participantes
 
-De martes a viernes a las 11 en America/New_York, una tarea de ChatGPT prepara un solo lote para la próxima jornada abierta. La temporada cubierta es 2026-27. El cambio de estación mantiene la hora local. Previa y Mercado conservan sus dos horarios privados. Se retiró el informe de una hora antes. Nunca leer el saldo o los informes privados en esta tarea.
+De martes a viernes a las 11 en America/New_York, una tarea de ChatGPT prepara un solo lote para la próxima jornada abierta. La temporada cubierta es 2026-27. El cambio de estación mantiene la hora local. Las revisiones privadas de 48, 25 y 1 hora están retiradas. Nunca leer el saldo o los informes privados en esta tarea.
 
 ## Vigencia de las decisiones
 
@@ -108,7 +108,7 @@ El panel muestra las sanciones y descarta a esos jugadores antes de elegir el on
 
 ## Historial y últimas cinco jornadas
 
-A partir de la J17, revisar para cada participante los resultados disponibles en `profiles[].recent`. Considerar las titularidades verificables, los nombres de los fallos repetidos, el bono real del capitán y la diferencia de puntos frente a la fórmula. Si hay un patrón respaldado por la muestra, explicar brevemente cómo influye en la decisión de hoy. No contar vacantes, partidos pendientes ni notas contradictorias como fallos. Las jornadas sin pronóstico previo no se reconstruyen. El análisis común no solicita el historial privado de Ernesto, que se evalúa también en su Previa.
+A partir de la J17, revisar para cada participante los resultados disponibles en `profiles[].recent`. Considerar las titularidades verificables, los nombres de los fallos repetidos, el bono real del capitán y la diferencia de puntos frente a la fórmula. Si hay un patrón respaldado por la muestra, explicar brevemente cómo influye en la decisión de hoy. No contar vacantes, partidos pendientes ni notas contradictorias como fallos. Las jornadas sin pronóstico previo no se reconstruyen. El análisis común no solicita el historial privado de Ernesto.
 
 El comando `finish` construye el campo `history` a partir de la misma captura y de las decisiones de IA. Ejecutar la sentencia generada completa desde el archivo local sin copiarla a mano. El servidor guarda en una sola transacción el informe, los 19 historiales, los planes del Desafío y los controles de J17 a J21. Antes de dar por verificada la publicación, sustituir DIA e INICIO por la jornada y hora confirmadas y ejecutar esta consulta solo de recuentos.
 

@@ -21,6 +21,7 @@ test('todos usan los esquemas completos de los activos, sin futuros, negativos n
   const files=deployment();
   assert.ok(files.some(f=>f.name==='director/last-xi.mjs')&&files.some(f=>f.name==='director/projection.mjs'));
   assert.ok(files.every(f=>!f.content.includes('.mjs?v=')));
+  assert.ok(!files.some(f=>f.name==='director/brief.mjs'));
 });
 test('cierre independiente y atómico, permisos, reintentos, mercado nuevo, cambio de horario y límite estricto',async t=>{
   const db=new PGlite();t.after(()=>db.close());
@@ -54,6 +55,27 @@ test('cierre independiente y atómico, permisos, reintentos, mercado nuevo, camb
   await db.exec(migration.slice(migration.indexOf('create function private.director_history_xi'),migration.indexOf('alter function private.save')));
   await db.exec(read('docs/automation/director-last-xi.sql').replace(/(clock_timestamp|now)\(\)/g,"current_setting('test.clock')::timestamptz"));
   await q("insert into public.mister_market_public values('649733','2026-27',true,$1)",{managers,players});
+  await db.exec(`
+    alter table private.director_calendar add column games jsonb;
+    create table private.director_scoring(packet jsonb);
+    insert into private.director_scoring values('{"season":"2026-27"}');
+    grant select on private.director_scoring to authenticated;
+    create function public.get_director_context() returns jsonb language sql stable as $$
+      select case when current_setting('test.owner')='yes' then '{"balance":123}'::jsonb end $$;
+    insert into private.director_reports select 17,kickoff,48,now(),'{"reason":"retired"}' from private.director_calendar;
+    insert into public.director_daily values(17,'2026-12-19T13:00Z','2026-27');
+  `);
+  await db.exec(read('docs/automation/director-shared.sql'));
+  await db.exec("set role authenticated;set test.owner='yes'");
+  const profile=async()=>(await q("select public.get_director_brief() v")).v;
+  const result=await profile();
+  assert.deepEqual(Object.keys(result).sort(),['balance','calendar','scoring']);
+  assert.equal(result.calendar[0].day,17);assert.equal(result.balance,123);
+  assert.equal(result.scoring.season,'2026-27');
+  await db.exec("set test.owner='no'");assert.equal(await profile(),null);
+  await db.exec('set role anon');await assert.rejects(profile(),/permission denied/);
+  await db.exec('reset role');
+  assert.equal((await q('select count(*) n from private.director_reports')).n,1);
   const queue=async(dry=false)=>(await q('select private.director_queue_last($1) v',dry)).v;
   const claim=async id=>(await q('select public.director_lock_claim($1) v',id)).v;
   const finish=async(id,data=history)=>(await q('select public.director_lock_finish($1,$2::jsonb) v',id,JSON.stringify(data))).v;
@@ -62,7 +84,10 @@ test('cierre independiente y atómico, permisos, reintentos, mercado nuevo, camb
     await db.exec("set test.clock='2026-12-19T"+time+"Z'");
     assert.equal(await queue(dry),42);
     const {id}=await q('select id from private.director_lock_jobs order by requested_at desc limit 1');
-    assert.equal((await claim(id)).day,17);
+    const packet=await claim(id);
+    assert.equal(packet.day,17);
+    assert.equal(packet.data.daily.day,17);
+    assert.ok(!('preview' in packet.data));
     assert.equal(await claim(id),null);
     return id;
   }
@@ -127,6 +152,9 @@ test('el cierre reproduce el once y el capitán de los 19, respeta sanciones y e
   data.daily={day:17,kickoff,created_at:at,market_at:at,reports:teams.map(r=>({
     id:r.participantId,exclude:[],captain:r.own.find(p=>p.eligible&&p!==r.xi.captain).id,reason:'cambio',
     risk:'riesgo',sources:['https://example.org/'],signature:signature(r)}))};
+  const snapshot=require('../director/brief.mjs').snapshot(teams[0].xi);
+  data.preview={version:'director-v1',stage:48,day:17,kickoff,marketAt:at,createdAt:at,status:'complete',
+    model:snapshot,pick:snapshot};
   const batch=lastXI(args,catalog,bans);
   for(const [i,r] of teams.entries()){
     assert.equal(batch[i].model[0],r.xi.captain.id);

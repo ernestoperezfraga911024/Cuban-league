@@ -1,4 +1,4 @@
-import {entry} from './entry.mjs?v=314';
+import {entry} from './entry.mjs?v=315';
 // A public profile selection is a preference, never a credential.
 // The sole administrator is verified by the existing server-side RPC.
 // Revisit this grant before onboarding another administrator. No account
@@ -44,9 +44,10 @@ export async function mount(options){
   const verify=()=>authorized(client,signal).catch(()=>false);
   if(!await verify()||!host.isConnected||signal.aborted)return visit.abort();
   const readPrivate=async requestSignal=>{
-    const brief=await client.rpc('get_director_brief').abortSignal(requestSignal);
+    // The authenticated RPC returns the account context, calendar and points only.
+    const context=await client.rpc('get_director_brief').abortSignal(requestSignal);
     if(requestSignal.aborted)return null;
-    if(!brief.error)return brief.data;
+    if(!context.error)return context.data;
     const {data,error}=await client.rpc('get_director_context').abortSignal(requestSignal);
     return error||requestSignal.aborted?null:data;
   };

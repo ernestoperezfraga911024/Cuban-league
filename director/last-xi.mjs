@@ -4,7 +4,6 @@ import {prepare,reprice,selectTeam} from './core.mjs';
 import {upcoming} from './round.mjs';
 import {activeBans} from './suspensions.mjs';
 import {dailyReview} from './daily.mjs';
-import {reconcile} from './brief.mjs';
 
 function pack(result){
   const plan=result.xi||result.draft;
@@ -12,7 +11,7 @@ function pack(result){
 }
 export function lastXI({day,kickoff,at,data},catalog,bans){
   const now=Date.parse(at);
-  const {market,rows,forecasts,health,past,calendar,scoring,daily,preview}=data;
+  const {market,rows,forecasts,health,past,calendar,scoring,daily}=data;
   const round=upcoming(forecasts,now,calendar);
   if(!round||day!==round.day||round.start!==Date.parse(kickoff)||now>=round.start||
      !calendar.some(c=>c.day===day&&Date.parse(c.kickoff)===round.start)||
@@ -34,9 +33,7 @@ export function lastXI({day,kickoff,at,data},catalog,bans){
     if(!own.length)throw Error('missing_squad');
     const result=selectTeam({...base,participantId:id},own);
     const report=dailyReview(result,daily,now);
-    const personal=id===1&&preview?.stage===48?reconcile(result,preview,now):null;
-    const useDaily=report?.applied&&(!personal||report.at>Date.parse(preview.createdAt));
-    const pick=useDaily?report.applied:personal||result;
+    const pick=report?.applied||result;
     return {id,model:pack(result),pick:pack(pick),
       clubs:Object.fromEntries(own.map(p=>[p.id,p.team])),
       info:Object.fromEntries(own.filter(p=>p.person).map(p=>[p.id,[p.person.id,p.probability]]))};
