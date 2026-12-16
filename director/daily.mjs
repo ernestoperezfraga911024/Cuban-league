@@ -1,17 +1,30 @@
 import {selectXI} from './core.mjs?v=293';
 import {readBans} from './suspensions.mjs?v=293';
 
-export async function readUpdates(config,signal){
-  async function report(){
-    const url=new URL(config.url+'/rest/v1/director_daily');
-    url.search=new URLSearchParams({select:'day,kickoff,market_at,created_at,reports',season:'eq.2026-27',order:'kickoff.asc',limit:'1'});
+export async function readReviews(config,signal){
+  // Both requests run in parallel within the panel's 15-second deadline.
+  const deadline=AbortSignal.any([signal,AbortSignal.timeout(10000)]);
+  async function first(table,select,order){
+    const url=new URL(config.url+'/rest/v1/'+table);
+    url.search=new URLSearchParams({select,season:'eq.2026-27',...(order?{order}:{}),limit:'1'});
     const r=await fetch(url,{headers:{apikey:config.publishableKey},credentials:'omit',cache:'no-store',
-      signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])});
-    if(!r.ok)return null;
-    return (await r.json())[0]??null;
+      signal:deadline});
+    if(!r.ok)throw Error('review_read_failed');
+    const rows=await r.json();
+    if(!Array.isArray(rows))throw Error('invalid_review_response');
+    return rows[0]??null;
   }
-  const [bans,daily]=await Promise.all([readBans(signal),report().catch(()=>null)]);
-  return {bans,daily};
+  const [report,receipt]=await Promise.allSettled([
+    first('director_daily','day,kickoff,market_at,created_at,reports','kickoff.asc'),
+    first('director_review_status','state,checked_at,saved_at,day,kickoff,changes')
+  ]);
+  return {daily:report.value??null,receipt:receipt.value??null,
+    dailyError:report.status==='rejected',receiptError:receipt.status==='rejected'};
+}
+
+export async function readUpdates(config,signal){
+  const [bans,reviews]=await Promise.all([readBans(signal),readReviews(config,signal)]);
+  return {bans,...reviews};
 }
 
 // Invalidate a tactical decision if the squad, availability, multiplier or baseline changes.
@@ -41,7 +54,9 @@ export function decision(r,entry){
 }
 export function dailyReview(r,batch,now){
   if(!batch||batch.day!==r.round.day||Date.parse(batch.kickoff)!==r.round.start||r.round.start<=now||
-     !Array.isArray(batch.reports)||batch.reports.length!==19)return null;
+     !Array.isArray(batch.reports)||batch.reports.length!==19||
+     new Set(batch.reports.map(e=>e?.id)).size!==19||
+     batch.reports.some(e=>!Number.isInteger(e?.id)||e.id<1||e.id>19))return null;
   const at=Date.parse(batch.created_at);
   if(!(at<=now+300000&&now-at<96*3600000))return null;
   const entry=batch.reports.find(e=>e?.id===r.participantId);

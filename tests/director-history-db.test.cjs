@@ -37,6 +37,13 @@ test('historial diario · 19 equipos antes del inicio, última publicación, pru
   });
   await exec('20261216001424_director_daily');
   await exec('20261216014223_director_history');
+  await exec('20261216025841_director_review_status');
+  const mark=async state=>(await q('select private.director_review_progress($1) s',state)).s;
+  const status=()=>q('select * from public.director_review_status');
+  await assert.rejects(mark('published'),/publication_not_verified/);
+  assert.equal(await mark('running'),'running');
+  assert.equal((await status()).saved_at,null);
+  assert.equal(await mark('blocked'),'blocked');
   const history=challenge.map(h=>({...h,model:h.plans.balanced,pick:[...h.plans.balanced],
     info:Object.fromEntries(h.plans.balanced.slice(1).map(id=>[id,['p'+id,80]]))}));
   const reports=history.map(({id})=>({id,reason:'Pronóstico diario '+id,risk:'Posibles rotaciones',
@@ -60,9 +67,19 @@ test('historial diario · 19 equipos antes del inicio, última publicación, pru
   assert.equal(await save(batch),19);
   assert.equal(await save(batch),0);
   assert.equal(await countTrial(),19);
+  assert.equal(await mark('published'),'published');
+  assert.equal(await mark('failed'),'published');
+  assert.deepEqual((await status()).changes[1],[0,false]);
   await db.exec("set role anon");
   assert.equal(await count(),0);
+  assert.equal((await status()).state,'published');
+  await assert.rejects(mark('failed'),/permission denied/);
+  await assert.rejects(db.exec('delete from public.director_review_status'),/permission denied/);
   await db.exec("reset role;set test.clock='2026-12-18T16:02Z'");
+  assert.equal(await mark('running'),'running');
+  const previous=await status();
+  assert.ok(new Date(previous.saved_at)<new Date(previous.checked_at));
+  assert.equal(await mark('failed'),'failed');
   batch.market_at='2026-12-18T15:00Z';
   await resetMarket(batch.market_at);
   reports[0].captain=history[0].pick[0]='2';
@@ -71,6 +88,8 @@ test('historial diario · 19 equipos antes del inicio, última publicación, pru
   assert.equal(await save(batch),19);
   assert.equal(await count(),19);
   assert.equal(await countTrial(),18);
+  assert.equal(await mark('published'),'published');
+  assert.deepEqual((await status()).changes[1],[0,true]);
   await db.exec("set role authenticated;set test.owner='yes'");
   assert.deepEqual((await q('select public.get_director_challenge() v')).v,[]);
   await db.exec("set test.clock='2026-12-19T13:01Z';reset role;set role anon");
@@ -92,4 +111,5 @@ test('historial diario · 19 equipos antes del inicio, última publicación, pru
   await db.exec('reset role');
   assert.equal((await q('select private.director_packet(18,48) p')).p.previous[0].pick.captain,'2');
   await assert.rejects(save(batch),/outside_daily_window|stale_inputs/);
+  await assert.rejects(mark('running'),/invalid_director_attempt/);
 });

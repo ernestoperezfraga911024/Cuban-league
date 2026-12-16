@@ -462,3 +462,30 @@
 #playerModal .director .dd-history-row>summary{display:flex;align-items:center;gap:7px;min-height:42px;font-size:13px;font-variant-numeric:tabular-nums}
 #playerModal .director .dd-history-row>summary strong{margin-left:auto;white-space:nowrap}
 #playerModal .director .dd-history-row>summary:after{margin-left:0;flex:none}
+
+/* The shared 11 a.m. review stays above every tab. */
+#playerModal .director .dd-daily{
+  --state:var(--dd-forest);display:grid;gap:9px;padding:13px 0 12px;
+  border-bottom:1px solid var(--dd-line);font-size:13px;line-height:1.35
+}
+#playerModal .director .dd-daily[data-tone=ok]{--state:#9be3bb}
+#playerModal .director .dd-daily[data-tone=error]{--state:#ffb5a4}
+#playerModal .director .dd-daily[data-tone=warn]{--state:#f6bf88}
+#playerModal .director .dd-daily-title{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:3px 8px}
+#playerModal .director .dd-daily-title b{display:flex;align-items:center;gap:8px;color:var(--state);font-size:14px;font-weight:750}
+#playerModal .director .dd-daily-title b::before{
+  content:"";width:7px;height:7px;background:currentColor;border-radius:50%;
+  box-shadow:0 0 0 3px color-mix(in srgb,currentColor 13%,transparent);margin-left:3px;flex:none
+}
+#playerModal .director .dd-daily span{font-size:11.5px;font-weight:500;color:var(--dd-muted)}
+#playerModal .director .dd-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#playerModal .director .dd-dates>div{display:grid;align-content:start;gap:2px}
+#playerModal .director .dd-dates>div+div{border-left:1px solid var(--dd-line);padding-left:clamp(8px,3cqi,18px)}
+#playerModal .director .dd-dates b{font-size:clamp(11.5px,3.6cqi,14px);font-weight:650;color:var(--dd-ink)}
+#playerModal .director .dd-daily small{display:block;margin:0;color:var(--dd-muted);font-size:12px;line-height:1.4}
+@container (min-width:590px){
+  #playerModal .director .dd-daily{grid-template-columns:1fr 1.6fr;gap:4px 14px;align-items:center}
+  #playerModal .director .dd-daily-title{flex-direction:column;align-items:flex-start}
+  #playerModal .director .dd-daily-title span{margin-left:18px}
+  #playerModal .director .dd-daily small{grid-column:1/-1}
+}

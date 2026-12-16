@@ -7,7 +7,7 @@ export function entry(options){
     const link=document.createElement('link');
     link.id='director-css';
     link.rel='stylesheet';
-    link.href=new URL('./director.css?v=294',import.meta.url).href;
+    link.href=new URL('./director.css?v=295',import.meta.url).href;
     document.head.append(link);
   }
   const box=document.createElement('section');
@@ -16,10 +16,10 @@ export function entry(options){
   host.prepend(box);
   const button=box.querySelector('button'),panel=box.lastElementChild;
   const subtitle=button.querySelector('small'),label=subtitle.textContent;
-  let session=null;
+  let session=null,checkReview;
   const close=()=>{
     session?.abort();
-    session=null;
+    session=null;checkReview=null;
     delete panel.dataset.week;
     delete panel.dataset.mode;
     panel.replaceChildren();
@@ -39,15 +39,15 @@ export function entry(options){
       if(participant)close();
       return;
     }
-    if(session)return;
+    if(session){void checkReview?.();return;}
     const current=session=new AbortController();
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=294'),
+      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=295'),
         participant?null:import('./brief.mjs?v=294')]);
       if(current.signal.aborted)return;
       if(!ok||signal.aborted)return visit.abort();
-      ui.start(panel,{...options,visit:current,reportTools,readUpdates:ui.readUpdates,onWeek:week=>{
+      checkReview=ui.start(panel,{...options,visit:current,reportTools,readUpdates:ui.readUpdates,onWeek:week=>{
         panel.dataset.week=week;
         if(!panel.hidden)subtitle.textContent=week||label;
       }});
