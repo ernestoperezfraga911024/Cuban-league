@@ -1,4 +1,4 @@
-const APP_VERSION='305-20261216-arranque';
+const APP_VERSION='306-20261216-jornadas';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -75,7 +75,7 @@ function teamCell(name){return `<div class="team team-profile-link" ${profileTri
 function matchdayLineupTriggerAttrs(name,matchday,postponed=false){
   const safe=profileAttr(name);
   const day=Number(matchday);
-  return `data-matchday-lineup-player="${safe}" data-matchday="${day}" aria-haspopup="dialog" aria-label="Ver alineación de ${safe} en la jornada ${day}${postponed?', pendiente por partido aplazado':''}"`;
+  return `data-matchday-lineup-player="${safe}" data-matchday="${day}" aria-haspopup="dialog" aria-label="Ver alineación de ${safe} en la jornada ${day}${postponed?', resultado provisional':''}"`;
 }
 function matchdayLineupTeamCell(name,postponed=false){
   const safe=profileAttr(name);
@@ -97,6 +97,29 @@ function sortStandings(a,b){
     ||a.id-b.id;
 }
 
+// The existing flag keeps all provisional rounds out of final results, even
+// when an older deployment cannot return the optional phase.
+const MATCHDAY_PHASES={
+  playing:{label:'En juego',detail:'Quedan partidos por jugar. Los puntos pueden cambiar.'},
+  advanced:{label:'Adelantada',detail:'Solo se incluyen los partidos adelantados de esta jornada.'},
+  postponed:{label:'Aplazada',detail:'Hay partidos aplazados. Los puntos se actualizarán cuando se jueguen.'},
+  verifying:{label:'En verificación',detail:'Terminaron los partidos. Falta confirmar los datos de Mister al día siguiente.'}
+};
+function provisionalPhase(day){
+  const row=LIVE_MATCHDAY_ROWS.find(r=>r.matchday===day&&r.hasPostponedMatches);
+  return MATCHDAY_PHASES[row?.matchdayPhase]||{label:'Aplazados',detail:MATCHDAY_PHASES.postponed.detail};
+}
+function provisionalDays(days){
+  return days.map(day=>{
+    const label=provisionalPhase(day).label;
+    return `J${day} ${label==='Aplazados'?'con aplazados':label.toLowerCase()}`;
+  }).join(', ');
+}
+function preferredMatchday(){
+  const advanced=new Set(LIVE_MATCHDAY_ROWS.filter(r=>r.matchdayPhase==='advanced').map(r=>r.matchday));
+  return [...PUBLISHED_MATCHDAYS].reverse().find(day=>!advanced.has(day))??PUBLISHED_MATCHDAYS.at(-1)??null;
+}
+
 function normalizeMatchdayRows(rows){
   const validNames=new Set(activeParticipants().map(participant=>participant.name));
   return rows.map(row=>({
@@ -108,7 +131,8 @@ function normalizeMatchdayRows(rows){
     redCards:Math.max(0,Number(row.red_cards)||0),
     misterRank:Number.isInteger(row.mister_rank)&&row.mister_rank>0?row.mister_rank:null,
     negativeBalanceNoScore:row.negative_balance_no_score===true,
-    hasPostponedMatches:row.has_postponed_matches===true,
+    hasPostponedMatches:row.has_postponed_matches===true||Object.hasOwn(MATCHDAY_PHASES,row.matchday_phase),
+    matchdayPhase:Object.hasOwn(MATCHDAY_PHASES,row.matchday_phase)?row.matchday_phase:null,
     updatedAt:row.updated_at||null
   })).filter(row=>validNames.has(row.participantName)&&Number.isInteger(row.matchday)&&row.matchday>0);
 }
@@ -188,11 +212,11 @@ async function withPublicRequestTimeout(request){
 
 async function fetchPublishedStatsRows(season,{minimumMatchday=null,maximumMatchday=null,signal}={}){
   const config=window.CUBAN_LEAGUE_SUPABASE;
-  const request=async({includeRedCards=true,includePostponed=true}={})=>{
+  const request=async({includeRedCards=true,includePhase=false}={})=>{
     const endpoint=new URL(`${config.url.replace(/\/$/,'')}/rest/v1/matchday_stats`);
     endpoint.searchParams.set(
       'select',
-      `participant_name,matchday,points,goals,clean_sheets,mister_rank,negative_balance_no_score,${includeRedCards?'red_cards,':''}${includePostponed?'has_postponed_matches,':''}updated_at`
+      `participant_name,matchday,points,goals,clean_sheets,mister_rank,negative_balance_no_score,${includeRedCards?'red_cards,':''}has_postponed_matches,${includePhase?'matchday_phase,':''}updated_at`
     );
     endpoint.searchParams.set('season',`eq.${season}`);
     endpoint.searchParams.set('published','eq.true');
@@ -210,9 +234,10 @@ async function fetchPublishedStatsRows(season,{minimumMatchday=null,maximumMatch
     });
   };
 
-  let response=await request({includeRedCards:true,includePostponed:true});
-  if(!response.ok)response=await request({includeRedCards:true,includePostponed:false});
-  if(!response.ok)response=await request({includeRedCards:false,includePostponed:false});
+  let response=await request({includePhase:true});
+  // Never drop the provisional flag to recover a failed query.
+  if(!response.ok&&response.status===400)response=await request();
+  if(!response.ok&&response.status===400)response=await request({includeRedCards:false});
   if(!response.ok)throw new Error('No se pudieron actualizar las estadísticas');
   const rows=await response.json();
   if(!Array.isArray(rows))throw new Error('Respuesta de estadísticas no válida');
@@ -511,7 +536,7 @@ async function syncLiveCurrentStats({render=true}={}){
     PUBLISHED_MATCHDAYS=[...new Set(LIVE_MATCHDAY_ROWS.map(row=>row.matchday))].sort((a,b)=>a-b);
     if(publishedStatsChanged)window.CubanLeaguePlayerPoints?.store.invalidate();
     if(!PUBLISHED_MATCHDAYS.includes(SELECTED_MATCHDAY)){
-      SELECTED_MATCHDAY=PUBLISHED_MATCHDAYS.length?PUBLISHED_MATCHDAYS[PUBLISHED_MATCHDAYS.length-1]:null;
+      SELECTED_MATCHDAY=preferredMatchday();
     }
 
     const latestMatchday=PUBLISHED_MATCHDAYS.length?PUBLISHED_MATCHDAYS[PUBLISHED_MATCHDAYS.length-1]:null;
@@ -915,7 +940,7 @@ function renderClassificationMatchday(){
   }
 
   if(!PUBLISHED_MATCHDAYS.includes(SELECTED_CLASSIFICATION_MATCHDAY)){
-    SELECTED_CLASSIFICATION_MATCHDAY=PUBLISHED_MATCHDAYS[PUBLISHED_MATCHDAYS.length-1];
+    SELECTED_CLASSIFICATION_MATCHDAY=preferredMatchday();
   }
   select.disabled=false;
   select.innerHTML=PUBLISHED_MATCHDAYS.map(matchday=>
@@ -943,7 +968,7 @@ function renderClassificationMatchday(){
 
   summary.innerHTML=`<article class="classification-matchday-winner">
       <span class="classification-matchday-summary-icon">${uiIcon('trophy')}</span>
-      <div><small>${winners.length>1?'Ganadores empatados':'Ganador de la jornada'}</small>
+      <div><small>${postponed?`Liderato provisional · ${provisionalPhase(SELECTED_CLASSIFICATION_MATCHDAY).label}`:winners.length>1?'Ganadores empatados':'Ganador de la jornada'}</small>
       ${winners.length?matchdayPlayerLinks(winners,3):'<strong>Sin puntos registrados</strong>'}</div>
       <b>${bestPoints.toLocaleString('es')}<span>PTS</span></b>
     </article>
@@ -1156,12 +1181,13 @@ function renderHeroKpis(latest){
   const partial=rounds.filter(d=>LIVE_MATCHDAY_ROWS.some(r=>r.matchday===d&&r.hasPostponedMatches));
   const closed=rounds.filter(d=>!partial.includes(d)).at(-1);
   const winner=closed&&weeklyStandings(closed)[0];
-  const note=[closed?`J${closed} cerrada`:'',...partial.map(d=>`J${d} parcial`)].filter(Boolean);
+  const active=partial.map(d=>`J${d} parcial · ${provisionalPhase(d).label}`);
+  const note=[closed?`J${closed} cerrada`:'',...active].filter(Boolean);
   $('stadiumRound').textContent=previous?'':`Temporada ${DATA.currentSeason} · ${note.join(' y ')}`;
   $('stadiumTitle').textContent=previous?`Podio ${previous.season}`:'Podio de la liga';
   $('stadiumNote').textContent=previous
     ?(table.length?'Clasificación final de la última temporada.':'Por definir')
-    :[closed?`J${closed} cerrada`:'',partial.length?'Incluye puntos de '+partial.map(d=>`la J${d} parcial`).join(' y '):''].filter(Boolean).join('　·　');
+    :[closed?`J${closed} cerrada`:'',partial.length?'Incluye puntos de '+active.map(s=>'la '+s).join(' y '):''].filter(Boolean).join('　·　');
   $('stadiumPlaces').innerHTML=[table[1],table[0],table[2]].filter(Boolean).map(standing).join('');
   fillLeaders('stadiumGoals','goals','goles');
   fillLeaders('stadiumCleanSheets','cleanSheets','CS');
@@ -1204,14 +1230,16 @@ function renderHomeLive(){
     renderSeasonPulse();
     return;
   }
-  const weekly=weeklyStandings(latest);
+  const currentDay=preferredMatchday();
+  const pending=LIVE_MATCHDAY_ROWS.some(r=>r.matchday===currentDay&&r.hasPostponedMatches);
+  const weekly=weeklyStandings(currentDay);
   const cumulative=cumulativeStandings(latest);
   const weeklyLeader=weekly[0];
   const currentLeader=cumulative[0];
-  $('homeLiveBadge').textContent=`JORNADA ${latest}`;
-  $('homeLiveTitle').textContent=`La jornada ${latest} ya forma parte de la historia.`;
-  $('homeLiveCopy').textContent=`${weeklyLeader.name} lideró la fecha con ${weeklyLeader.points.toLocaleString('es')} puntos. Consulta el resumen completo, los goles, clean sheets, tarjetas rojas y movimientos.`;
-  $('homeLatestRound').textContent=`J${latest}`;
+  $('homeLiveBadge').textContent=`JORNADA ${currentDay}`;
+  $('homeLiveTitle').textContent=pending?`Jornada provisional · ${provisionalPhase(currentDay).label}`:`La jornada ${currentDay} ya forma parte de la historia.`;
+  $('homeLiveCopy').textContent=`${weeklyLeader.name} ${pending?'lidera':'lideró'} la fecha con ${weeklyLeader.points.toLocaleString('es')} puntos. Consulta el resumen completo, los goles, clean sheets, tarjetas rojas y movimientos.`;
+  $('homeLatestRound').textContent=`J${currentDay}`;
   $('homeLatestWinner').textContent=`${weeklyLeader.name} · ${weeklyLeader.points.toLocaleString('es')} pts`;
   $('homeCurrentLeader').textContent=currentLeader.name;
   $('homeLeaderPoints').textContent=`${currentLeader.points.toLocaleString('es')} puntos acumulados`;
@@ -1489,7 +1517,8 @@ function matchdayLineupOfficialStats(name,matchday){
   return {
     standing,
     played:publishedRow!=null,
-    provisional:LIVE_MATCHDAY_ROWS.some(row=>row.matchday===matchday&&row.hasPostponedMatches)
+    provisional:LIVE_MATCHDAY_ROWS.some(row=>row.matchday===matchday&&row.hasPostponedMatches),
+    phase:provisionalPhase(matchday)
   };
 }
 
@@ -1572,7 +1601,7 @@ function matchdayLineupProvisionalMarkup(official){
   if(!official.provisional)return '';
   return `<div class="matchday-lineup-provisional" role="status">
     <span aria-hidden="true">⏳</span>
-    <div><b>Jornada provisional</b><p>Hay un partido aplazado. La alineación y sus estadísticas pueden actualizarse cuando se juegue.</p></div>
+    <div><b>Jornada provisional · ${official.phase.label}</b><p>${official.phase.detail}</p></div>
   </div>`;
 }
 
@@ -1868,9 +1897,10 @@ function renderMatchdayArchive(){
     const totalGoals=weekly.reduce((sum,player)=>sum+player.goals,0);
     const totalRedCards=weekly.reduce((sum,player)=>sum+player.redCards,0);
     const postponed=LIVE_MATCHDAY_ROWS.some(row=>row.matchday===day&&row.hasPostponedMatches);
-    return `<button type="button" class="matchday-archive-card ${day===SELECTED_MATCHDAY?'active':''}${postponed?' is-pending':''}" data-matchday-open="${day}" aria-label="Ver resumen de la jornada ${day}${postponed?', pendiente por partido aplazado':''}">
+    const suffix=postponed?' · '+provisionalPhase(day).label:'';
+    return `<button type="button" class="matchday-archive-card ${day===SELECTED_MATCHDAY?'active':''}${postponed?' is-pending':''}" data-matchday-open="${day}" aria-label="Ver resumen de la jornada ${day}${suffix}">
       <span class="matchday-archive-number">J${day}</span>
-      <span class="matchday-archive-copy"><small>Jornada ${day}${postponed?' · Pendiente':''}</small><b>${winner.name}</b><span>${winner.points.toLocaleString('es')} pts · ${totalGoals} ${totalGoals===1?'gol':'goles'} · ${totalRedCards} TR</span></span>
+      <span class="matchday-archive-copy"><small>Jornada ${day}${suffix}</small><b>${winner.name}</b><span>${winner.points.toLocaleString('es')} pts · ${totalGoals} ${totalGoals===1?'gol':'goles'} · ${totalRedCards} TR</span></span>
       <span class="matchday-archive-arrow" aria-hidden="true">→</span>
     </button>`;
   }).join('');
@@ -1993,8 +2023,8 @@ function renderMatchdayDetails(){
 
   $('matchdayTitle').textContent=`Jornada ${matchday}`;
   $('matchdayStatus').textContent=postponed
-    ?`${weekly.filter(player=>player.played).length} resultados · pendiente por partido aplazado`
-    :`${weekly.filter(player=>player.played).length} resultados · publicada`;
+    ?`Provisional · ${provisionalPhase(matchday).label}`
+    :`${weekly.filter(player=>player.played).length} resultados · Cerrada`;
   $('matchdayStatus').classList.toggle('pending',postponed);
   $('matchdayPlayerCount').textContent=`${weekly.length} participantes`;
 
@@ -2119,7 +2149,7 @@ function buildCompetitionCalendar(){
     if(!byDay.has(row.matchday))byDay.set(row.matchday,new Map());
     byDay.get(row.matchday).set(row.participantName,row);
   });
-  const latest=Math.max(0,...byDay.keys());
+  const latest=preferredMatchday()||0;
   const tournament=buildCupTournament();
   const rounds=new Map(tournament.rounds.map(round=>[round.matchday,round]));
   const championsDays=new Map();
@@ -2133,12 +2163,12 @@ function buildCompetitionCalendar(){
     const partial=rows.length>0&&rows.length<names.size;
     const postponed=rows.some(row=>row.hasPostponedMatches);
     const published=rows.length>0;
-    const status=!known?'Estado por consultar':!published?'Sin resultados publicados':partial?`Datos parciales · ${rows.length}/${names.size}`:postponed?'Provisional · Aplazados':'Resultados publicados';
+    const status=!known?'Estado por consultar':!published?'Sin resultados publicados':partial?`Datos parciales · ${rows.length}/${names.size}`:postponed?`Provisional · ${provisionalPhase(day).label}`:'Resultados publicados';
     const league={kind:'league',title:`Liga · J${day}`,detail:status,tone:partial||postponed?'warning':published?'ready':'idle',enabled:published};
     const round=rounds.get(day);
     let cup={kind:'cup',title:day<CUP_START_MATCHDAY?`Empieza en J${CUP_START_MATCHDAY}`:tournament.finished?'Copa finalizada':day>CUP_FINAL_MATCHDAY?'Sin ronda programada':'Ronda pendiente de confirmar',detail:'',tone:'idle',enabled:false};
     if(round){
-      const detail=!known?'Estado por consultar':round.status==='confirmed'?'Eliminación confirmada':round.status==='provisional'?(round.incomplete?'Provisional · Aplazados':'Resultado provisional'):round.status==='blocked'?`En espera de J${round.blockedBy}`:round.status==='invalid'?(round.missingMisterOrder?'Desempate pendiente':'Datos incompletos'):'Pendiente de resultados';
+      const detail=!known?'Estado por consultar':round.status==='confirmed'?'Eliminación confirmada':round.status==='provisional'?(round.incomplete?status:'Resultado provisional'):round.status==='blocked'?`En espera de J${round.blockedBy}`:round.status==='invalid'?(round.missingMisterOrder?'Desempate pendiente':'Datos incompletos'):'Pendiente de resultados';
       cup={kind:'cup',title:tournament.finished&&day===tournament.finalMatchday?'Ronda final':day===CUP_FINAL_MATCHDAY?'Final prevista':'Ronda de eliminación',detail,tone:['provisional','blocked','invalid'].includes(round.status)?'warning':round.status==='confirmed'?'ready':'idle',enabled:true};
     }
     const entry=championsDays.get(day);
@@ -2179,7 +2209,7 @@ function renderCompetitionCalendar(){
           <span class="competition-calendar-label">${labels[event.kind]}</span><span><b>${profileAttr(event.title)}</b>${event.detail?`<small>${profileAttr(event.detail)}</small>`:''}</span>${event.enabled?'<span aria-hidden="true">→</span>':''}</${tag}>`;
       }).join('')}</div></article>`).join('')}</div>
     <div class="competition-calendar-pager" role="group" aria-label="Recorrer calendario"><button type="button" data-calendar-page="${start-COMPETITION_CALENDAR_PAGE_SIZE}"${start===1?' disabled':''}>← Anteriores</button><button type="button" data-calendar-page="${start+COMPETITION_CALENDAR_PAGE_SIZE}"${end===COMPETITION_CALENDAR_LAST_MATCHDAY?' disabled':''}>Siguientes →</button></div>
-    <p class="competition-calendar-note">Las jornadas corresponden a Liga. Los resultados con aplazados o datos incompletos siguen pendientes; Copa puede confirmar una eliminación por saldo negativo. Las fechas de Champions siguen su calendario oficial.</p>`;
+    <p class="competition-calendar-note">Las jornadas corresponden a Liga. La Copa espera el cierre de cada jornada para confirmar las eliminaciones por puntos. El saldo negativo mantiene su regla de eliminación automática. Las fechas de Champions siguen su calendario oficial.</p>`;
   if(COMPETITION_CALENDAR_STATE.markup!==markup){
     host.innerHTML=markup;
     COMPETITION_CALENDAR_STATE.markup=markup;
@@ -2560,6 +2590,9 @@ function achievementSeasonRecord(){
   return {points,holders:results.filter(result=>result.points===points)};
 }
 
+// 2026/27 nominal rounds, independently of postponed or early kickoff dates.
+// The schedule test checks these boundaries against LaLiga's officialDates.
+const MONTH_ENDS_2026_27=[3,7,10,14,17,22,26,29,33,38];
 function buildMonthlyAchievementAwards({participants,rows,milestones,publishedMatchdays,season}){
   const published=new Set(publishedMatchdays);
   const roster=[...participants];
@@ -2582,9 +2615,18 @@ function buildMonthlyAchievementAwards({participants,rows,milestones,publishedMa
   });
 
   return [...closingByMonth.entries()].flatMap(([monthKey,closing])=>{
-    const matchdays=visibleMilestones
-      .filter(item=>item.matchdayDate.startsWith(monthKey)&&item.matchday<=closing.matchday)
-      .map(item=>item.matchday);
+    let matchdays;
+    if(season==='2026/27'){
+      const month=MONTH_ENDS_2026_27.indexOf(closing.matchday);
+      if(month<0||new Date(Date.UTC(2026,7+month,1)).toISOString().slice(0,7)!==monthKey)return [];
+      const previous=MONTH_ENDS_2026_27[month-1]||0;
+      matchdays=Array.from({length:closing.matchday-previous},(_,i)=>previous+i+1);
+      if(matchdays.some(day=>!milestonesByDay.has(day)))return [];
+    }else{
+      matchdays=visibleMilestones
+        .filter(item=>item.matchdayDate.startsWith(monthKey)&&item.matchday<=closing.matchday)
+        .map(item=>item.matchday);
+    }
     if(!matchdays.length)return [];
     const complete=matchdays.every(matchday=>
       roster.every(player=>uniqueRows.has(`${matchday}\u0000${player.name}`))
@@ -2695,15 +2737,16 @@ function renderPlayerOfMonth(groups=monthlyAchievementGroups()){
     return;
   }
 
-  const uniqueWinners=new Set(groups.flatMap(group=>group.winners.map(winner=>winner.name))).size;
-  const awardCount=groups.reduce((total,group)=>total+group.winners.length,0);
+  const confirmed=groups.filter(group=>!group.provisional);
+  const uniqueWinners=new Set(confirmed.flatMap(group=>group.winners.map(winner=>winner.name))).size;
+  const awardCount=confirmed.reduce((total,group)=>total+group.winners.length,0);
   host.innerHTML=`<section class="player-month-hero" aria-labelledby="playerMonthTitle">
     <div class="player-month-hero-copy">
       <span class="player-month-hero-icon">${uiIcon('medal')}</span>
       <div><span class="eyebrow">HISTORIAL OFICIAL</span><h3 id="playerMonthTitle">Ganadores mensuales</h3><p>El premio se calcula con los puntos de todas las jornadas del mes cuando se publica su cierre.</p></div>
     </div>
     <div class="player-month-overview" aria-label="Resumen de premios mensuales">
-      <span><strong>${groups.length}</strong><small>${groups.length===1?'mes entregado':'meses entregados'}</small></span>
+      <span><strong>${confirmed.length}</strong><small>${confirmed.length===1?'mes entregado':'meses entregados'}</small></span>
       <span><strong>${uniqueWinners}</strong><small>${uniqueWinners===1?'ganador distinto':'ganadores distintos'}</small></span>
       <span><strong>${awardCount}</strong><small>${awardCount===1?'premio':'premios'}</small></span>
     </div>
@@ -2713,25 +2756,33 @@ function renderPlayerOfMonth(groups=monthlyAchievementGroups()){
     return `<article class="player-month-card${group.provisional?' is-provisional':''}">
       <header class="player-month-card-head">
         <div><span class="eyebrow">CIERRE MENSUAL</span><h4>${group.label}</h4><p>${monthlyMatchdayLabel(group.matchdays)} · Cierre J${group.matchday}</p></div>
-        <div class="player-month-card-status"><span>${group.provisional?'PROVISIONAL':'OFICIAL'}</span><small>${tied?`${group.winners.length} co-ganadores`:'1 ganador'}</small></div>
+        <div class="player-month-card-status"><span>${group.provisional?'PROVISIONAL':'OFICIAL'}</span><small>${group.provisional?'Sin cerrar':tied?`${group.winners.length} co-ganadores`:'1 ganador'}</small></div>
       </header>
       <div class="player-month-winners">${group.winners.map(winner=>{
         const safeName=profileAttr(winner.name);
         return `<button type="button" class="player-month-winner team-profile-link" ${profileTriggerAttrs(winner.name)}>
           <span class="player-month-winner-medal" aria-hidden="true">${uiIcon('medal')}</span>
           <img src="${imageMap()[winner.name]||''}" alt="Foto de ${safeName}">
-          <span class="player-month-winner-copy"><small>${tied?'CO-GANADOR':'GANADOR DEL MES'}</small><strong>${safeName}</strong><span>${winner.played} J · ${winner.goals} GOL · ${winner.cleanSheets} CS · ${winner.redCards} TR</span></span>
+          <span class="player-month-winner-copy"><small>${group.provisional?'LÍDER PROVISIONAL':tied?'CO-GANADOR':'GANADOR DEL MES'}</small><strong>${safeName}</strong><span>${winner.played} J · ${winner.goals} GOL · ${winner.cleanSheets} CS · ${winner.redCards} TR</span></span>
           <span class="player-month-winner-points"><b>${winner.points.toLocaleString('es')}</b><small>PTS</small></span>
         </button>`;
       }).join('')}</div>
-      ${group.provisional?'<p class="player-month-provisional-note">Hay resultados aplazados en este cierre. El ganador se actualizará automáticamente al publicar la corrección.</p>':''}
+      ${group.provisional?'<p class="player-month-provisional-note">Quedan resultados por confirmar. El premio se entregará al cerrar todas las jornadas del mes.</p>':''}
     </article>`;
   }).join('')}</div>
   <p class="player-month-note">Solo aparecen meses cerrados y publicados. Si corriges o deshaces una jornada, este historial se recalcula sin duplicar premios.</p>`;
 }
 
 function winterAchievementAwards(){
-  return MATCHDAY_MILESTONES.filter(item=>item.isYearEnd).map(item=>{
+  const roster=activeParticipants();
+  return MATCHDAY_MILESTONES.filter(item=>item.isYearEnd&&item.matchdayDate.slice(5,7)==='12').map(item=>{
+    if(DATA.currentSeason==='2026/27'&&(item.matchday!==MONTH_ENDS_2026_27[4]||!item.matchdayDate.startsWith('2026-12-')))return null;
+    // Include only the December cutoff, even when a later round has early games.
+    for(let day=1;day<=item.matchday;day++){
+      const rows=LIVE_MATCHDAY_ROWS.filter(row=>row.matchday===day);
+      if(rows.length!==roster.length||rows.some(row=>row.hasPostponedMatches)
+          ||new Set(rows.map(row=>row.participantName)).size!==roster.length)return null;
+    }
     const winner=cumulativeStandings(item.matchday)[0];
     return winner?{
       name:winner.name,
@@ -2767,7 +2818,7 @@ function buildAchievementSnapshot(){
 
   PUBLISHED_MATCHDAYS.forEach(matchday=>{
     const rows=LIVE_MATCHDAY_ROWS.filter(row=>row.matchday===matchday);
-    if(!rows.length)return;
+    if(!rows.length||rows.some(row=>row.hasPostponedMatches))return;
     const winningPoints=Math.max(...rows.map(row=>row.points));
     rows.filter(row=>row.points===winningPoints).forEach(row=>{
       if(metrics.has(row.participantName))metrics.get(row.participantName).matchdayWins+=1;
@@ -2792,7 +2843,7 @@ function buildAchievementSnapshot(){
       if(previousMatchday!=null&&matchday!==previousMatchday+1)topRun=0;
       previousMatchday=matchday;
       const row=LIVE_MATCHDAY_ROWS.find(item=>item.matchday===matchday&&item.participantName===player.name);
-      const weekly=row?weeklyStandings(matchday).find(item=>item.name===player.name):null;
+      const weekly=row&&!row.hasPostponedMatches?weeklyStandings(matchday).find(item=>item.name===player.name):null;
       if(weekly&&weekly.position<=3){
         topRun+=1;
         metrics.get(player.name).topThreeStreak=Math.max(metrics.get(player.name).topThreeStreak,topRun);
@@ -2802,7 +2853,7 @@ function buildAchievementSnapshot(){
     });
   });
 
-  const monthAwards=monthlyAchievementAwards();
+  const monthAwards=monthlyAchievementAwards().filter(award=>!award.provisional);
   const winterAwards=winterAchievementAwards();
   const championsSeasons=historicalTitleIndex().championsSeasons;
 
@@ -2875,13 +2926,13 @@ function buildAchievementSnapshot(){
       meta=earned
         ?monthly.length===1?monthly[0].label:`${monthly.length} premios · ${monthly.map(award=>award.label.split(' ')[0]).join(', ')}`
         :'';
-      progress=MATCHDAY_MILESTONES.some(item=>item.isMonthEnd)?'Premio mensual publicado':'Se entrega al cerrar cada mes';
+      progress=monthAwards.length?'Premio mensual publicado':'Se entrega al cerrar cada mes';
     }else if(catalog.id==='winter_champion'){
       earned=winter.length>0;
       meta=earned
         ?winter.length===1?`${winter[0].year} · ${winter[0].points.toLocaleString('es')} pts`:`${winter.length} veces`
         :'';
-      progress=MATCHDAY_MILESTONES.some(item=>item.isYearEnd)?'Cierre de diciembre publicado':'Se entrega al cerrar diciembre';
+      progress=winterAwards.length?'Cierre de diciembre publicado':'Se entrega al cerrar diciembre';
     }
 
     return {
@@ -3789,6 +3840,7 @@ function profileSeasonPublishedRowsSignature(rows){
     row.misterRank,
     row.negativeBalanceNoScore,
     row.hasPostponedMatches,
+    row.matchdayPhase,
     row.updatedAt
   ]).sort((a,b)=>a[1]-b[1]||String(a[0]).localeCompare(String(b[0]),'es')));
 }
@@ -4603,7 +4655,7 @@ function leagueStatsCaptainBonusMarkup(data){
     ||a.name.localeCompare(b.name,'es'));
   const ranked=leagueStatsCompetitionRanks(teams,team=>team.bonus);
   return `<div class="league-stats-explainer"><b>Bonos acumulados por participante</b><span>Suma de los puntos extra de todos los capitanes utilizados durante la temporada, de mayor a menor.</span></div>
-    <div class="league-no-bonus-status"><span>${hasMatchdays?`${table.matchdays.length} jornadas publicadas · Hasta J${table.matchdays.at(-1)}`:'Sin jornadas publicadas'}</span>${table.postponedMatchdays.length?`<strong>Provisional · ${table.postponedMatchdays.map(day=>`J${day}`).join(', ')} con aplazados</strong>`:''}</div>
+    <div class="league-no-bonus-status"><span>${hasMatchdays?`${table.matchdays.length} jornadas publicadas · Hasta J${table.matchdays.at(-1)}`:'Sin jornadas publicadas'}</span>${table.postponedMatchdays.length?`<strong>Provisional · ${provisionalDays(table.postponedMatchdays)}</strong>`:''}</div>
     ${hasMatchdays&&!table.complete?'<p class="league-no-bonus-pending" role="status">Faltan datos para completar el ranking. Los totales incompletos y los puestos quedan pendientes hasta verificar todas las jornadas.</p>':''}
     <div class="league-no-bonus-wrap"><table class="league-no-bonus-table league-captain-bonus-table" aria-label="Participantes por bonos acumulados de capitán">
       <thead><tr><th scope="col">Puesto</th><th scope="col">Participante</th><th scope="col" aria-sort="descending">Bono total<small>puntos extra</small></th></tr></thead>
@@ -4718,7 +4770,7 @@ function leagueStatsGlobalCaptainMarkup(data){
   const description=mode==='points'?'De más a menos puntos finales acumulados.':mode==='average'?'De mayor a menor promedio por jornada como capitán.':'De menor a mayor promedio por jornada como capitán.';
   const postponed=data.noBonus.postponedMatchdays;
   return `<div class="league-stats-explainer"><b>${mode==='worst'?'Peores capitanes de la liga':'Mejores capitanes de la liga'}</b><span>${description} Cada futbolista tiene un registro por participante; un equipo puede aparecer varias veces.</span></div>
-    ${postponed.length?`<div class="league-no-bonus-status"><strong>Provisional · ${postponed.map(day=>`J${day}`).join(', ')} con aplazados</strong></div>`:''}
+    ${postponed.length?`<div class="league-no-bonus-status"><strong>Provisional · ${provisionalDays(postponed)}</strong></div>`:''}
     <div class="league-captain-search" role="search" aria-label="Buscar en el ranking general">
       <label for="leagueCaptainSearch">Buscar futbolista o participante</label>
       <div><input id="leagueCaptainSearch" type="search" maxlength="120" autocomplete="off" placeholder="Ej.: Mbappé o Ernesto" value="${profileAttr(LEAGUE_STATS_STATE.captainQuery)}" aria-controls="leagueGlobalCaptainResults"><button type="button" data-league-captain-clear${LEAGUE_STATS_STATE.captainQuery?'':' hidden'}>Limpiar</button></div>
@@ -4893,7 +4945,7 @@ function leagueStatsNoBonusMarkup(data){
   if(!table?.matchdays.length)return `<div class="league-stats-empty"><h3>Todavía no hay jornadas publicadas</h3><p>La liga sin bonus aparecerá con los datos que publiques durante la temporada.</p></div>`;
   const pending=table.postponedMatchdays;
   return `<div class="league-stats-explainer"><b>Liga sin bonus</b><span>Los puntos normales del capitán se conservan. Solo se descuenta el extra del multiplicador.</span></div>
-    <div class="league-no-bonus-status"><span>${table.matchdays.length} jornadas publicadas · Hasta J${table.matchdays.at(-1)}</span>${pending.length?`<strong>Provisional · ${pending.map(day=>`J${day}`).join(', ')} con aplazados</strong>`:''}</div>
+    <div class="league-no-bonus-status"><span>${table.matchdays.length} jornadas publicadas · Hasta J${table.matchdays.at(-1)}</span>${pending.length?`<strong>Provisional · ${provisionalDays(pending)}</strong>`:''}</div>
     ${!table.complete?'<p class="league-no-bonus-pending" role="status">Faltan datos para completar la comparación. Los puestos y cambios aparecerán cuando todos los participantes tengan sus jornadas y capitanes verificados.</p>':''}
     <div class="league-no-bonus-wrap"><table class="league-no-bonus-table" aria-label="Clasificación alternativa sin bonus del capitán">
       <thead><tr><th scope="col">Puesto</th><th scope="col">Participante</th><th scope="col">Puntos<br>sin bonus</th><th scope="col">Cambio<small>vs. oficial</small></th></tr></thead>
@@ -5915,7 +5967,7 @@ function championsGroupStandings(group){
         provisionalReason:progress.partial.has(matchday)
           ?'pendiente: faltan participantes'
           :progress.postponed.has(matchday)
-            ?'provisional por partido aplazado'
+            ?`provisional · ${provisionalPhase(row?.leagueMatchday||leagueMatchdays[index]).label}`
             :''
       };
     });
@@ -6071,7 +6123,7 @@ function renderCup(){
     :nextRound?.status==='invalid'
       ?`Jornada ${nextRound.matchday}: ${nextRound.missingMisterOrder?'desempate pendiente':'datos incompletos'}`
     :postponedBlocker
-      ?`Jornada ${postponedBlocker.matchday} pendiente por partido aplazado`
+      ?`Jornada ${postponedBlocker.matchday} · ${provisionalPhase(postponedBlocker.matchday).label}`
     :completedRounds.length
       ?`${tournament.survivors.length} equipos siguen en pie`
       :'Empieza en la Jornada 4';
@@ -6085,7 +6137,7 @@ function renderCup(){
   $('cupProgressCopy').textContent=tournament.finished
     ?'Copa completada · consulta el recorrido ronda a ronda.'
     :postponedBlocker
-      ?`Las eliminaciones desde J${postponedBlocker.matchday} son provisionales hasta completar el partido aplazado.`
+      ?`Las eliminaciones por puntos desde la J${postponedBlocker.matchday} son provisionales hasta su cierre.`
       :nextRound?.status==='invalid'
         ?nextRound.missingMisterOrder?`Falta el orden de Mister de la Jornada ${nextRound.matchday} para resolver el empate.`:`La Jornada ${nextRound.matchday} no tiene todos los participantes y no puede cerrar la eliminación.`
         :'Selecciona una jornada para revisar su clasificación.';
@@ -6105,7 +6157,7 @@ function renderCup(){
     const stateCopy=round.status==='confirmed'
       ?round.eliminatedTeams.length>1?`Salen ${round.eliminatedTeams.length} equipos`:round.eliminated?`Sale ${profileAttr(round.eliminated.name)}`:'Cerrada'
       :round.status==='provisional'
-        ?round.incomplete?'Con aplazado':'Provisional'
+        ?round.incomplete?provisionalPhase(round.matchday).label:'Provisional'
         :round.status==='blocked'
           ?`Espera J${round.blockedBy}`
           :round.status==='invalid'
@@ -6124,9 +6176,9 @@ function renderCup(){
   $('cupRoundTitle').textContent=`Jornada ${selectedRound.matchday}`;
   const roundState=$('cupRoundState');
   roundState.textContent=selectedRound.status==='confirmed'
-    ?selectedRound.incomplete?'Eliminación confirmada · hay aplazados':'Jornada cerrada'
+    ?selectedRound.incomplete?`Eliminación confirmada · ${provisionalDays([selectedRound.matchday])}`:'Jornada cerrada'
     :selectedRound.status==='provisional'
-      ?selectedRound.incomplete?'Pendiente por partido aplazado':'Resultado provisional'
+      ?selectedRound.incomplete?`Provisional · ${provisionalPhase(selectedRound.matchday).label}`:'Resultado provisional'
       :selectedRound.status==='blocked'
         ?`En espera de J${selectedRound.blockedBy}`
         :selectedRound.status==='invalid'
@@ -6148,7 +6200,7 @@ function renderCup(){
     dangerHost.innerHTML=selectedRound.provisionalEliminatedTeams.map(candidate=>`<article class="cup-danger-card is-provisional team-profile-link" ${profileTriggerAttrs(candidate.name)}>
       <span class="cup-danger-icon">${uiIcon('calendar')}</span>
       <img src="${imageMap()[candidate.name]||''}" alt="Foto de ${profileAttr(candidate.name)}">
-      <div><span>${candidate.negativeBalanceNoScore?'SALDO NEGATIVO':selectedRound.incomplete?'ÚLTIMO PROVISIONAL':'PROYECCIÓN PROVISIONAL'}</span><h3>${profileAttr(candidate.name)}</h3><p>${candidate.points.toLocaleString('es')} PTS · todavía no está eliminado · espera el partido aplazado de J${selectedRound.blockedBy}</p></div>
+      <div><span>${candidate.negativeBalanceNoScore?'SALDO NEGATIVO':selectedRound.incomplete?'ÚLTIMO PROVISIONAL':'PROYECCIÓN PROVISIONAL'}</span><h3>${profileAttr(candidate.name)}</h3><p>${candidate.points.toLocaleString('es')} PTS · todavía no está eliminado · espera el cierre de J${selectedRound.blockedBy}</p></div>
       <strong>En riesgo</strong>
     </article>`).join('');
   }else{
@@ -6209,7 +6261,7 @@ function renderCup(){
       </article>`;
     }).join('')
     :postponedBlocker
-      ?`<div class="cup-history-empty"><span>${uiIcon('calendar')}</span><div><b>Eliminaciones en pausa</b><small>La Jornada ${postponedBlocker.matchday} tiene un partido aplazado; todavía no hay ningún eliminado oficial.</small></div></div>`
+      ?`<div class="cup-history-empty"><span>${uiIcon('calendar')}</span><div><b>Eliminaciones en pausa</b><small>Falta cerrar la jornada ${postponedBlocker.matchday}. Todavía no hay ningún eliminado oficial.</small></div></div>`
       :nextRound?.status==='invalid'
         ?`<div class="cup-history-empty"><span>${uiIcon('calendar')}</span><div><b>Eliminación pendiente</b><small>${nextRound.missingMisterOrder?'Falta el orden de Mister para resolver el empate':'Faltan participantes'} en la Jornada ${nextRound.matchday}.</small></div></div>`
       :`<div class="cup-history-empty"><span>${uiIcon('trophy')}</span><div><b>La Copa todavía no ha comenzado</b><small>El primer eliminado se conocerá al cerrar la Jornada 4.</small></div></div>`;
@@ -7231,7 +7283,7 @@ function renderShareCardStudio(){
   const previousSelection=Number(matchdaySelect.value);
   const selected=PUBLISHED_MATCHDAYS.includes(previousSelection)
     ?previousSelection
-    :PUBLISHED_MATCHDAYS[PUBLISHED_MATCHDAYS.length-1];
+    :preferredMatchday();
   matchdaySelect.disabled=!PUBLISHED_MATCHDAYS.length;
   matchdaySelect.innerHTML=PUBLISHED_MATCHDAYS.length
     ?PUBLISHED_MATCHDAYS.map(day=>`<option value="${day}">Jornada ${day}</option>`).join('')

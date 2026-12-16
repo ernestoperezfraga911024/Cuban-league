@@ -137,7 +137,7 @@
     if(status==='error')notes.push('No se pudieron consultar los resultados.');
     if(status==='stale')notes.push('Sin conexión: últimos resultados recibidos.');
     if(model.incomplete)notes.push('Datos parciales. Lideratos solo hasta el último cierre completo desde J1.');
-    if(model.provisional)notes.push('Provisional · Hay partidos aplazados.');
+    if(model.provisional)notes.push('Provisional · Quedan jornadas por cerrar.');
     node.textContent=notes.join(' ');node.hidden=!notes.length;
     if(!model.latest){
       const title=$('.mg-empty h3'),copy=$('.mg-empty p');

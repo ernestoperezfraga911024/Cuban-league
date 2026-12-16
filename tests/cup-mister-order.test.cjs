@@ -10,7 +10,7 @@ const roster=data.participants.filter(p=>p.active!==false);
 const j5=data.misterStandings.find(s=>s.matchday===5);
 function setup({ranks=true,snapshot=true,pending=false}={}){
   const dom=new JSDOM(read('index.html'),{url:'https://example.test',runScripts:'outside-only'});
-  dom.window.eval(read('app.js').replace('init();',`window.testCup={
+  dom.window.eval(read('app.js').replace(/init\(\);\s*$/,`window.testCup={
     set(data,rows){DATA=data;LIVE_MATCHDAY_ROWS=normalizeMatchdayRows(rows);},
     buildCupTournament,renderCup,weeklyStandings,deriveChampionsStatsFromLeague,fetchPublishedStatsRows,
     select(day){SELECTED_CUP_MATCHDAY=day;CUP_SELECTION_MANUAL=true;}
