@@ -86,6 +86,8 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     if(last.length&&p.probability===null&&!p.unlistedBy&&p.chance>0)
       availability.chance=Math.min(p.status==='doubt' ? .5 : 1,(starterCount+1)/(last.length+2));
     const bare={...p,...availability,scores,recent,history,adjustment:0};
+    if(p.status==='suspended')return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0},
+      ...(includeReference?{previousBase:0}:{})};
     if(!p.fixture||!scores.length)return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0}};
     const role=priors.get(p.position);
     const season=shrink(scores,role,3);

@@ -1,8 +1,8 @@
-import {decode} from './projection.mjs?v=288';
+import {decode} from './projection.mjs?v=293';
 import {timeline} from './fixtures.mjs?v=276';
 // Scheduled recommendations are immutable. Re-evaluate all live prices and
 // eligibility before using one on the pitch. Never use it in a simulation.
-import {bestXI,bonus} from './core.mjs?v=288';
+import {bonus} from './core.mjs?v=293';
 import {hour,num} from './advice.mjs?v=285';
 const stages=[[48,'Previa'],[25,'Mercado'],[1,'Once final']];
 const stamp=v=>Date.parse(v);
@@ -21,16 +21,7 @@ export function snapshot(xi){
     xi:xi.lineup.map(p=>({id:p.id,name:p.name,team:p.team,player:p.person.id,position:p.position,
       mult:p.mult,chance:p.probability,extra:score(p.extra),base:score(p.base)}))};
 }
-export function selectXI(result,excluded=[],captainId=null){
-  if(!Array.isArray(excluded)||excluded.some(id=>!result.own.some(p=>p.id===id)))throw Error('unknown_player');
-  const own=result.own.filter(p=>!excluded.includes(p.id));
-  const xi=bestXI(own,result.shapes);
-  if(!xi?.captain)throw Error('no_complete_xi');
-  if(!captainId)return xi;
-  const captain=xi.lineup.find(p=>p.id===captainId&&p.eligible);
-  if(!captain)throw Error('ineligible_captain');
-  return {...xi,captain,total:xi.total-xi.captain.extra+captain.extra};
-}
+export {selectXI} from './core.mjs?v=293';
 export function reconcile(result,r,now){
   if(!r||!valid(r,result.round,now)||now-result.capturedAt>24*hour||result.capturedAt<stamp(r.marketAt)||
      result.own.some(p=>p.value!==p.price))return null;
