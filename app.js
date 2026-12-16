@@ -1,4 +1,4 @@
-const APP_VERSION='311-20261216-decisiones';
+const APP_VERSION='312-20261216-entrenadores';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5538,8 +5538,8 @@ function syncModalLock(){
 function directorPortrait(participantId){
   if(participantId===1)return 'director-pochettino.webp'; // Manchester United
   if([2,17].includes(participantId))return 'director-spalletti.webp'; // Juventus
-  if([4,5,6].includes(participantId))return 'director-mourinho.webp'; // Real Madrid
-  if([7,8,9,11].includes(participantId))return 'director-flick.webp'; // Barcelona
+  if([4,5,6,10,13].includes(participantId))return 'director-mourinho.webp'; // Real Madrid
+  if([7,8,9,11,14,18,19].includes(participantId))return 'director-flick.webp'; // Barcelona
   if(participantId===12)return 'director-kompany.webp'; // Bayern Múnich
   return 'director-deportivo.webp';
 }
