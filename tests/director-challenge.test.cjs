@@ -60,9 +60,9 @@ test('compara con el once real, incluye negativos, redondea ×1,5 y puntúa al s
   assert.deepEqual([review.base,review.bonus,review.total],[27,14,41]);
   assert.equal(review.starts,10);assert.equal(balanced.starts,11);
   assert.deepEqual(impact(days),{rounds:1,changed:1,captains:1,wins:1,losses:0,positive:16,negative:0,net:16});
-  assert.equal(standings(days,mainKeys(true),'bonus').ranking[0].points,14);
+  assert.equal(standings(days,mainKeys(),'bonus').ranking[0].points,14);
   const peer=season(input(2))[0];
-  assert.ok(!('review' in peer.teams));
+  assert.deepEqual(peer.teams.review,review);
   assert.equal(peer.teams.balanced.total,25);
 });
 
@@ -71,7 +71,7 @@ test('separa empates y jornadas no comparables, conserva correcciones y ausencia
   a.records[0].pick=a.records[0].plans.balanced;
   const days=season(a);
   assert.equal(impact(days).changed,0);
-  const {ranking}=standings(days,mainKeys(true));
+  const {ranking}=standings(days,mainKeys());
   assert.equal(ranking[0].wins,0);assert.equal(ranking[1].ties,1);
   const b=input();
   b.scoring.cards[12]='17:x:50';
@@ -84,7 +84,7 @@ test('separa empates y jornadas no comparables, conserva correcciones y ausencia
   assert.ok(season(b)[0].reason);
   b.rows[0].has_postponed_matches=true;
   assert.match(season(b)[0].reason,/aplazados/);
-  assert.equal(standings(season(b),mainKeys(true)).count,0);
+  assert.equal(standings(season(b),mainKeys()).count,0);
   assert.equal(season({...a,now:Date.parse(frozen_at)}).length,0);
   a.records[0].frozen_at=kickoff;
   assert.match(season(a)[0].reason,/Sin pronóstico/);
@@ -93,7 +93,7 @@ test('separa empates y jornadas no comparables, conserva correcciones y ausencia
   assert.equal(standings(season({...a,records:[]}),styleKeys).count,0);
 });
 
-test('la vista pública nunca renderiza la IA y omite el modo a ciegas. No revela resultados futuros',async t=>{
+test('la vista pública compara tres equipos con el pronóstico de ese participante sin leer datos privados',async t=>{
   const a=input(2);
   const dom=new JSDOM('<div id="host"></div>'),w=dom.window,doc=global.document;
   global.document=w.document;
@@ -106,18 +106,29 @@ test('la vista pública nunca renderiza la IA y omite el modo a ciegas. No revel
     calls++;
     assert.equal(url.pathname,'/rest/v1/director_challenge');
     assert.equal(opts.credentials,'omit');
-    return {ok:true,json:async()=>a.records};
+    assert.equal(url.searchParams.get('select'),'participant_id,day,kickoff,frozen_at,squad,plans,daily:daily->pick');
+    assert.equal(url.searchParams.has('participant_id'),false);
+    const {pick,...record}=a.records[0];
+    const daily={captain:pick[0],xi:pick.slice(1).map(id=>({id}))};
+    return {ok:true,json:async()=>[{...record,participant_id:3,daily:null},{...record,daily,frozen_at:'2026-12-18T16:00Z'}]};
   });
   const options={...a,signal:task.signal,verify:()=>true,readChallenge:()=>assert.fail('private reader'),
     config:{url:'https://example.test',publishableKey:'test'},portrait:()=>'',escape:esc};
   await mount(host,options);
-  assert.doesNotMatch(host.textContent,/\bIA\b|ciegas/i);
-  assert.equal(host.querySelectorAll('.dc-medal').length,2);
-  assert.equal(host.querySelector('.dc-director'),null);
+  assert.match(host.textContent,/Impacto de la IA/);
+  assert.doesNotMatch(host.textContent,/ciegas|Solo tú|fórmula anterior/i);
+  assert.equal(host.querySelectorAll('.dc-medal').length,3);
+  assert.ok(host.querySelector('.dc-director'));
+  assert.match(host.querySelector('.dc-lead').textContent,/Director IA41/);
   assert.equal(host.querySelectorAll('.dd-starter').length,11);
   assert.ok(!host.querySelector('[onerror]'));
   host.querySelector('[data-metric=bonus]').click();
-  const select=host.querySelector('[data-dc=team]');
+  assert.match(host.querySelector('.dc-lead').textContent,/Director IA14/);
+  let select=host.querySelector('[data-dc=team]');
+  select.value='review';select.dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert.match(host.textContent,/Director IA frente a tu once · \+21 pts/);
+  assert.match(host.querySelector('.dd-armband').closest('.dd-starter').textContent,/Test 11/);
+  select=host.querySelector('[data-dc=team]');
   select.value='bold';select.dispatchEvent(new w.Event('change',{bubbles:true}));
   assert.match(host.textContent,/Agresivo frente a tu once/);
   assert.equal(calls,1);
@@ -136,4 +147,33 @@ test('el desafío admite el pronóstico diario anterior y sigue bloqueando una c
   assert.equal(season(a)[0].teams.review.total,41);
   a.records[0].frozen_at=kickoff;
   assert.equal(season(a)[0].excluded,true);
+});
+
+test('los 19 usan su propio once diario y el mismo criterio de puntuación incluso si la IA coincide',()=>{
+  for(let id=1;id<=19;id++){
+    const a=input(id),r=a.records[0];
+    r.frozen_at='2026-12-18T16:00Z';
+    const plan=id%2?r.pick:r.plans.balanced;
+    const pick={captain:plan[0],xi:plan.slice(1).map(id=>({id}))};
+    r.daily=id===1?{pick}:pick;
+    if(id!==1)delete r.pick;
+    const days=season(a),table=standings(days,mainKeys());
+    assert.equal(table.count,1);assert.equal(table.ranking.length,3);
+    assert.equal(days[0].teams.review.total,id%2?41:25);
+    assert.equal(impact(days).changed,id%2);
+    const dom=JSDOM.fragment(view({days:[],id,metric:'total',next:a.calendar[0]}));
+    assert.match(dom.textContent,/el algoritmo y el Director IA/);
+    assert.equal(dom.querySelectorAll('.dc-medal').length,3);
+    assert.match(dom.textContent,/Impacto de la IA/);
+    assert.equal(dom.querySelector('.dc-medal img').getAttribute('src'),'team-'+String(id).padStart(2,'0')+'.png');
+  }
+});
+test('el Desafío no inventa una elección de IA si falta, es incompleta o su capitán está fuera del once',()=>{
+  for(const bad of [null,{xi:[]},{captain:'12',xi:players.slice(0,11).map(p=>({id:p.misterId}))},
+    {captain:'1',xi:Array(11).fill({id:'1'})}]){
+    const a=input(2);delete a.records[0].pick;a.records[0].daily=bad;
+    const days=season(a);
+    assert.equal(days[0].excluded,true);assert.equal(standings(days,mainKeys()).count,0);
+    assert.equal(impact(days).rounds,0);
+  }
 });

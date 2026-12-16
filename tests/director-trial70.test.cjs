@@ -93,24 +93,32 @@ test('sin predicciones reconstruidas, adelantos, capitanes distintos, notas dudo
   ];
   for(const mutate of cases){const a=sample();mutate(a);assert.equal(compare(a).total.pairs,0,String(mutate));}
 });
-test('panel privado, fallo aislado y cero consultas antes del inicio o en perfil público',async t=>{
+test('Desafío usa el mismo panel en los 19 perfiles y no solicita la comparación privada',async t=>{
   const a=sample(),dom=new JSDOM('<div></div>'),w=dom.window,doc=global.document;
   global.document=w.document;
   const task=new w.AbortController(),host=w.document.querySelector('div');
   t.after(()=>{task.abort();global.document=doc;w.close();});
-  let calls=0;
-  const opts={...a,verify:()=>true,signal:task.signal,readChallenge:async()=>[],readTrial:async()=>{calls++;return a.records}};
+  let trials=0,privateCalls=0,publicCalls=0;
+  const opts={...a,verify:()=>true,signal:task.signal,config:{url:'https://example.test'},
+    readChallenge:async()=>{privateCalls++;return []},readTrial:async()=>{trials++;return a.records}};
+  t.mock.method(global,'fetch',async()=>{publicCalls++;return {ok:true,json:async()=>[]}});
   const time=t.mock.method(Date,'now',()=>Date.parse(kickoff)-1);
   await mount(host,opts);
-  assert.match(host.textContent,/0 de 5/);assert.equal(calls,0);
+  assert.equal(privateCalls+publicCalls,0);
+  const contents=host.textContent;
+  assert.match(contents,/Director IA/);
+  assert.match(contents,/Impacto de la IA/);
+  assert.doesNotMatch(contents,/frente a la fórmula anterior|Solo tú|0 de 5/i);
+  await mount(host,{...opts,participant:{id:2,name:'Test'}});
+  assert.equal(host.textContent,contents);
   time.mock.mockImplementation(()=>a.now);
-  await mount(host,opts);
-  assert.match(host.textContent,/Tu equipo\+5 pts/);assert.equal(calls,1);
-  await mount(host,{...opts,readTrial:async()=>{throw Error('offline')}});
-  assert.match(host.textContent,/No se pudo leer la prueba/);assert.match(host.textContent,/El Desafío/);
-  t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>[]}));
-  await mount(host,{...opts,participant:{id:2,name:'Test'},config:{url:'https://example.test'}});
-  assert.equal(calls,1);assert.doesNotMatch(host.textContent,/frente a la fórmula anterior|anterior ·/i);
+  for(let id=1;id<=19;id++){
+    await mount(host,{...opts,participant:id===1?undefined:{id,name:'Test'}});
+    assert.equal(host.querySelectorAll('.dc-medal').length,3);
+    assert.match(host.textContent,/Impacto de la IA/);
+    assert.doesNotMatch(host.textContent,/frente a la fórmula anterior|Solo tú|0 de 5/i);
+  }
+  assert.deepEqual([trials,privateCalls,publicCalls],[0,1,18]);
 });
 
 test('el control del 70 % conserva la pareja diaria sin otra revisión antes del partido',()=>{

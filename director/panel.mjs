@@ -145,7 +145,7 @@ const markup=participant=>`
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
   </details></div>`;
 
-export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,readTrial,participant,reportTools,readUpdates,onWeek}){
+export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,reportTools,readUpdates,onWeek}){
   const {signal}=visit;
   const tools=participant?null:reportTools;
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
@@ -272,8 +272,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const options=archive;
     challenge.innerHTML='<small role="status">Cargando el desafío…</small>';
     try{
-      const ui=await import('./challenge.mjs?v=309');
-      if(!task.signal.aborted)await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,readTrial,escape,portrait,...options});
+      const ui=await import('./challenge.mjs?v=314');
+      if(!task.signal.aborted)await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,escape,portrait,...options});
     }catch{
       if(!task.signal.aborted){
         task.abort();session=null;

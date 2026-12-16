@@ -2,7 +2,7 @@
 import {decode} from './projection.mjs?v=288';
 import {timeline} from './fixtures.mjs?v=276';
 
-export const mainKeys=owner=>owner?['human','balanced','review']:['human','balanced'];
+export const mainKeys=()=>['human','balanced','review'];
 export const styleKeys=['safe','balanced','bold'];
 const positions=['PT','DF','MC','DL'];
 const numeric=v=>v==null||v===''||typeof v==='boolean'?NaN:Number(String(v).replace(',','.'));
@@ -49,7 +49,6 @@ function summarize(players,official,day){
 }
 
 export function season({participant,records,rows,model,catalog,scoring,calendar=[],past=[],now=Date.now()}){
-  const owner=participant.id===1;
   const games=timeline(past,calendar),official=new Map();
   const byId=new Map(catalog.players.filter(p=>p.misterId).map(p=>[p.misterId,p]));
   for(const r of past){
@@ -91,8 +90,16 @@ export function season({participant,records,rows,model,catalog,scoring,calendar=
       item.excluded=true;item.reason='La plantilla cambió después del pronóstico. Jornada no comparable.';continue;
     }
     const realCaptain=people.find(p=>p.captain);
-    const choices={balanced:plans.balanced,safe:plans.safe,bold:plans.bold};
-    if(owner)choices.review=record.pick;
+    // The public projection is daily.pick. The authenticated reader returns
+    // the daily envelope and also supports the original packed selection.
+    const pick=record.daily?.pick??record.daily;
+    const review=Array.isArray(pick?.xi)?[pick.captain,...pick.xi.map(p=>p?.id)]:record.pick;
+    if(!Array.isArray(review)||review.length!==12||new Set(review.slice(1)).size!==11||
+       review.slice(1).some(id=>typeof id!=='string'||!Object.hasOwn(squad,id))||
+       (review[0]!==null&&!review.slice(1).includes(review[0]))){
+      item.excluded=true;item.reason='Sin once completo de la IA guardado a tiempo. Fuera del marcador.';continue;
+    }
+    const choices={balanced:plans.balanced,safe:plans.safe,bold:plans.bold,review};
     if(realCaptain&&Object.values(choices).some(choice=>choice?.[0]===realCaptain.id)&&
        squad[realCaptain.id][1]!==realCaptain.mult){
       item.excluded=true;item.reason='Cambió el multiplicador del mismo capitán. Jornada no comparable.';continue;
@@ -115,7 +122,7 @@ export function season({participant,records,rows,model,catalog,scoring,calendar=
     }
     item.teams.human=summarize(people,official,day);
     for(const [key,plan] of Object.entries(choices))item.teams[key]=grade(plan);
-    if(people.some(p=>score(p.id,p.team,day)===null)||mainKeys(owner).some(k=>!item.teams[k]))
+    if(people.some(p=>score(p.id,p.team,day)===null)||mainKeys().some(k=>!item.teams[k]))
       item.reason='Faltan notas definitivas o hay discrepancias. Pendiente de revisión.';
   }
   return days.sort((a,b)=>a.kickoff-b.kickoff);

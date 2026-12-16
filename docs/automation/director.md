@@ -61,7 +61,7 @@ from private.director_trial70
 where day=DIA and kickoff=INICIO;
 ```
 
-El Desafío puntúa el once del 70 %. Solo el perfil privado muestra la comparación al publicarse las notas. En el resumen, base representa el método anterior y trial el del 70 %. Un saldo positivo es una ganancia del 70 % frente al anterior. Cuenta cada plantilla una vez por jornada, incluidos los empates. Solo puntúa parejas completas. Se excluyen del total provisional las que esperan alguna nota, tienen discrepancias o siguen con partidos aplazados. Los minutos ausentes confirmados valen cero. Los cambios de notas se reflejan al volver a consultar.
+El Desafío puntúa el once del 70 %. Los 19 perfiles comparan su once real, el algoritmo y el Director IA de su propio informe diario. La comparación del 70 % con la fórmula anterior se conserva como control interno y no se muestra en Desafío. En el resumen, base representa el método anterior y trial el del 70 %. Un saldo positivo es una ganancia del 70 % frente al anterior. Cuenta cada plantilla una vez por jornada, incluidos los empates. Solo puntúa parejas completas. Se excluyen del total provisional las que esperan alguna nota, tienen discrepancias o siguen con partidos aplazados. Los minutos ausentes confirmados valen cero. Los cambios de notas se reflejan al volver a consultar.
 
 En la primera previa de 48 h tras terminar la J21, una vez asegurado el informe habitual, comprobar la prueba con la misma captura de `prepare`. Leer `select public.get_director_trial70() as records` y transportar el array íntegro en privado a `$D/trial.json`. Si hiciera falta, dividir la lectura por jornada con jsonb_array_elements y comprobar los recuentos. Ejecutar localmente:
 
