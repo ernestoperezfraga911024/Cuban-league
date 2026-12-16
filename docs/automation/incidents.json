@@ -3,6 +3,16 @@
   "updated_on": "2026-12-16",
   "incidents": [
     {
+      "code": "director-focus-cli-cycle",
+      "status": "regression-tested-awaiting-run",
+      "flow": "director",
+      "failure": "La comparación independiente funcionaba pero finish con relectura no llegaba a generar la sentencia.",
+      "cause": "Al iniciarse el CLI, el contraste volvía a importar el módulo diario antes de que este exportase league.",
+      "prevention": "Pasar el motor activo al contraste en ambos puntos de entrada y probar el cierre con la misma captura.",
+      "tests": ["tests/automation-director-research.test.cjs"],
+      "evidence": "Fallo detectado antes de escribir el lote. La misma captura J17 produjo 19 informes, 19 historiales y 49 comprobaciones al pasar el motor activo. Sin publicar en esta prueba."
+    },
+    {
       "code": "director-specific-replacement",
       "status": "regression-tested-awaiting-run",
       "flow": "director",

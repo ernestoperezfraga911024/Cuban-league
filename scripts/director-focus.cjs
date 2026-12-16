@@ -140,8 +140,9 @@ function summarize(r,pool,entry){
   return {formation,captain:captain.name,xi:lineup.map(p=>p.name),formula:+total.toFixed(2),
     mean:+row.mean.toFixed(2),low:Math.round(row.low*100),high:Math.round(row.high*100),missing:Math.round(row.missing*100)};
 }
-function contrast(snapshot,record,clubs,trials){
-  const {league}=require('./director-daily.cjs');
+// During daily CLI startup the caller is still loading. Pass its league
+// function directly instead of importing the partially initialized module.
+function contrast(snapshot,record,clubs,trials,league){
   const group=league(snapshot,Date.now()),updates=new Map(),movementRows=[];
   const dir=path.dirname(record),summary=read(record);
   for(const team of new Set(clubs)){
@@ -200,7 +201,7 @@ async function main([action,file,arg,extra]){
   }
   if(action==='compare'&&extra){
     const {clubs,trials}=read(extra);
-    return print(contrast(read(file),arg,clubs,trials));
+    return print(contrast(read(file),arg,clubs,trials,require('./director-daily.cjs').league));
   }
   throw Error('plan SUMMARY CLUBS | collect SUMMARY INPUT | preview CLUB_PATH | compare SNAPSHOT SUMMARY TRIALS');
 }

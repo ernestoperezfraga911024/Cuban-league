@@ -101,7 +101,7 @@ async function main([action,file,editor,output,researchFile]){
       const focus=research?.focus;
       check(focus?.summary&&Array.isArray(focus.clubs)&&read(focus.summary).token===reviewed.token,'require_focus');
       const {contrast}=require('./director-focus.cjs');
-      const compared=contrast(snapshot,focus.summary,focus.clubs,named);
+      const compared=contrast(snapshot,focus.summary,focus.clubs,named,league);
       for(const e of named){
         const affected=compared.changes.some(x=>x.id===e.id&&[...e.include,...e.exclude].includes(x.player));
         check(affected&&compared.plans.find(x=>x.id===e.id)?.choice,'unverified_swap_'+e.id);
