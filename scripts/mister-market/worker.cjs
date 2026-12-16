@@ -16,6 +16,7 @@ async function rpc(action,data){
  const result=await response.json();if(!response.ok)fail(/^[a-z_]+$/.test(result.error)?result.error:'worker_transport_failed');return result;
 }
 async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=process.env.MARKET_DISPATCH_ID||''}={}){
+ if(dispatchId.startsWith('matchday-'))return require('./matchday-worker.cjs').runMatchday({request,mode,dispatchId});
  if(['score_sample','scores'].includes(mode)&&!dispatchId)return require('./points.cjs').scoreRun({request,mode});
  const start=Date.now(),state=await request('begin',{mode,dispatchId});if(state.skipped){console.log(JSON.stringify(state));return state;}
  let browser,page,finishing=false,phase='setup';
