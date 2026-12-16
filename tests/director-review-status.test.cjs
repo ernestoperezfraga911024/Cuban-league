@@ -62,3 +62,20 @@ test('una consulta de estado fallida no impide usar un informe deportivo existen
   const data=await readReviews({url:'https://local.test',publishableKey:'test'},new AbortController().signal);
   assert.deepEqual(data.daily,mock);assert.ok(data.receiptError);assert.equal(data.dailyError,false);
 });
+test('ambas lecturas toleran más de seis segundos y se cancelan al cerrar el perfil',async t=>{
+  const visit=new AbortController(),seen=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    assert.ok(ms>6000&&ms<15000);
+    return new AbortController().signal;
+  });
+  t.mock.method(global,'fetch',async(url,{signal})=>{
+    seen.push(signal);
+    return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+  });
+  const data=readReviews({url:'https://local.test',publishableKey:'test'},visit.signal);
+  assert.equal(seen.length,2);
+  assert.equal(seen[0],seen[1]);
+  visit.abort();
+  const result=await data;
+  assert.ok(result.dailyError&&result.receiptError);
+});

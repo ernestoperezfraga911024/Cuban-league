@@ -2,11 +2,13 @@ import {selectXI} from './core.mjs?v=293';
 import {readBans} from './suspensions.mjs?v=293';
 
 export async function readReviews(config,signal){
+  // Both requests run in parallel within the panel's 15-second deadline.
+  const deadline=AbortSignal.any([signal,AbortSignal.timeout(10000)]);
   async function first(table,select,order){
     const url=new URL(config.url+'/rest/v1/'+table);
     url.search=new URLSearchParams({select,season:'eq.2026-27',...(order?{order}:{}),limit:'1'});
     const r=await fetch(url,{headers:{apikey:config.publishableKey},credentials:'omit',cache:'no-store',
-      signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])});
+      signal:deadline});
     if(!r.ok)throw Error('review_read_failed');
     const rows=await r.json();
     if(!Array.isArray(rows))throw Error('invalid_review_response');
