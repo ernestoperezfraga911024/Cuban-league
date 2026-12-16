@@ -105,7 +105,9 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
       observedAt:a.market.capturedAt,marketAt:a.market.capturedAt,status:'ok'})});
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(find('.dd-odds'));assert.ok(!find('.dd-brief,[data-act=auto],[data-area=brief]'));
-  assert.ok(!find('[data-view=transfers],[data-area=transfers]'));
+  assert.equal(find('[data-view=transfers]').textContent,'Fichajes');
+  assert.ok(find('[data-area=transfers]').hidden);
+  assert.ok(!find('[data-dt=cash]'));
   assert.doesNotMatch(el.textContent,/secret|Usar saldo de Mister|\bIA\b/);
   find('[data-view=deals]').click();
   const balance=find('[data-field=balance]');assert.equal(balance.value,'');
@@ -115,6 +117,62 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
   assert.equal(privateCalls,0);assert.equal(requests,3);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
+});
+
+test('Fichajes usa la plantilla del participante y un presupuesto temporal sin consultar datos privados',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
+  const original=global.document,controller=global.AbortController;
+  global.document=w.document;global.AbortController=w.AbortController;
+  let visit,requests=0;
+  t.after(()=>{visit?.abort();global.document=original;global.AbortController=controller;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  // La plantilla necesita un defensa. El jugador 12 está libre y el 13 es de Ernesto.
+  a.market.players[1].ownerId='other';
+  for(const p of a.market.players)a.scoring.cards[p.id]+=',5:1b:4,6:5s:13';
+  const starters=a.catalog.players.slice(0,12).filter(p=>p.misterId!=='2');
+  const forecasts=[{team:'villarreal',home:'osasuna',away:'villarreal',season:'2026-27',matchday:17,
+    kickoff_at:'2026-12-19T17:30Z',status:'published',players:starters.map(p=>({id:p.id,probability:90}))}];
+  t.mock.method(global,'fetch',async url=>{
+    requests++;
+    assert.match(url.pathname,/forecast_/);
+    return {ok:true,json:async()=>url.pathname.endsWith('forecast_season_public')?forecasts:[]};
+  });
+  const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
+  const open=async()=>{
+    visit=new w.AbortController();
+    start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+      points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+      readSports:async()=>({scoring:a.scoring,calendar:[]})});
+    await new Promise(resolve=>setImmediate(resolve));
+    find('[data-view=transfers]').click();
+    for(let i=0;i<100&&!find('.dt-run');i++)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.ok(find('.dt-run'),find('[data-area=transfers]').textContent);
+    assert.equal(find('[data-dt=cash]').value,'0');
+  };
+  await open();
+  const own=a.market.players.filter(p=>p.ownerId==='owner').map(p=>p.id);
+  assert.deepEqual([...find('[data-dt=loss]').options].slice(1).map(o=>o.value),own);
+  assert.equal(el.querySelectorAll('[data-keep]').length,own.length);
+  assert.ok(!find('[data-area=brief],[data-act=auto]'));
+  find('[data-dt=cash]').value='1,5';
+  find('[data-dt=source]').value='free';
+  find('[data-dt=horizon]').value='5';
+  find('[data-keep]').click();
+  find('.dt-run').click();
+  await new Promise(resolve=>setTimeout(resolve,50));
+  assert.match(find('.dt-pick h4').textContent,/Jugador 12/);
+  assert.match(find('[data-dt=out]').textContent,/5 jornadas/);
+  assert.doesNotMatch(find('[data-dt=out]').textContent,/Jugador 13|NaN|undefined/);
+  find('[data-view=team]').click();
+  assert.ok(find('[data-area=transfers]').hidden);
+  find('[data-view=transfers]').click();
+  assert.equal(find('[data-dt=cash]').value,'1,5');
+  assert.equal(requests,3);
+  assert.equal(w.localStorage.length+w.sessionStorage.length,0);
+  visit.abort();assert.equal(el.innerHTML,'');
+  await open();
+  assert.ok(!find('[data-keep]').checked);
+  assert.equal(find('[data-dt=out]').textContent,'');
 });
 
 test('el consejo, la pizarra y el duelo reutilizan el mismo once y preservan el simulador',async t=>{
@@ -284,6 +342,7 @@ test('la revisión privada permanece intacta al cambiar de estilo o simular un p
     readPrivate:async()=>({scoring:a.scoring,calendar:[],reports:[report]})});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(find('[data-text=report]').textContent,'Aplicado al once');
+  assert.equal(find('[data-view=transfers]').textContent,'Fichajes');
   assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.alt);
   find('[data-style=bold]').click();
   assert.equal(find('[data-text=report]').textContent,'Solo consulta');

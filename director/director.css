@@ -263,11 +263,11 @@
 #playerModal .director [data-mode] .dd-head{order:1;border-top:1px solid var(--dd-line)}
 #playerModal .director .dd-head button{border:0;padding:0 2px;font-size:12px;display:flex;align-items:center;gap:7px;background:none}
 #playerModal .director .dd-tabs{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 calc(-1 * var(--pad)) 16px;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0 calc(-1 * var(--pad)) 16px;
   padding:0 4px;border-bottom:1px solid var(--dd-line);scroll-margin-top:12px
 }
 #playerModal .director .dd-tabs button{
-  padding:0 1px;height:48px;color:var(--dd-muted);font-size:clamp(11.4px,3.45cqi,15px);
+  padding:0 1px;height:48px;color:var(--dd-muted);font-size:clamp(10px,3.05cqi,15px);letter-spacing:-.015em;
   border:0;border-radius:0;background:transparent;position:relative
 }
 #playerModal .director .dd-tabs [aria-pressed=true]{color:var(--dd-forest);font-weight:800}
@@ -440,17 +440,9 @@
   #playerModal .director .dd-styles button{font-size:10px;letter-spacing:-.04em}
 }
 
-#playerModal .director .dd-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
-#playerModal .director .dd-tabs button{font-size:clamp(10px,3.05cqi,15px);letter-spacing:-.015em}
-@container(max-width:345px){
-  #playerModal .director .dd-tabs{grid-template-columns:1fr 1fr 1.18fr .8fr 1fr;padding-inline:1px}
-  #playerModal .director .dd-tabs button{font-size:clamp(9px,3.28cqi,11px);letter-spacing:-.03em}
-}
-
-#playerModal .director .dd-tabs:has([data-view=transfers]){grid-template-columns:repeat(6,minmax(0,1fr))}
 @container(max-width:485px){
-  #playerModal .director .dd-tabs:has([data-view=transfers]){grid-template-columns:repeat(3,minmax(0,1fr))}
-  #playerModal .director .dd-tabs:has([data-view=transfers]) button{height:42px;font-size:13px}
+  #playerModal .director .dd-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #playerModal .director .dd-tabs button{height:42px;font-size:13px}
 }
 
 #playerModal .director .dd-results{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
