@@ -1,4 +1,4 @@
-import {project,unlistedStartCap} from './projection.mjs?v=288';
+import {project,unlistedStartCap} from './projection.mjs?v=293';
 // Pure, read-only model. All money is integer euros. The price determining
 // captaincy is never the release clause or a proposed bid.
 export const factor=value=>value<5_000_000?3:value<=10_000_000?2:1.5;
@@ -63,8 +63,12 @@ export function prepare(input){
   if(selected.length!==1||manager.name!==(peer?.name??'Ernesto')||(!peer&&manager.id!=='4776132')||
     !manager.id||market.managers.filter(m=>m.id===manager.id).length!==1)throw Error('owner_mismatch');
   const {teams,games}=officialIndex(past,round.day,now);
-  const statuses=new Map(health.filter(r=>r.season===market.season&&r.matchday===round.day)
-    .map(r=>[r.team+'/'+r.player_id,r.status]));
+  const statuses=new Map();
+  for(const r of health){
+    if(r.season!==market.season||r.matchday!==round.day)continue;
+    const key=r.team+'/'+r.player_id;
+    if(statuses.get(key)!=='suspended')statuses.set(key,r.status);
+  }
   const rolePool=new Map(),context=new Map();
   function observe(bucket,key,x){
     if(!bucket.has(key))bucket.set(key,[]);
@@ -129,7 +133,7 @@ export function prepare(input){
     const home=change(context.get(p.position+'/home/'+p.fixture?.home)||[],neutral,30);
     const opponent=change(context.get(p.position+'/opp/'+p.fixture?.opponent)||[],neutral,24);
     const adjustment=clamp(home+opponent,1);
-    const supported=!!(p.fixture&&p.scores.length&&(p.probability!==null||p.games));
+    const supported=!!(p.status!=='suspended'&&p.fixture&&p.scores.length&&(p.probability!==null||p.games));
     const conditional=average(p.scores,pool.base,2)+adjustment;
     const base=supported?p.chance*conditional:0;
     // Average rounded premiums over observations, not a rounded mean.
@@ -217,4 +221,15 @@ export function shortlist(result,funds,free,now,position=''){
   const pick=locked||stale||now>=result.round.start?null:list.find(p=>p.gain>=1&&p.chance>=.7&&
     p.probability!==null&&p.scores.length>=2&&!['injured','doubt','suspended'].includes(p.status))??null;
   return {list,pick,stale,locked};
+}
+
+export function selectXI(result,excluded=[],captainId=null){
+  if(!Array.isArray(excluded)||excluded.some(id=>!result.own.some(p=>p.id===id)))throw Error('unknown_player');
+  const own=result.own.filter(p=>!excluded.includes(p.id));
+  const xi=bestXI(own,result.shapes);
+  if(!xi?.captain)throw Error('no_complete_xi');
+  if(!captainId)return xi;
+  const captain=xi.lineup.find(p=>p.id===captainId&&p.eligible);
+  if(!captain)throw Error('ineligible_captain');
+  return {...xi,captain,total:xi.total-xi.captain.extra+captain.extra};
 }

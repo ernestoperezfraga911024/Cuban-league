@@ -134,3 +134,7 @@ Corte del 14 de diciembre de 2026, antes del último partido de la J16. En J9–
 | Candidatos incluyendo ausencias identificadas | 388 | 3,160 | 3,248 | 3,153 |
 
 Errores absolutos medios en puntos. Menor es mejor. La muestra usa jugadores del mercado actual, identidad de club contrastada con rival y fecha, notas que pueden haber sido corregidas y solo predicciones archivadas a tiempo. Las ausencias documentadas equivalen a cero para el once y se excluyen de la media de notas. La mejora en candidatos al incluir ausencias es pequeña. Estos resultados no miden todavía cuántas veces se elige al mejor capitán ni el efecto de la IA. Para eso se requieren los cierres futuros con precios y selecciones congelados.
+
+## Análisis común y sanciones
+
+La [revisión diaria de los 19](director-daily.md) usa exclusivamente datos deportivos públicos y se almacena aparte. Las fases privadas siguen funcionando. Ambas lecturas incorporan las sanciones verificadas por código antes de calcular el once.

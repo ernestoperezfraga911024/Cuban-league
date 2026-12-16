@@ -299,3 +299,41 @@ test('la revisión privada permanece intacta al cambiar de estilo o simular un p
   assert.equal(find('.dd-identity strong').textContent,'Jugador '+model.alt);
   assert.equal(JSON.stringify(report),before);
 });
+
+test('el sancionado prevalece sobre salud y pronóstico, queda fuera sin IA y aparece en el perfil',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
+  const visit=new w.AbortController(),original=global.document;
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  const ban={season:'2026-27',matchday:17,team:'villarreal',player_id:'p1',status:'suspended',reason:'Roja directa'};
+  const bans={season:ban.season,day:17,at:new Date(now).toISOString(),rows:[ban],unmatched:[]};
+  const r=analyze(prepare({...a,health:[ban,{...ban,status:'available'}]}));
+  assert.equal(r.own[0].chance,0);assert.equal(r.own[0].base,0);assert.equal(r.own[0].eligible,false);
+  assert.deepEqual(r.draft.gaps,['PT']);assert.equal(r.draft.lineup.length,10);
+  assert.ok(analyze(prepare({...a,health:[{...ban,matchday:16}]})).xi);
+  t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>[]}));
+  const el=w.document.querySelector('#panel');
+  start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+    points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+    readSports:async()=>({scoring:a.scoring,calendar:[]}),readUpdates:async()=>({bans,daily:null})});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(el.textContent,/Jugador 1 · Sancionado · J17 · Roja directa/);
+  el.querySelector('[data-view=team]').click();
+  assert.equal(el.querySelectorAll('.dd-starter').length,10);
+  assert.match(el.textContent,/Falta PT/);
+  assert.match(el.textContent,/Sancionados · J17/);
+});
+test('la revisión pública respeta capitán elegible y vuelve al once base al cambiar la plantilla',()=>{
+  const {signature,dailyReview}=require('../director/daily.mjs');
+  const a=input(),r=analyze(prepare(a)),alt=r.captains.find(p=>p!==r.xi.captain);
+  const reports=Array.from({length:19},(_,i)=>({id:i+1,signature:signature(r),reason:'Titular consolidado',
+    risk:'Riesgo de rotaciones',sources:['https://example.org/'],captain:alt.id,exclude:[]}));
+  const batch={day:17,kickoff:new Date(r.round.start).toISOString(),market_at:a.market.capturedAt,created_at:a.market.capturedAt,reports};
+  assert.equal(dailyReview(r,batch,now).applied.xi.captain,alt);
+  assert.equal(dailyReview(analyze(prepare(a),new Map([[alt.id,5e6]])),batch,now).applied,null);
+  const banned={team:alt.team,season:'2026-27',matchday:17,player_id:alt.person.id,status:'suspended'};
+  const changed=analyze(prepare({...a,health:[banned]}));
+  assert.equal(dailyReview(changed,batch,now).applied,null);
+  assert.ok(!changed.captains.some(x=>x.id===alt.id));
+});

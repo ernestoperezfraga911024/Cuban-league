@@ -1,0 +1,56 @@
+import {selectXI} from './core.mjs?v=293';
+import {readBans} from './suspensions.mjs?v=293';
+
+export async function readUpdates(config,signal){
+  async function report(){
+    const url=new URL(config.url+'/rest/v1/director_daily');
+    url.search=new URLSearchParams({select:'day,kickoff,market_at,created_at,reports',season:'eq.2026-27',order:'kickoff.asc',limit:'1'});
+    const r=await fetch(url,{headers:{apikey:config.publishableKey},credentials:'omit',cache:'no-store',
+      signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])});
+    if(!r.ok)return null;
+    return (await r.json())[0]??null;
+  }
+  const [bans,daily]=await Promise.all([readBans(signal),report().catch(()=>null)]);
+  return {bans,daily};
+}
+
+// Invalidate a tactical decision if the squad, availability, multiplier or baseline changes.
+// No price amounts, balances, private reports or user identifiers in the signature.
+export function signature(r){
+  const line=r.xi||r.draft;
+  const keys=r.own.map(p=>[p.id,p.team,p.position,p.mult,p.status,p.probability,p.chance,p.base.toFixed(2)].join(':')).sort();
+  const values=[...keys,line?.captain?.id,line?.lineup.map(p=>p.id).sort().join(',')].join('|');
+  let hash=2166136261;
+  for(const c of values)hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  return (hash>>>0).toString(16).padStart(8,'0');
+}
+export function validSource(value){
+  try{
+    const u=new URL(value);
+    return typeof value==='string'&&value.length<=400&&u.protocol==='https:'&&!u.username&&!u.password;
+  }catch{return false;}
+}
+export function decision(r,entry){
+  const {exclude,captain}=entry;
+  if(!Array.isArray(exclude)||exclude.length>3||new Set(exclude).size!==exclude.length||
+    exclude.some(id=>!r.xi?.lineup.some(p=>p.id===id)))throw Error('invalid_exclusion');
+  if(!exclude.length&&captain===null)return r;
+  if(!r.xi||captain!==null&&!r.own.some(p=>p.id===captain&&p.eligible))throw Error('invalid_choice');
+  const xi=selectXI(r,exclude,captain);
+  return {...r,xi,captains:xi.lineup.filter(p=>p.eligible).sort((a,b)=>b.extra-a.extra||b.chance-a.chance)};
+}
+export function dailyReview(r,batch,now){
+  if(!batch||batch.day!==r.round.day||Date.parse(batch.kickoff)!==r.round.start||r.round.start<=now||
+     !Array.isArray(batch.reports)||batch.reports.length!==19)return null;
+  const at=Date.parse(batch.created_at);
+  if(!(at<=now+300000&&now-at<96*3600000))return null;
+  const entry=batch.reports.find(e=>e?.id===r.participantId);
+  if(!entry||!Array.isArray(entry.sources)||!entry.sources.every(validSource)||
+    typeof entry.reason!=='string'||typeof entry.risk!=='string')return null;
+  let applied=null;
+  if(r.capturedAt>=Date.parse(batch.market_at)&&now-r.capturedAt<86400000&&r.own.every(p=>p.price===p.value)&&
+     entry.signature===signature(r)){
+    try{applied=decision(r,entry);}catch{/* An obsolete decision must not override the live XI. */}
+  }
+  return {at,entry,applied};
+}

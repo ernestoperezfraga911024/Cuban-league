@@ -3,6 +3,19 @@
   "updated_on": "2026-12-15",
   "incidents": [
     {
+      "code": "director-suspension-missing",
+      "status": "regression-tested-awaiting-run",
+      "flow": "director",
+      "failure": "En J17 el Director podía recomendar a Sivera y Puga pese a estar sancionados.",
+      "cause": "La ficha médica no cubre las suspensiones por jornada.",
+      "prevention": "Cruzar la lista de LaLiga por temporada, jornada, club e identidad antes de calcular puntos, once y capitán. Una sanción prevalece sobre la ficha de salud y la IA.",
+      "tests": [
+        "tests/director-daily.test.cjs",
+        "tests/director-league.test.cjs"
+      ],
+      "evidence": "Prueba local con 19 plantillas y 10 identidades verificadas en J17. Arian tiene una vacante de PT. Falta observar la primera ejecución programada."
+    },
+    {
       "code": "probabilities-skipped-schedule",
       "status": "regression-tested-awaiting-run",
       "flow": "probabilities",

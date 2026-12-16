@@ -58,7 +58,7 @@ export function captainCard(p,alt,confirmed,reviewed,{escape,portrait,match},sty
 
 export function pitchAdvice(leader,alt,reviewed,escape,style){
   if(!leader)return '';
-  const advice=style?styleTip(style,leader,alt):reviewed?'Consulta la revisión del Director en Informes.':priceWatch(leader,alt).trim()||
+  const advice=style?styleTip(style,leader,alt):reviewed?'Consulta el análisis del Director para ver los motivos.':priceWatch(leader,alt).trim()||
     (alt?'Si no sale de inicio, revisaría la titularidad de '+alt.name+'.':'Confirma que salga de inicio antes del cierre.');
   return `<div class="dd-tip"><b>${icon('flag')}${leader.probability===null?'Capitán provisional':'Mi capitán'} · ${escape(leader.name)}</b><p>${escape(advice)}</p></div>`;
 }

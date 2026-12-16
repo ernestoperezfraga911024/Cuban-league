@@ -1,8 +1,11 @@
-import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=288';
+import {dailyReview} from './daily.mjs?v=293';
+export {readUpdates} from './daily.mjs?v=293';
+import {activeBans} from './suspensions.mjs?v=293';
+import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=293';
 import {breakdown,comparison,equation} from './insights.mjs?v=288';
 import {pitch,playerReport} from './pitch.mjs?v=288';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=288';
+import {prepare,analyze,euros,budget,shortlist} from './core.mjs?v=293';
 import {styles,coach,coachAvailable} from './coach.mjs?v=288';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=285';
@@ -127,10 +130,11 @@ const markup=participant=>`
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
   </details></div>`;
 
-export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,readTrial,participant,reportTools,onWeek}){
+export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,readTrial,participant,reportTools,readUpdates,onWeek}){
   const {signal}=visit;
   const tools=participant?null:reportTools;
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
+  let daily=null,bans=null;
   let reading=null,venues=null,manual=false,original,reports=[],history=[];
   let duel=false,duelIds=[];
   let style='balanced',styleDay;
@@ -278,8 +282,11 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
     const current=tools?.currentReports(reports,round,now)??[];
     const latest=current.find(r=>r.stage!==25),reviewDeal=current.find(r=>r.stage===25);
-    const review=simulated.length||buy?null:tools?.reconcile(original,latest,now);
-    const reference=review||original;
+    const personal=simulated.length||buy?null:tools?.reconcile(original,latest,now);
+    const report=buy?null:dailyReview(original,daily,now);
+    const useDaily=report?.applied&&!simulated.length&&style==='balanced'&&(!personal||report.at>Date.parse(latest.createdAt));
+    const review=useDaily?null:personal;
+    const reference=useDaily?report.applied:review||original;
     result=buy?original:coach(reference,style,original);
     const reviewed=result.style?null:review;
     coachBox.hidden=buy;
@@ -306,7 +313,25 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const provisional=totalKnown!==own.length;
     const warning=now-result.capturedAt>86400000?'Precios de hace más de 24 h. Actualiza antes de decidir.':'';
     let html=warning?'<p class="dd-alert">'+warning+'</p>':'';
-    const source='<p class="dd-note">'+(provisional?'Provisional · ':'')+totalKnown+'/'+own.length+' con pronóstico de J'+round.day+'. '+
+    for(const p of own.filter(p=>p.status==='suspended')){
+      const reason=bans?.rows.find(x=>x.team===p.team&&x.player_id===p.person?.id)?.reason;
+      html+='<p class="dd-alert"><b>'+escape(p.name)+' · Sancionado</b> · J'+round.day+(reason?' · '+escape(reason):'')+'</p>';
+    }
+    if(report){
+      const {reason,risk,sources,exclude,captain}=report.entry;
+      const state=useDaily?(exclude.length||captain?'Aplicado al once':'Sin cambios'):report.applied?'Solo consulta':'Datos actualizados · solo consulta';
+      const links=sources.map(url=>'<a target="_blank" rel="noreferrer" href="'+escape(url)+'">'+escape(new URL(url).hostname.replace(/^www\./,''))+'</a>');
+      html+=disclosure('report','Análisis IA · J'+round.day,
+        '<p class="dd-note">'+time(report.at)+' Miami</p>'+explain([['Recomendación',reason],['Riesgo',risk]])+
+        (links.length?'<p class="dd-note">'+links.join(' · ')+'</p>':''),state);
+    }
+    const suspensions=!readUpdates?'':bans?disclosure('flag','Sancionados · J'+round.day,
+      explain(bans.rows.map(b=>[original.players.find(p=>p.person?.id===b.player_id)?.name||
+        catalog().playersById.get(b.player_id)?.name||b.player_id,b.reason]))+
+      '<p class="dd-note"><a target="_blank" rel="noreferrer" href="https://www.futbolfantasy.com/laliga/sancionados/'+round.day+'">FútbolFantasy</a> · '+
+      time(bans.at)+' Miami'+(bans.unmatched.length?' · Identidades pendientes de confirmar':'')+'</p>',String(bans.rows.length)):
+      '<p class="dd-note">Sanciones de J'+round.day+' pendientes de verificar.</p>';
+    const source=suspensions+'<p class="dd-note">'+(provisional?'Provisional · ':'')+totalKnown+'/'+own.length+' con pronóstico de J'+round.day+'. '+
       (unlisted?unlisted+' sin respaldo de las fuentes. ':'')+'Las fracciones indican titularidades recientes.</p>'+
       (result.scoredAt?'<p class="dd-note">Por debajo del 70 % de titularidad, los puntos ya contemplan que entre de suplente o se quede sin jugar.</p>':'')+
       (venues?'<small>Goles · <a href="https://www.laliga.com/laliga-easports/clasificacion" target="_blank" rel="noreferrer">LaLiga</a> · '+time(venues.at)+' Miami</small>':'<small>Sin datos recientes de goles por campo.</small>');
@@ -367,7 +392,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const benchRows=bench.map(p=>row(p,mode,null,venues)).join('');
       if(plan){
         html+='<div class="dd-layout">'+pitch(result,{escape,portrait,state})+'<div class="dd-side">'+
-          pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),reviewed,escape,result.style)+
+          pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),reviewed||useDaily,escape,result.style)+
           (bench.length?disclosure('shirt','Banquillo',benchRows,bench.length===1?'1 jugador':bench.length+' jugadores'):'')+
           compareLink(captains.length)+'</div></div>';
       }else html+='<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p><h4>Plantilla</h4>'+benchRows;
@@ -375,14 +400,14 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(leader){
         const alt=captains.find(p=>p!==leader);
         const pair=pairFor(captains,leader,duelIds);
-        const advice=reviewed||result.style?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):
+        const advice=reviewed||useDaily||result.style?explain([['El partido',matchup(leader,venues)],['Titularidad',availability(leader)]]):
           explain(captainAdvice(leader,alt,venues));
         const risk=comparison(result,escape);
         html+='<div class="dd-layout"><div class="dd-primary">';
         if(duel){
           duelIds=pair.map(p=>p.id);
           html+=duelView(result,leader,pair,{escape,portrait});
-        }else html+=captainCard(leader,alt,xi&&leader.probability!==null,reviewed,{escape,portrait,match},result.style);
+        }else html+=captainCard(leader,alt,xi&&leader.probability!==null,reviewed||useDaily,{escape,portrait,match},result.style);
         html+='</div><div class="dd-side">';
         if(!duel)html+=compareLink(captains.length);
         html+=disclosure('shirt','Ver '+countLabel(captains.length),captains.map(p=>row(p,mode,null,venues)).join(''))+
@@ -435,8 +460,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const privateData=async()=>{
         try{return await readPrivate?.(request.signal);}catch{return null;}
       };
-      const [capture,rows,context,facts]=await Promise.all([
-        market.read(force),points.readRows({force}),readContext(config,request.signal),participant?readSports(request.signal):privateData()
+      const [capture,rows,context,facts,updates]=await Promise.all([
+        market.read(force),points.readRows({force}),readContext(config,request.signal),participant?readSports(request.signal):privateData(),
+        readUpdates?.(config,request.signal)
       ]);
       if(signal.aborted)return;
       const now=Date.now(),round=upcoming(context.forecasts,now,facts?.calendar);
@@ -449,7 +475,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         else output.textContent='Aún no hay una jornada futura completa. Vuelve a consultar cuando se publiquen los partidos.';
         return;
       }
-      base=prepare({round,now,market:capture,participant,scoring:facts?.scoring,calendar:facts?.calendar,model:points.snapshot().model,catalog:catalog(),rows,health:context.health,past:context.past});
+      bans=updates?activeBans(updates.bans,round.day,now):null;
+      daily=updates?.daily;
+      base=prepare({round,now,market:capture,participant,scoring:facts?.scoring,calendar:facts?.calendar,model:points.snapshot().model,catalog:catalog(),rows,health:[...context.health,...(bans?.rows||[])],past:context.past});
       if(participant&&(!base.scoredAt||!verify()))throw Error('league_input_unavailable');
       prices.clear();
       original=result=analyze(base);

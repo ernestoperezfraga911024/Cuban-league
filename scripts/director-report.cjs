@@ -7,6 +7,7 @@ const {upcoming}=require('../director/round.mjs');
 const {snapshot,selectXI,assess}=require('../director/brief.mjs');
 const {hour,venueContext,matchup}=require('../director/advice.mjs');
 const {build}=require('../player-points.js');
+const {readBans,activeBans}=require('../director/suspensions.mjs');
 const raw=require('../catalog/players.json');
 const people=raw.players.map(p=>({id:p.id,clubId:p.club_id,misterId:p.mister_id}));
 const catalog={players:people,clubsById:new Map(raw.clubs.map(c=>[c.id,c])),playersById:new Map(people.map(p=>[p.id,p]))};
@@ -36,17 +37,17 @@ async function readSources(){
     check(r.ok,table+'_'+r.status);
     const data=await r.json();check(Array.isArray(data),table+'_invalid');return data;
   }
-  const [rows,[market],forecasts,health,past]=await Promise.all([
+  const [rows,[market],forecasts,health,past,bans]=await Promise.all([
     get('matchday_stats','participant_name,matchday,points,negative_balance_no_score,has_postponed_matches,lineup,updated_at',
       {season:'eq.2026/27',published:'eq.true',order:'matchday.asc,participant_name.asc'}),
     get('mister_market_public','payload',{league_id:'eq.649733',season:'eq.2026-27',limit:1}),
     get('forecast_season_public','team,status,matchday:payload->matchday,home:payload->>home,away:payload->>away,season:payload->>season,kickoff_at:payload->>kickoff_at,players:payload->players,candidates:payload->candidates',{limit:20}),
     get('forecast_health_public','team,player_id,matchday:payload->matchday,season:payload->>season,status:payload->>status'),
     get('forecast_history_public','matchday,team,home,away,kickoff_at,status,official_starters',
-      {season:'eq.2026-27',status:'eq.evaluated',order:'kickoff_at.desc',limit:120})
+      {season:'eq.2026-27',status:'eq.evaluated',order:'kickoff_at.desc',limit:120}),readBans()
   ]);
   check(market?.payload.season==='2026-27'&&rows.length,'no_market_or_points');
-  return {rows,market:market.payload,forecasts,health,past,at:Date.now()};
+  return {rows,market:market.payload,forecasts,health,past,bans,at:Date.now()};
 }
 function windowOpen({kickoff,stage},now){
   const until=Date.parse(kickoff)-now;
@@ -58,7 +59,7 @@ function calculate(data,packet,now){
   check(round?.day===packet.day&&round.start===Date.parse(packet.kickoff),'calendar_mismatch');
   check(Date.parse(market.capturedAt)===Date.parse(packet.marketAt),'market_changed');
   const model=gameModel(rows);
-  const result=analyze(prepare({market,model,catalog,round,health,past,rows,now,scoring:packet.scoring,calendar:packet.calendar,
+  const result=analyze(prepare({market,model,catalog,round,health:[...health,...(activeBans(data.bans,round.day,now)?.rows||[])],past,rows,now,scoring:packet.scoring,calendar:packet.calendar,
     includeReference:packet.stage===1&&round.day>=17&&round.day<=21}));
   check(result.capturedAt>now-24*hour&&result.capturedAt<=now+300000,'stale_market');
   const allowed=new Set(Array.isArray(packet.allowed)?packet.allowed:[]);
@@ -121,4 +122,4 @@ async function main(){
   }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={compose,calculate,windowOpen,captainAdjustment,gameModel};
+module.exports={compose,calculate,windowOpen,captainAdjustment,gameModel,readSources,catalog};
