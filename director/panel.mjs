@@ -6,9 +6,9 @@ export {readUpdates} from './daily.mjs?v=311';
 import {activeBans} from './suspensions.mjs?v=293';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=293';
 import {breakdown,comparison,equation} from './insights.mjs?v=288';
-import {pitch,playerReport} from './pitch.mjs?v=288';
+import {pitch,playerReport} from './pitch.mjs?v=313';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros,budget} from './core.mjs?v=293';
+import {prepare,analyze,euros,budget} from './core.mjs?v=313';
 import {styles,coach,coachAvailable} from './coach.mjs?v=288';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=300';
@@ -235,7 +235,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const request=historyRequest=new AbortController();
     results.textContent='Comprobando resultados…';
     try{
-      const {loadHistory,historyView}=await import('./history.mjs?v=303');
+      const {loadHistory,historyView}=await import('./history.mjs?v=313');
       if(request.signal.aborted)return;
       const items=await loadHistory({participant,readChallenge,config,signal:request.signal,archive});
       if(request.signal.aborted)return;
@@ -478,7 +478,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
           disclosure('chart','Análisis del once','<div class="dd-staff" role="status">Calculando escenarios…</div>')+
           (bench.length?disclosure('shirt','Banquillo',benchRows,bench.length===1?'1 jugador':bench.length+' jugadores'):'')+
           compareLink(captains.length)+'</div></div>';
-      }else html+='<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p><h4>Plantilla</h4>'+benchRows;
+      }else html+='<p class="dd-alert">Faltan datos para completar un once en los esquemas de la liga.</p><h4>Plantilla</h4>'+benchRows;
     }else{
       if(leader){
         const alt=captains.find(p=>p!==leader);

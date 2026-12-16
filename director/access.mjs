@@ -1,4 +1,4 @@
-import {entry} from './entry.mjs?v=311';
+import {entry} from './entry.mjs?v=313';
 // A public profile selection is a preference, never a credential.
 // The sole administrator is verified by the existing server-side RPC.
 // Revisit this grant before onboarding another administrator. No account
@@ -50,10 +50,14 @@ export async function mount(options){
     const {data,error}=await client.rpc('get_director_context').abortSignal(requestSignal);
     return error||requestSignal.aborted?null:data;
   };
-  const readChallenge=async requestSignal=>{
+  const readChallenge=async (requestSignal,withClosing=false)=>{
     const {data,error}=await client.rpc('get_director_challenge').abortSignal(requestSignal);
     if(error||requestSignal.aborted)throw Error('private_history_unavailable');
-    return data;
+    if(!withClosing)return data;
+    const last=await client.from('director_last_xi').select('participant_id,day,kickoff,frozen_at,daily')
+      .eq('participant_id',1).abortSignal(requestSignal);
+    if(requestSignal.aborted)throw Error('private_history_unavailable');
+    return [...data,...(last.data||[]).map(r=>({...r,closing:true}))];
   };
   const readTrial=async requestSignal=>{
     const {data,error}=await client.rpc('get_director_trial70').abortSignal(requestSignal);

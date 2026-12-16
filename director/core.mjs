@@ -21,17 +21,28 @@ const average=(values,prior=0,strength=0)=>(values.reduce((sum,x)=>sum+x,0)+prio
 const change=(values,prior,count)=>values.length?average(values,prior,count)-prior:0;
 
 // Only use shapes seen in complete, settled line-ups.
-export function formations(rows,day,name='Ernesto'){
+export function formations(rows,day,name=null){
   const shapes=new Map();
   for(const r of rows){
-    if((name!==null&&r.participant_name!==name)||r.matchday>=day||r.has_postponed_matches||r.negative_balance_no_score||
+    if((name!==null&&r.participant_name!==name)||!Number.isInteger(r.matchday)||r.matchday<1||r.matchday>=day||
+       r.published===false||r.has_postponed_matches||r.negative_balance_no_score||
        !Array.isArray(r.lineup)||r.lineup.length!==11)continue;
+    if(r.lineup.some(p=>!p||p.player_id?.startsWith?.('empty-slot-')||p.player_name?.trim?.().toLowerCase()==='posición vacía'))continue;
+    const ids=r.lineup.map(p=>p.player_id).filter(Boolean);
+    if(new Set(ids).size!==ids.length)continue;
     const counts=positions.map(pos=>r.lineup.filter(p=>p.position===pos).length);
     const [pt,df,mc,dl]=counts;
     if(pt!==1||df<3||df>5||mc<2||mc>6||dl>4||df+mc+dl!==10)continue;
     shapes.set(counts.slice(1).join('-'),counts);
   }
   return shapes;
+}
+
+// Same pool and tie order for every profile, including the private owner.
+export function leagueFormations(rows,day,managers){
+  const active=new Set(managers.filter(m=>m.active!==false&&Number.isInteger(m.participantId)&&m.participantId>=1&&m.participantId<=19).map(m=>m.name));
+  const shapes=formations(rows.filter(r=>active.has(r.participant_name)),day);
+  return new Map([...shapes].sort(([a],[b])=>a.localeCompare(b)));
 }
 
 function officialIndex(past,day,now){
@@ -111,13 +122,7 @@ export function prepare(input){
       rival:catalog.clubsById.get(fixture?.opponent)?.name,probability,unlistedBy,chance,status,starts,
       games:last.length,scores:scores.slice(-5),recent:recent.slice(-5)});
   }
-  const shapes=formations(rows,round.day,manager.name);
-  if(peer){
-    // A manager may never have played a formation their current roster needs.
-    const active=new Set([...owners.values()].map(m=>m.name));
-    for(const [shape,counts] of formations(rows.filter(r=>active.has(r.participant_name)),round.day,null))
-      if(!shapes.has(shape))shapes.set(shape,counts);
-  }
+  const shapes=leagueFormations(rows,round.day,market.managers);
   const shared={shapes,round,capturedAt:Date.parse(market.capturedAt),participantId:manager.participantId};
   const projection=project(raw,input);
   if(projection)return {...shared,...projection};
@@ -193,13 +198,17 @@ function incompleteTeam(own,shapes){
   }
   return best;
 }
-export function analyze(base,prices=new Map()){
-  const all=base.players.map(p=>reprice(p,p.own&&prices.has(p.id)?prices.get(p.id):p.value));
-  const own=all.filter(p=>p.own);
+export function selectTeam(base,own){
   const xi=bestXI(own,base.shapes);
   const draft=!xi&&base.participantId>1?incompleteTeam(own,base.shapes):null;
   const plan=xi||draft;
   const captains=own.filter(p=>p.eligible&&(!plan||plan.lineup.includes(p))).sort(byBonus);
+  return {...base,own,xi,draft,captains};
+}
+export function analyze(base,prices=new Map()){
+  const all=base.players.map(p=>reprice(p,p.own&&prices.has(p.id)?prices.get(p.id):p.value));
+  const own=all.filter(p=>p.own);
+  const {xi,draft,captains}=selectTeam(base,own);
   const deals=[];
   for(const p of all){
     if(p.own)continue;

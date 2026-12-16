@@ -67,3 +67,25 @@ test('la lectura común no identifica a un participante y el perfil privado cons
   assert.equal(owner.length,6);
   assert.deepEqual(calls.slice(size),['/rest/v1/forecast_history_public']);
 });
+
+test('el cierre puntúa una vez, conserva el capitán diario y descarta capturas tardías',async t=>{
+  const a=fixture(),daily=a.records.at(-1);
+  const final=structuredClone(daily);
+  final.frozen_at=iso(Date.parse(final.kickoff)-60000);
+  final.daily.pick.captain='1';
+  const config={url:'https://example.org',publishableKey:'test'};
+  t.mock.method(global,'fetch',async url=>({ok:true,json:async()=>url.pathname.endsWith('director_last_xi')?
+    [final]:url.pathname.endsWith('director_challenge')?a.records:a.past}));
+  const opts={archive:a,config,participant:{id:2},signal:new AbortController().signal,now};
+  const records=await loadHistory(opts);
+  assert.equal(records.length,6);
+  assert.equal(records[0].total,16);assert.equal(records[0].captain,'p1');
+  assert.equal(records[0].original.total,22);assert.equal(records[0].original.captain,'p2');
+  assert.equal(evaluation(records).net,24);
+  const html=historyView(records,a.catalog,escape);
+  assert.match(html,/Último once guardado/);assert.match(html,/Informe diario/);
+  assert.doesNotMatch(html,/<img>/);
+  final.frozen_at=final.kickoff;
+  assert.equal((await loadHistory(opts))[0].total,22);
+  assert.equal((await loadHistory(opts))[0].closing,false);
+});

@@ -56,7 +56,7 @@ export function pitch(result,{escape,portrait,state}){
 export function replacement(result,p){
   const {xi}=result;
   const other=withoutPlayer(result,p);
-  if(!other)return 'Sin él no puedo completar un once con tus esquemas habituales y los datos disponibles.';
+  if(!other)return 'Sin él no puedo completar un once con los esquemas de la liga y los datos disponibles.';
   const incoming=other.lineup.filter(q=>!xi.lineup.includes(q));
   if(!incoming.length)return '';
   const out=xi.lineup.filter(q=>q!==p&&!other.lineup.includes(q));
