@@ -54,7 +54,8 @@ test('mobile home ends at the podium and leaders without losing navigation or re
   const {dom,w,doc,api}=setup();
   try{
     const style=selector=>w.getComputedStyle(doc.querySelector(selector));
-    const sections=['#home>.home-season-layout','#home>.season-pulse-section'];
+    const summary=doc.querySelector('#home > details.stadium-summary');
+    const sections=['.stadium-summary>.home-season-layout','.stadium-summary>.season-pulse-section'];
     const nav=new Set([...doc.querySelectorAll('.editorial-mobile-nav [data-go],#editorialMenu [data-go]')].map(el=>el.dataset.go));
     for(const button of doc.querySelectorAll('#home [data-go]'))assert.ok(nav.has(button.dataset.go),button.dataset.go);
     // jsdom does not evaluate viewport queries. Apply the same breakpoint as the bottom bar.
@@ -67,10 +68,13 @@ test('mobile home ends at the podium and leaders without losing navigation or re
     doc.body.classList.add('editorial-ui-ready');
     w.fetch=async()=>response(publishedRows());
     await api.syncPublishedData();
-    assert.ok(doc.querySelector('#heroKpis .hero-leaders-row'));
+    assert.ok(doc.querySelector('#heroKpis .st-stats'));
     assert.equal(style('.hero-photo').minHeight,'0');
     assert.equal(style('#mainContent').paddingBlock,'0');
-    for(const selector of sections)assert.equal(style(selector).display,'none');
+    assert.equal(summary.open,false);
+    summary.querySelector('summary').click();
+    assert.equal(summary.open,true);
+    for(const selector of sections)assert.notEqual(style(selector).display,'none');
     assert.notEqual(style('.skip-link[href="#heroKpis"]').display,'none');
     assert.equal(style('.skip-link[href="#mainContent"]').display,'none');
     w.fetch=async()=>{throw new Error('Offline');};
@@ -89,13 +93,20 @@ test('mobile home ends at the podium and leaders without losing navigation or re
 test('initial HTML and first render show loading, never the previous-season podium',()=>{
   const {dom,doc,api}=setup();
   try{
+    const podium=doc.querySelector('#heroKpis .st-podium');
+    const director=doc.getElementById('stadiumDirector');
+    assert.ok(podium&&director);
     for(const render of [()=>{},()=>api.renderHomeLive()]){
       render();
+      assert.equal(doc.querySelector('.hero-copy,.hero-podium-grid,.hero-kpi-live'),null);
+      assert.equal(doc.querySelectorAll('.st-podium .st-place').length,3);
+      assert.equal(doc.querySelector('.st-podium'),podium);
+      assert.equal(doc.getElementById('stadiumDirector'),director);
       const hero=doc.getElementById('heroKpis');
       assert.match(hero.textContent,/Cargando clasificación/);
       assert.equal(hero.getAttribute('aria-busy'),'true');
       assert.doesNotMatch(hero.textContent,/2025\/26|Juventus|ANDOBA|Clasificación final/);
-      assert.equal(hero.querySelectorAll('[data-profile-player],img').length,0);
+      assert.equal(hero.querySelectorAll('[data-profile-player],.st-podium img,.st-leaders img').length,0);
       assert.doesNotMatch(doc.getElementById('homeLiveTitle').textContent,/comienzo/);
     }
   }finally{dom.window.close();}
@@ -123,8 +134,8 @@ test('concurrent refreshes share one request and current podium does not wait fo
     assert.match(doc.getElementById('heroKpis').textContent,/Cargando/);
     stats.resolve(response(publishedRows()));
     await turn();
-    assert.match(doc.getElementById('heroKpis').textContent,/Podio actual/);
-    assert.equal(doc.querySelector('.hero-kpi-first b').textContent,publishedRows()[0].participant_name);
+    assert.match(doc.getElementById('heroKpis').textContent,/Podio de la liga/);
+    assert.equal(doc.querySelector('.st-place-1 .st-name').textContent,publishedRows()[0].participant_name);
     assert.equal(doc.getElementById('heroKpis').getAttribute('aria-busy'),'false');
     assert.equal(requests.length,2);
     milestones.resolve(response([]));
@@ -165,11 +176,11 @@ test('unchanged polling preserves DOM; a network failure preserves standings and
     await api.syncPublishedData();
     assert.equal(api.status(),'stale');
     assert.equal(api.snapshot(),before);
-    assert.match(doc.getElementById('heroKpis').textContent,/Podio actual/);
+    assert.match(doc.getElementById('heroKpis').textContent,/Podio de la liga/);
     rows=rows.map((r,i)=>i===5?{...r,points:500}:r);
     w.fetch=async url=>response(String(url).includes('matchday_stats')?rows:[]);
     await api.syncPublishedData();
-    assert.equal(doc.querySelector('.hero-kpi-first b').textContent,rows[5].participant_name);
+    assert.equal(doc.querySelector('.st-place-1 .st-name').textContent,rows[5].participant_name);
     assert.equal(doc.getElementById('liveDataNotice').hidden,true);
     const after=JSON.parse(api.snapshot()).data;
     assert.deepEqual(after.historicalTables,data().historicalTables);
@@ -248,7 +259,7 @@ test('slow catalog does not block boot or navigation; lineup queries await catal
     };
     await api.init();
     await api.syncPublishedData();
-    assert.match(doc.getElementById('heroKpis').textContent,/Podio actual/);
+    assert.ok(doc.querySelector('#heroKpis .st-place-1[data-profile-player]'));
     doc.querySelector('[data-go="history"]').click();
     assert.equal(doc.body.dataset.section,'history');
     const initialCount=requests.length;
@@ -276,7 +287,7 @@ test('failed initial data load offers retry instead of rejecting init',async()=>
     w.fetch=async()=>({ok:false,status:503});
     await api.init();
     assert.match(doc.getElementById('heroKpis').textContent,/No se pudo cargar la página/);
-    assert.equal(doc.querySelector('#heroKpis button').textContent,'Volver a intentar');
+    assert.equal(doc.querySelector('#stadiumNote button').textContent,'Volver a intentar');
     assert.equal(doc.getElementById('heroKpis').getAttribute('aria-busy'),'false');
   }finally{dom.window.close();}
 });

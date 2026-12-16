@@ -15,7 +15,7 @@ function setup(){
     async put(value,response){records.set(key(value),response.clone());}
   };
   const context=vm.createContext({
-    URL,Response,
+    URL,Response,Request,
     self:{location:new URL(base),addEventListener:(name,handler)=>{events[name]=handler;}},
     caches:{open:async()=>cache},
     fetch:async()=>{throw new Error('Offline');}
@@ -26,7 +26,7 @@ function setup(){
     events.fetch({request:{url:new URL(url,base).href,method:'GET',mode:'cors'},respondWith(p){result=p;},waitUntil(p){waits.push(p);}});
     return {result,waits};
   };
-  return {context,cache,dispatch};
+  return {context,cache,dispatch,events};
 }
 
 test('offline JavaScript uses matching precache version, never index.html',async()=>{
@@ -77,4 +77,18 @@ test('Supabase requests bypass the worker; public script versions match precache
       assert.ok(fs.existsSync(path.join(root,asset.split('?')[0])),asset);
     }
   }finally{dom.window.close();}
+});
+
+test('upgrading the installed app fetches both unversioned homepages afresh',async()=>{
+  const {context,cache,events}=setup();
+  let installation;
+  const requests=[];
+  context.self.skipWaiting=async()=>{};
+  cache.addAll=async resources=>requests.push(...resources);
+  events.install({waitUntil(promise){installation=promise;}});
+  await installation;
+  for(const suffix of ['', 'index.html']){
+    const url='https://example.test/Cuban-league/'+suffix;
+    assert.equal(requests.find(request=>request.url===url)?.cache,'reload');
+  }
 });

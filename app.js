@@ -1,4 +1,4 @@
-const APP_VERSION='300-20261215-compras';
+const APP_VERSION='305-20261216-arranque';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -1117,163 +1117,57 @@ function previousSeasonPodium(){
   return {season:previous.season,players};
 }
 
-function heroKpiPreseasonCards(){
-  const podium=previousSeasonPodium();
-  const podiumCards=podium.players.map((player,index)=>heroKpiPlayerCard({
-    label:`${['Primer','Segundo','Tercer'][index]} lugar · ${podium.season}`,
-    player,
-    detail:`${player.finalPoints.toLocaleString('es')} puntos · Clasificación final`,
-    marker:{text:String(index+1)},
-    tone:['first','second','third'][index]
-  }));
-  while(podiumCards.length<3){
-    const index=podiumCards.length;
-    podiumCards.push(`<article class="hero-kpi-placeholder">
-      <span class="kpi-icon">${uiIcon(index===0?'trophy':'medal')}</span>
-      <div><span>${['Primer','Segundo','Tercer'][index]} lugar</span><b>Por definir</b><small>Temporada anterior</small></div>
-    </article>`);
-  }
-  return heroKpiLayout({
-    eyebrow:'CLASIFICACIÓN FINAL',
-    title:`Podio ${podium.season}`,
-    subtitle:'Los tres mejores de la última temporada.',
-    badge:'',
-    podiumCards,
-    leaderCards:[
-      heroLeaderMetricCard({
-        label:'Líder goleador',
-        icon:'ball',
-        tone:'goals',
-        value:'—',
-        detail:'Comienza en la Jornada 1'
-      }),
-      heroLeaderMetricCard({
-        label:'Líder clean sheets',
-        icon:'shield',
-        tone:'clean-sheets',
-        value:'—',
-        detail:'Comienza en la Jornada 1'
-      })
-    ]
-  });
-}
-
-function heroKpiPlayerCard({label,player,name=player.name,detail,marker,tone}){
-  const markerContent=marker.icon?uiIcon(marker.icon):marker.text;
-  return `<article class="hero-kpi-live hero-kpi-${tone} team-profile-link" ${profileTriggerAttrs(player.name)}>
-    <span class="kpi-marker" aria-hidden="true">${markerContent}</span>
-    <span class="kpi-icon kpi-player-photo"><img src="${player.shield}" alt="Foto de ${profileAttr(player.name)}"></span>
-    <div><span>${label}</span><b>${name}</b>${heroKpiScoreMarkup(detail)}</div>
-  </article>`;
-}
-
-function heroKpiScoreMarkup(detail){
-  const sections=String(detail).split('·').map(section=>section.trim()).filter(Boolean);
-  const score=sections.shift()||'';
-  const match=score.match(/^([+\-−]?[\d.,]+)\s+puntos?\s*(.*)$/i);
-  if(!match)return `<small>${detail}</small>`;
-  const caption=[match[2].trim(),...sections].filter(Boolean).join(' · ');
-  return `<small class="hero-kpi-score"><strong><span class="hero-kpi-score-value">${match[1]}</span><span class="hero-kpi-score-unit">puntos</span></strong>${caption?`<em>${caption}</em>`:''}</small>`;
-}
-
-function heroLeaderMetricCard({label,icon,tone,names=[],value,detail}){
-  const leaders=names
-    .map(name=>DATA.participants.find(entry=>entry.name===name))
-    .filter(Boolean);
-  const player=leaders[0]||null;
-  const extra=Math.max(0,leaders.length-1);
-  const displayName=player?(extra?`${player.name} +${extra}`:player.name):'Por definir';
-  const attrs=player?profileTriggerAttrs(player.name):'';
-  const photoColumns=Math.max(1,Math.ceil(Math.sqrt(leaders.length)));
-  const photoRows=Math.max(1,Math.ceil(leaders.length/photoColumns));
-  const visual=leaders.length
-    ? `<span class="hero-leader-icon hero-leader-photos${leaders.length>1?' is-multiple':''}" style="--leader-photo-columns:${photoColumns};--leader-photo-rows:${photoRows}" data-leader-photo-count="${leaders.length}" role="img" aria-label="Fotos de ${profileAttr(leaders.map(leader=>leader.name).join(', '))}">
-        ${leaders.map(leader=>`<img src="${profileAttr(leader.shield)}" alt="" title="${profileAttr(leader.name)}">`).join('')}
-      </span>`
-    : `<span class="hero-leader-icon">${uiIcon(icon)}</span>`;
-  return `<article class="hero-leader-metric hero-leader-${tone}${player?' team-profile-link':' hero-kpi-placeholder'}" ${attrs}>
-    ${visual}
-    <span class="hero-leader-label">${label}</span>
-    <b>${displayName}</b>
-    <strong>${value}</strong>
-    <small>${detail}</small>
-  </article>`;
-}
-
-function heroKpiLayout({eyebrow,title,subtitle,badge,podiumCards,leaderCards}){
-  const visualPodium=[podiumCards[1],podiumCards[0],podiumCards[2]].filter(Boolean);
-  const badgeMarkup=badge?`<span class="hero-kpis-badge">${badge}</span>`:'';
-  return `<div class="hero-kpis-heading">
-    <div><span>${eyebrow}</span><strong>${title}</strong><small>${subtitle}</small></div>
-    ${badgeMarkup}
-  </div>
-  <div class="hero-podium-grid">${visualPodium.join('')}</div>
-  <div class="hero-leaders-row">${leaderCards.join('')}</div>`;
-}
-
+// The stadium, navigation and shortcuts are already in index.html, even offline.
+// Fill only the standings slots. Never swap the homepage while syncing results.
 function renderHeroKpis(latest){
   const host=$('heroKpis');
   if(!host)return;
-  host.setAttribute('aria-busy',String(LIVE_STATS_STATUS==='loading'));
+  const loading=LIVE_STATS_STATUS==='loading';
+  host.setAttribute('aria-busy',String(loading));
+  $('stadiumSeason').textContent='Temporada '+DATA.currentSeason;
   if(latest==null&&!LIVE_STATS_HAS_SYNCED){
-    const loading=LIVE_STATS_STATUS==='loading';
-    host.innerHTML=heroKpiLayout({
-      eyebrow:`TEMPORADA ${DATA.currentSeason}`,
-      title:loading?'Cargando clasificación':'Clasificación no disponible',
-      subtitle:loading?'Consultando las jornadas publicadas.':'No se pudo conectar. Puedes volver a intentarlo.',
-      badge:'',
-      podiumCards:['first','second','third'].map((tone,index)=>`<article class="hero-kpi-live hero-kpi-${tone} hero-kpi-placeholder">
-        <span class="kpi-marker" aria-hidden="true">${index+1}</span>
-        <span class="kpi-icon">${uiIcon('medal')}</span>
-        <div><span>${['Primer','Segundo','Tercer'][index]} lugar</span><b>—</b><small>${loading?'Cargando…':'Sin conexión'}</small></div>
-      </article>`),
-      leaderCards:[
-        heroLeaderMetricCard({label:'Líder goleador',icon:'ball',tone:'goals',value:'—',detail:loading?'Cargando…':'Sin conexión'}),
-        heroLeaderMetricCard({label:'Líder clean sheets',icon:'shield',tone:'clean-sheets',value:'—',detail:loading?'Cargando…':'Sin conexión'})
-      ]
-    });
-    return;
-  }
-  if(latest==null){
-    host.innerHTML=heroKpiPreseasonCards();
+    $('stadiumNote').textContent=loading?'Cargando clasificación…':'Clasificación no disponible. Revisa tu conexión.';
     return;
   }
 
-  const standings=cumulativeStandings(latest);
-  const goals=pulseLeaders(standings,'goals');
-  const cleanSheets=pulseLeaders(standings,'cleanSheets');
-  const podiumCards=standings.slice(0,3).map((player,index)=>heroKpiPlayerCard({
-      label:['Primer lugar','Segundo lugar','Tercer lugar'][index],
-      player,
-      detail:`${player.points.toLocaleString('es')} puntos acumulados`,
-      marker:{text:String(index+1)},
-      tone:['first','second','third'][index]
-    }));
-  host.innerHTML=heroKpiLayout({
-    eyebrow:`TEMPORADA ${DATA.currentSeason}`,
-    title:'Podio actual',
-    subtitle:'Los tres primeros de la clasificación acumulada.',
-    badge:`JORNADA ${latest}`,
-    podiumCards,
-    leaderCards:[
-      heroLeaderMetricCard({
-        label:'Líder goleador',
-        icon:'ball',
-        tone:'goals',
-        names:goals.names,
-        value:goals.value?`${goals.value} ${goals.value===1?'GOL':'GOLES'}`:'SIN GOLES',
-        detail:`Acumulado hasta la Jornada ${latest}`
-      }),
-      heroLeaderMetricCard({
-        label:'Líder clean sheets',
-        icon:'shield',
-        tone:'clean-sheets',
-        names:cleanSheets.names,
-        value:cleanSheets.value?`${cleanSheets.value} ${cleanSheets.value===1?'CLEAN SHEET':'CLEAN SHEETS'}`:'SIN CLEAN SHEETS',
-        detail:`Acumulado hasta la Jornada ${latest}`
-      })
-    ]
-  });
+  const previous=latest==null?previousSeasonPodium():null;
+  const table=previous
+    ?previous.players.map((player,i)=>({...player,points:player.finalPoints,position:i+1}))
+    :cumulativeStandings(latest);
+  const score=new Intl.NumberFormat('es-ES',{useGrouping:'always'});
+  const badge=p=>`<img src="${profileAttr(p.shield)}" alt="" width="36" height="36">`;
+  function standing(p){
+    return `<button type="button" class="st-place st-place-${p.position}" ${profileTriggerAttrs(p.name)}>
+      ${p.position===1?uiIcon('crown'):''}
+      <span class="st-medal">${badge(p)}<b>${p.position}</b></span>
+      <span class="st-name">${profileAttr(p.name)}</span>
+      <strong>${score.format(p.points)} <small>pts</small></strong></button>`;
+  }
+  function fillLeaders(id,key,unit){
+    const row=$(id);
+    const best=pulseLeaders(table,key);
+    row.querySelector('div').innerHTML=previous?'Comienza en la Jornada 1':
+      table.filter(p=>best.names.includes(p.name)).map(p=>
+        `<button type="button" ${profileTriggerAttrs(p.name)}>${badge(p)}${profileAttr(p.name)}</button>`
+      ).join('')||'Por definir';
+    row.querySelector('strong').innerHTML=previous?'—':`${best.value}<small> ${unit}</small>`;
+  }
+  const rounds=previous?[]:PUBLISHED_MATCHDAYS;
+  const partial=rounds.filter(d=>LIVE_MATCHDAY_ROWS.some(r=>r.matchday===d&&r.hasPostponedMatches));
+  const closed=rounds.filter(d=>!partial.includes(d)).at(-1);
+  const winner=closed&&weeklyStandings(closed)[0];
+  const note=[closed?`J${closed} cerrada`:'',...partial.map(d=>`J${d} parcial`)].filter(Boolean);
+  $('stadiumRound').textContent=previous?'':`Temporada ${DATA.currentSeason} · ${note.join(' y ')}`;
+  $('stadiumTitle').textContent=previous?`Podio ${previous.season}`:'Podio de la liga';
+  $('stadiumNote').textContent=previous
+    ?(table.length?'Clasificación final de la última temporada.':'Por definir')
+    :[closed?`J${closed} cerrada`:'',partial.length?'Incluye puntos de '+partial.map(d=>`la J${d} parcial`).join(' y '):''].filter(Boolean).join('　·　');
+  $('stadiumPlaces').innerHTML=[table[1],table[0],table[2]].filter(Boolean).map(standing).join('');
+  fillLeaders('stadiumGoals','goals','goles');
+  fillLeaders('stadiumCleanSheets','cleanSheets','CS');
+  $('stadiumWinner').innerHTML=winner?`<button class="st-winner" type="button" ${profileTriggerAttrs(winner.name)}>
+    <span>Ganador de la J${closed}</span>${badge(winner)}<b>${profileAttr(winner.name)}</b><strong>${winner.points} pts</strong>
+  </button>`:'';
 }
 
 function renderHomeLive(){
@@ -7676,12 +7570,12 @@ async function init(){
     });
   }catch{
     $('heroKpis').setAttribute('aria-busy','false');
-    $('heroKpis').innerHTML='<div class="hero-kpis-heading"><div><strong>No se pudo cargar la página</strong><small>Revisa tu conexión y vuelve a intentarlo.</small></div></div>';
+    $('stadiumNote').textContent='No se pudo cargar la página. Revisa tu conexión.';
     const retry=document.createElement('button');
     retry.type='button';
     retry.textContent='Volver a intentar';
     retry.onclick=()=>location.reload();
-    $('heroKpis').appendChild(retry);
+    $('stadiumNote').appendChild(retry);
     return;
   }
   window.CubanLeaguePlayerPoints?.store.configure({

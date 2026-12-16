@@ -15,18 +15,9 @@
     tools.append(byId('share'),byId('installApp'));
     tools.addEventListener('click',()=>{if(menu.open)menu.close();},true);
     menu.querySelector('nav').after(tools);
-    refresh.hidden=false;
-    viewer.hidden=false;
     refresh.addEventListener('click',()=>location.reload());
     viewer.addEventListener('click',()=>byId('viewerChoose').click());
   }
-  const summary=document.createElement('details');
-  summary.className='stadium-summary';
-  summary.innerHTML='<summary>Resumen y pulso de la temporada</summary>';
-  const home=byId('home');
-  summary.append(...home.children);
-  home.append(summary);
-
   const extras=byId('standingsExtras');
   const more=document.querySelector('.stadium-tabs-more');
   more.hidden=false;
@@ -78,75 +69,6 @@
       gate.scrollIntoView({block:'start'});
     }
   });
-
-  function standing(p){
-    return `<button type="button" class="st-place st-place-${p.position}" ${profileTriggerAttrs(p.name)}>
-      ${p.position===1?uiIcon('crown'):''}
-      <span class="st-medal">${badge(p)}<b>${p.position}</b></span>
-      <span class="st-name">${profileAttr(p.name)}</span>
-      <strong>${score.format(p.points)} <small>pts</small></strong></button>`;
-  }
-  function leaders(table,key,label,icon,unit){
-    const best=pulseLeaders(table,key);
-    const names=table.filter(p=>best.names.includes(p.name));
-    return `<div class="st-leader"><h3>${uiIcon(icon)}${label}</h3><div>${names.map(p=>
-      `<button type="button" ${profileTriggerAttrs(p.name)}>${badge(p)}${profileAttr(p.name)}</button>`
-    ).join('')||'Por definir'}</div><strong>${best.value}<small> ${unit}</small></strong></div>`;
-  }
-  function shortcut(route,icon,title){
-    return `<button type="button" data-go="${route}" ${route==='market'?'data-market-view="history"':''}>${uiIcon(icon)}${title}</button>`;
-  }
-  function podium(){
-    if(hero.firstElementChild?.classList.contains('st-podium'))return;
-    const latest=typeof PUBLISHED_MATCHDAYS!=='undefined'&&PUBLISHED_MATCHDAYS.at(-1);
-    const ready=latest&&hero.querySelector('.hero-kpi-live:not(.hero-kpi-placeholder)');
-    if(!ready){
-      document.body.classList.remove('stadium-ready');
-      byId('stadiumRound').textContent='';
-      return;
-    }
-    const table=cumulativeStandings(latest);
-    const partial=PUBLISHED_MATCHDAYS.filter(d=>LIVE_MATCHDAY_ROWS.some(r=>r.matchday===d&&r.hasPostponedMatches));
-    const closed=PUBLISHED_MATCHDAYS.filter(d=>!partial.includes(d)).at(-1);
-    const winner=closed&&weeklyStandings(closed)[0];
-    const note=[closed?`J${closed} cerrada`:'',...partial.map(d=>`J${d} parcial`)].filter(Boolean);
-    const season=profileAttr(DATA.currentSeason);
-    byId('stadiumRound').textContent=`Temporada ${DATA.currentSeason} · ${note.join(' y ')}`;
-    hero.innerHTML=`<div class="st-podium">
-      <div class="st-season"><span>Primera División　/　</span>Temporada ${season}</div>
-      <h1>Podio de la liga</h1>
-      <div class="st-podium-row">${[table[1],table[0],table[2]].filter(Boolean).map(standing).join('')}</div>
-      <p>${closed?`J${closed} cerrada`:''}${closed&&partial.length?'　·　':''}${partial.length?'Incluye puntos de '+partial.map(d=>`la J${d} parcial`).join(' y '):''}</p>
-    </div>
-    <div class="st-dashboard">
-      <div class="st-leaders"><h2>Líderes</h2>
-        <div class="st-stats">
-          ${leaders(table,'goals','Goleadores','ball','goles')}
-          ${leaders(table,'cleanSheets','Clean sheets','shield','CS')}
-        </div>
-        ${winner?`<button class="st-winner" type="button" ${profileTriggerAttrs(winner.name)}>
-          <span>Ganador de la J${closed}</span>${badge(winner)}<b>${profileAttr(winner.name)}</b><strong>${winner.points} pts</strong>
-        </button>`:''}
-      </div>
-      <div class="st-competitions"><h2>Competiciones</h2>
-        <div class="actions st-links">
-          ${shortcut('current','chart','Clasificación')+shortcut('market','trade','Clausulazos')+shortcut('champions','trophy','Champions')+shortcut('cup','crown','Copa')}
-        </div>
-      </div>
-      <div class="st-team"><h2>Mi equipo <button id="stadiumTeam" type="button"></button></h2>
-        <button type="button" class="st-feature" data-go="forecasts">${uiIcon('ball')}
-          <span>Alineaciones probables<small>Once, suplentes y balón parado</small></span>
-          <span class="st-crests">${['athletic-club','real-madrid','fc-barcelona'].map(id=>`<img src="catalog/crests/${id}.webp" width="32" height="32" alt="">`).join('')}</span>
-        </button>
-        <button type="button" id="stadiumDirector" class="st-feature">${uiIcon('plan')}
-          <span>Director Deportivo<small id="stadiumDirectorLabel"></small><small>Mi once, capitán y fichajes</small></span>
-          <img src="director-deportivo.webp" alt="" width="108" height="100">
-        </button>
-      </div>
-    </div>`;
-    document.body.classList.add('stadium-ready');
-    updateTeam();
-  }
 
   // Filter only the directory. The original profile links and detail markup are retained.
   const people=byId('stadiumPeople'),grid=byId('playerGrid');
@@ -208,8 +130,5 @@
   new MutationObserver(renderGroups).observe(groups,{childList:true});
   renderGroups();
 
-
-  new MutationObserver(podium).observe(hero,{childList:true});
-  podium();
   updateTeam();
 })();

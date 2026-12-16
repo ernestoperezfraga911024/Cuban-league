@@ -32,6 +32,8 @@
   .topbar .brand b {font:bold 14px/1.1 var(--st-font) !important;letter-spacing:.16em !important;white-space:nowrap !important;color:var(--st-text) !important}
   .topbar .logo,.topbar .logo img {width:34px !important;height:42px !important;background:none !important;box-shadow:none !important;border:0 !important;padding:0 !important;border-radius:0 !important;object-fit:contain !important}
   .topbar :is(.brand small,.header-season-badge),.main-nav .stadium-more {display:none !important}
+  body.editorial-ui-ready .topbar :is(#share,#installApp),
+  body:not(.editorial-ui-ready) .topbar :is(#stadiumViewer,#stadiumRefresh) {display:none !important}
   .topbar :is(#stadiumViewer,#stadiumRefresh):not([hidden]) {
     display:grid !important;place-items:center !important;padding:0 !important;
     background:none !important;color:var(--st-soft) !important;border:none !important;border-radius:50% !important;
@@ -98,24 +100,30 @@
   @media(max-width:900px){#mainContent>.page{margin-top:20px !important}body>footer{padding-bottom:calc(84px + env(safe-area-inset-bottom)) !important}}
 
   /* Podium and three public shortcuts columns. */
-  .stadium-ready[data-section="home"] :is(.hero-photo,.hero-shell,#heroKpis) {
+  body.f05-theme[data-section="home"] :is(.hero-photo,.hero-shell,#heroKpis) {
     display:block !important;position:relative !important;overflow:visible !important;isolation:auto !important;
     width:100% !important;max-width:none !important;margin:0 !important;padding:0 !important;min-height:0 !important;height:auto !important;
     background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;
     color:var(--st-text) !important;backdrop-filter:none !important;text-shadow:none !important;
   }
-  .stadium-ready .hero-photo :is(.shade,.hero-copy),.stadium-ready :is(.hero-photo,.hero-shell,#heroKpis)::before,
-  .stadium-ready :is(.hero-photo,.hero-shell,#heroKpis)::after {display:none !important}
-  :where(.stadium-ready #heroKpis) button {
+  body.f05-theme :is(.hero-photo,.hero-shell,#heroKpis)::before,
+  body.f05-theme :is(.hero-photo,.hero-shell,#heroKpis)::after {display:none !important}
+  :where(body.f05-theme #heroKpis) button {
     border:0 !important;box-shadow:none !important;min-width:0 !important;min-height:0 !important;
     color:inherit !important;cursor:pointer !important;margin:0 !important;font-family:var(--st-font) !important;
     background:none !important;padding:0 !important;text-align:left !important;letter-spacing:-.02em !important;border-radius:0 !important;
   }
-  .stadium-ready #heroKpis button:hover {color:var(--st-gold) !important}
+  body.f05-theme #heroKpis button:hover {color:var(--st-gold) !important}
+  .st-blank {display:block;border-radius:99px;width:min(4em,76%);background:#c7dece26;transform:scaleY(.46)}
+  .st-place[aria-hidden] .st-medal {background:radial-gradient(circle at 45% 25%,#355042,#122b22)}
+  .st-leader .st-blank,.st-winner .st-blank {height:18px;width:min(96px,80%)}
+  .st-winner .st-blank {margin-inline:auto}
+  #heroKpis #stadiumNote button {color:var(--st-gold) !important;text-decoration:underline !important;padding:8px !important}
   .st-podium {
     padding:36px 0 30px;text-align:center;
     background:linear-gradient(#081c1533,transparent 32%,#081c1538 67%,var(--st-bg)),url(estadio.webp) center/100% 100%;
   }
+  #heroKpis #stadiumSeason {display:inline !important;font:inherit !important;color:inherit !important;letter-spacing:inherit !important}
   .st-season {font:700 12px var(--st-font);color:var(--st-gold);text-transform:uppercase;letter-spacing:.21em}
   .st-podium h1 {font:700 42px/1.15 var(--st-font) !important;letter-spacing:-.045em !important;margin:18px 0 20px !important;color:var(--st-text) !important}
   .st-podium-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;max-width:768px;margin:0 auto}
@@ -185,7 +193,7 @@
   @media(max-width:900px){
     .st-podium {padding:22px 6px 13px}
     .st-season {font-size:11px}
-    .st-season span,.st-dashboard h2,.st-leader strong small,#stadiumDirectorLabel+small {display:none !important}
+    .st-season .st-division,.st-dashboard h2,.st-leader strong small,#stadiumDirectorLabel+small {display:none !important}
     .st-podium h1 {font-size:clamp(26px,6.8vw,32px) !important;margin:10px 0 7px !important}
     .st-place {--size:clamp(56px,17.4vw,88px)}
     .st-place-1 {--size:clamp(78px,22.4vw,110px);transform:translateY(-12px)}
@@ -207,6 +215,7 @@
     .st-leader strong {grid-row:2;font-size:clamp(18px,5vw,25px);color:var(--st-text)}
     .st-leader button {font-size:clamp(11px,2.95vw,14px) !important;gap:5px !important}
     .st-leader>div {gap:4px}
+    .st-leader .st-blank {height:24px}
     .st-leader img,.st-leader button:first-child img {width:24px;height:24px;margin:0}
     .st-leader button:not(:only-child) img {width:18px;height:18px}
     #heroKpis .st-winner {min-height:60px !important;display:flex !important;justify-content:start !important;border-bottom:1px solid var(--st-line) !important;gap:8px !important;font-size:13px !important}
