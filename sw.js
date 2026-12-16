@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v298-once';
+const CACHE_NAME = 'cuban-league-v299-dorado';
 const APP_SHELL = [
   './',
   './index.html',
@@ -31,7 +31,7 @@ const APP_SHELL = [
   './audience-admin.css?v=219-20261113',
   './viewer-profile.js?v=259-20261202-month-award',
   './viewer-profile.css?v=219-20261113',
-  './forecast-publish.css?v=298-20261215-once',
+  './forecast-publish.css?v=299-20261215-dorado',
   './forecast-publish-core.js?v=282-20261215-alternative',
   './forecast-round-config.js?v=206-20261111',
   './forecast-round-core.js?v=282-20261215-alternative',

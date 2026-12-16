@@ -200,3 +200,21 @@ test('live layout CSS and the shared public, admin and offline assets stay in sy
   for(const file of ['admin.html','sw.js'])assert.ok(read(file).includes(asset),file+' · '+asset);
  }
 });
+
+test('the gold forecast tabs do not inherit or modify the league-wide solid selection',()=>{
+ const b=browser();
+ try{
+  const {document}=b.w;document.body.classList.add('f05-theme');
+  for(const file of ['brand-f05.css','forecast-publish.css']){
+   const style=document.createElement('style');style.textContent=fs.readFileSync(file,'utf8');document.head.append(style);
+  }
+  b.w.CubanForecastPitch.render(b.host,fixture(),null);
+  const tabs=b.host.querySelectorAll('.fp-views [role=tab]'),outside=tabs[0].cloneNode(true);
+  document.body.append(outside);
+  for(const tab of tabs){
+   tab.click();assert.equal(tab.getAttribute('aria-selected'),'true');
+   assert.equal(b.w.getComputedStyle(tab).backgroundColor,'rgba(0, 0, 0, 0)');
+  }
+  assert.notEqual(b.w.getComputedStyle(outside).backgroundColor,'rgba(0, 0, 0, 0)');
+ }finally{b.dom.window.close();}
+});
