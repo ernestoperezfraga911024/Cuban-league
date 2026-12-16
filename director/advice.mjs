@@ -100,7 +100,7 @@ export function purchaseAdvice(p,funds,context){
   const later=p.cost>funds.balance-funds.reserve;
   const condition=later?'Esperaría a cobrar. ':'';
   const entry=p.replaced?'Entraría por '+p.replaced.name+(p.asCaptain?' y llevaría el brazalete':'')+'. ':'';
-  const impact=entry+'El once ganaría '+num(p.gain)+' puntos estimados. ';
+  const impact=entry+'Esta jornada el once ganaría '+num(p.gain)+' puntos estimados. ';
   const cost=(p.free?'A su valor de referencia de ':'Tras pagar ')+euro(p.cost)+', quedarían '+
     (funds.margin?'al menos ':'')+euro(funds.net-p.cost)+' en tu cuenta'+(funds.reserve?' ('+euro(funds.available-p.cost)+' sin tocar la reserva)':'')+'.';
   return [['Mi decisión',condition+impact+cost],['El partido',matchup(p,context)],['Qué vigilar',availability(p)+

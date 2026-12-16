@@ -37,7 +37,8 @@ test('las notas negativas, ceros y el redondeo de capitán se ponderan una vez y
 });
 test('la mejor compra posterior puede comenzar en el banquillo y ser capitán después',()=>{
   const r=fixture([player('futuro','DL',2,12)]),copy=structuredClone(r);
-  const a=plan(r,opts),b=plan(r,{...opts,horizon:5});
+  const a=plan(r,{...opts,horizon:3}),b=plan(r,opts);
+  assert.equal(b.horizon,5);
   assert.equal(a.best,null);
   assert.equal(a.prudent.adds[0].id,'futuro');
   assert.equal(a.prudent.total,a.current.total);
@@ -75,7 +76,7 @@ test('el regreso de un compañero es un escenario independiente que cambia el on
   const pool=[...r.own.map(p=>a.estimates.get(p.id).normal),back.replacement];
   const xi=bestXI(pool,r.shapes);
   assert.notEqual(xi.captain.id,candidate.id);
-  close(back.sum,w.total+2*xi.total);
+  close(back.sum,w.total+(a.horizon-1)*xi.total);
   assert.ok(back.sum<w.sum);
   assert.match(results(a,ui),/Apuesta de riesgo/);
 });

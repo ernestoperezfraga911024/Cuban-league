@@ -1,3 +1,4 @@
+import {calendarForecast} from './outlook.mjs?v=300';
 import {bestXI} from './core.mjs?v=288';
 
 const positions=['PT','DF','MC','DL'];
@@ -54,9 +55,21 @@ export function projections(players,byId){
 
 // Test the loss of every starter against *all* the available formations.
 // Counting slots gives the same feasibility decision as eleven optimizations.
-export function strategy({players,shapes,byId,horizon}){
+export function strategy({players,shapes,byId,horizon,day,cut,method}){
   const estimates=projections(players,byId);
-  const future=pool=>pool.map(p=>estimates.get(p.id)?.normal).filter(Boolean);
+  if(method&&day)calendarForecast({players,estimates,day,horizon,cut,method});
+  const laterDays=Array.from({length:horizon-1},(_,i)=>i);
+  function laterXI(pool,i,kind,targets){
+    const lineup=[];
+    for(const p of pool){
+      const entry=estimates.get(p.id);
+      if(!entry)continue;
+      const sample=entry.games?.[i]??entry;
+      const q=targets?.some(t=>t.id===p.id)?sample[kind]:sample.normal;
+      if(q)lineup.push(q);
+    }
+    return bestXI(lineup,shapes);
+  }
   const exposureCache=new Map();
   function uncovered(pool,xi){
     const have=positions.map(pos=>pool.filter(p=>p.position===pos&&p.supported&&p.chance>0).length);
@@ -112,18 +125,21 @@ export function strategy({players,shapes,byId,horizon}){
   }
   function evaluate(pool,xi,adds){
     const security=assess(pool,xi,adds);
-    const later=horizon>1&&!security.limited?bestXI(future(pool),shapes):null;
-    const sum=later?xi.total+(horizon-1)*later.total:null;
-    return {...security,later,sum};
+    const weeks=security.limited?[]:laterDays.map(i=>laterXI(pool,i));
+    const complete=weeks.length>0&&weeks.every(Boolean);
+    const later=complete?weeks[0]:null;
+    const sum=complete?weeks.reduce((total,q)=>total+q.total,xi.total):null;
+    return {...security,later,weeks,sum};
   }
   function scenario(pool,p,kind,targets){
     if(!p.later||!targets.length)return null;
-    const lineup=future(pool).map(q=>{
-      if(!targets.some(t=>q.id===t.id))return q;
-      return kind==='absent'?null:estimates.get(q.id)[kind];
-    }).filter(Boolean);
-    const xi=bestXI(lineup,shapes);
-    return xi?p.total+(horizon-1)*xi.total:null;
+    let sum=p.total;
+    for(const i of laterDays){
+      const xi=laterXI(pool,i,kind,targets);
+      if(!xi)return null;
+      sum+=xi.total;
+    }
+    return sum;
   }
   function absences(pool,p){
     return p.adds.filter(player=>p.xi.lineup.includes(player)).map(player=>{

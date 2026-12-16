@@ -1,12 +1,12 @@
 import {bestXI} from './core.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
-import {strategy,ready} from './strategy.mjs?v=291';
+import {strategy,ready} from './strategy.mjs?v=300';
 
 const hour=3600000;
 const positive=x=>Number.isSafeInteger(x)&&x>0;
 const safer=(a,b)=>!b||a.total>b.total||a.total===b.total&&a.cost<b.cost;
 const eligible=p=>!p.own&&positive(p.cost)&&ready(p);
-export function plan(result,{cash,loss,credit=0,reserve=0,keep=[],offers=new Map(),source='clause',sell=true,horizon=3,now=Date.now()}){
+export function plan(result,{cash,loss,credit=0,reserve=0,keep=[],offers=new Map(),source='clause',sell=true,horizon=5,method='schedule',now=Date.now()}){
   if(![3,5].includes(horizon))return {error:'Revisa el número de jornadas.'};
   horizon=Math.min(horizon,39-result.round.day);
   if(![cash,credit,reserve].every(Number.isSafeInteger)||credit<0||reserve<0||
@@ -31,7 +31,7 @@ export function plan(result,{cash,loss,credit=0,reserve=0,keep=[],offers=new Map
     return {error:'Revisa el importe de venta o marca al jugador como intocable.'};
   const limit=budget+(sellers.length?income(sellers.at(-1)):0);
   const byId=roles(result.players);
-  const engine=strategy({players:[...result.own,...result.deals],shapes:result.shapes,byId,horizon});
+  const engine=strategy({players:[...result.own,...result.deals],shapes:result.shapes,byId,horizon,day:result.round.day,cut:now,method:method==='typical'?null:'schedule'});
   const base=(pool,xi)=>xi?{xi,total:xi.total,cost:0,net:0,adds:[],...engine.evaluate(pool,xi,[])}:null;
   const initial=base(result.own,current),stay=base(squad,hold);
   const poolFor=p=>[...squad.filter(s=>s!==p.sold),...p.adds];
@@ -46,7 +46,7 @@ export function plan(result,{cash,loss,credit=0,reserve=0,keep=[],offers=new Map
     if(!xi)return null;
     const forecast=engine.evaluate(pool,xi,adds);
     const net=cost-(sold?income(sold):0);
-    const used=adds.every(p=>xi.lineup.includes(p)||forecast.later?.lineup.some(q=>p.id===q.id));
+    const used=adds.every(p=>xi.lineup.includes(p)||forecast.later&&forecast.weeks.some(week=>week.lineup.some(q=>p.id===q.id)));
     return {adds,xi,cost,total:xi.total,sold,net,income:cost-net,remaining:budget-net,used,...forecast};
   }
   for(let i=0;i<candidates.length;i++){
