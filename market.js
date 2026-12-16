@@ -86,9 +86,37 @@
  }
  function photo(p){return p.photo?`<img src="${escape(p.photo)}" width="46" height="50" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:'<span class="market-avatar" aria-hidden="true">⚽</span>';}
  function stamp(p){return `<p class="market-updated">Captura del ${escape(date(p.capturedAt))} · hora de Miami</p>${Date.now()-Date.parse(p.capturedAt)>86400000?'<p class="market-notice">Esta captura tiene más de 24 horas. Los valores y propietarios pueden haber cambiado.</p>':''}`;}
+ // Public market only. The profile squad still uses the original three columns.
+ const wide=window.matchMedia?.('(min-width: 1050px)');
+ function publicPhoto(x){
+  const person=typeof PLAYER_CATALOG==='undefined'?null:PLAYER_CATALOG?.resolve?.({misterPlayerId:x.id});
+  const crest=person?.clubName===x.club?person.crest:'';
+  return `<span class="market-player-visual">${photo(x)}${crest?`<img class="st-club" src="${escape(crest)}" alt="" width="18" height="18">`:''}</span>`;
+ }
+ function marketRows(p,players){
+  const owners=new Map(p.managers.map(m=>[m.id,m]));
+  return `<div class="market-table-wrap"><table class="market-table">
+   <thead><tr><th scope="col">Futbolista</th><th class="st-owner" scope="col">Propietario</th>
+   <th scope="col">PTS</th><th scope="col">Valor €</th><th scope="col">Cláusula €</th></tr></thead>
+   <tbody>${players.map(x=>{
+    const owner=owners.get(x.ownerId),withdrawn=owner&&isWithdrawn(owner);
+    const name=withdrawn?'Equipo retirado':escape(owner?.name||'Libre');
+    const open=state.player===x.id;
+    return `<tr data-market-player-row="${x.id}" class="${open?'is-expanded':''}">
+     <th scope="row"><div class="market-player">${publicPhoto(x)}<div>
+      <button type="button" class="market-player-toggle" data-market-player="${x.id}" aria-expanded="${open}" aria-controls="marketPlayerOwners${x.id}" aria-label="Dueños y rendimiento de ${escape(x.name)}"><strong>${escape(x.name)}</strong><span aria-hidden="true">⌄</span></button>
+      <span>${escape(x.position)} · ${escape(x.club)}</span><span class="market-owner${owner?'':' is-free'}">${name}</span>
+     </div></div></th>
+     <td class="st-owner">${owner&&!withdrawn?participantPhoto(owner):''}${name}</td>
+     <td>${playerPoints(x.id)}</td>
+     ${[x.value,x.clause].map(n=>`<td><span class="st-full">${escape(money(n))}</span>${price(n)}</td>`).join('')}
+    </tr>${open&&!wide?.matches?ownerDetailRow(p,x.id):''}`;
+   }).join('')}</tbody></table></div>`;
+ }
  function rows(p,players,showOwner=true,compact=false,expandable=false){
+  if(expandable)return marketRows(p,players);
   const owners=new Map(p.managers.map(m=>[m.id,isWithdrawn(m)?'Equipo retirado':m.name]));
-  return `<div class="market-table-wrap"><table class="market-table"><thead><tr><th scope="col">Futbolista</th><th scope="col">Valor</th><th scope="col">Cláusula</th></tr></thead><tbody>${players.map(x=>`<tr${expandable?` data-market-player-row="${x.id}"${state.player===x.id?' class="is-expanded"':''}`:''}><th scope="row"><div class="market-player"><span class="market-player-visual">${photo(x)}${playerPoints(x.id)}</span><div>${expandable?`<button type="button" class="market-player-toggle" data-market-player="${x.id}" aria-expanded="${state.player===x.id}" aria-controls="marketPlayerOwners${x.id}" aria-label="Dueños y rendimiento de ${escape(x.name)}"><strong>${escape(x.name)}</strong><span aria-hidden="true">⌄</span></button>`:`<strong>${escape(x.name)}</strong>`}<span>${showOwner?escape(x.position)+' · ':''}${escape(x.club)}</span>${showOwner?`<span class="market-owner${x.ownerId===null?' is-free':''}">${escape(owners.get(x.ownerId)||'Libre')}</span>`:''}${playerPointsDetail(x.id)}</div></div></th><td>${compact?price(x.value):escape(money(x.value))}</td><td>${compact?price(x.clause):escape(money(x.clause))}</td></tr>${expandable&&state.player===x.id?ownerDetailRow(p,x.id):''}`).join('')}</tbody></table></div>`;
+  return `<div class="market-table-wrap"><table class="market-table"><thead><tr><th scope="col">Futbolista</th><th scope="col">Valor</th><th scope="col">Cláusula</th></tr></thead><tbody>${players.map(x=>`<tr><th scope="row"><div class="market-player"><span class="market-player-visual">${photo(x)}${playerPoints(x.id)}</span><div><strong>${escape(x.name)}</strong><span>${showOwner?escape(x.position)+' · ':''}${escape(x.club)}</span>${showOwner?`<span class="market-owner${x.ownerId===null?' is-free':''}">${escape(owners.get(x.ownerId)||'Libre')}</span>`:''}${playerPointsDetail(x.id)}</div></div></th><td>${compact?price(x.value):escape(money(x.value))}</td><td>${compact?price(x.clause):escape(money(x.clause))}</td></tr>`).join('')}</tbody></table></div>`;
  }
  function ownerDetails(p,id){
   const snapshot=pointStore?.snapshot(),model=snapshot?.model,player=p.players.find(x=>x.id===id);
@@ -96,25 +124,39 @@
   const score=(n)=>model?(n===null?'—':pointFormat.format(n)):'—';
   return `<div class="market-owners-heading"><h4>Dueños y rendimiento</h4>${player?.ownerId===null?'<span>Actualmente libre</span>':''}</div><p class="market-owners-help">Puntos y media con bonus de capitán. Jornadas en su XI.</p>${!model?`<p class="market-owners-status" role="status">${snapshot?.status==='error'?'No se pudieron cargar las estadísticas. Pulsa Actualizar para reintentar.':'Consultando puntos por dueño…'}</p>`:''}${owners.length?`<div class="market-owners-labels" aria-hidden="true"><span>Dueño</span><span>Pts</span><span>J</span><span>Media</span></div><ul class="market-owners-list">${owners.map(owner=>`<li data-player-owner="${owner.id}"><div class="market-owner-identity">${participantPhoto(owner)}<div><strong>${escape(owner.name)}</strong>${owner.current?'<span class="market-owner-current">Actual</span>':''}${model&&!owner.matchdays.length?'<small>Sin XI publicados</small>':''}${owner.provisional?'<small>Provisional</small>':''}</div></div><span class="market-owner-stat" aria-label="Puntos con bonus: ${score(owner.points)}">${score(owner.points)}</span><span class="market-owner-stat" aria-label="Jornadas alineado: ${model?owner.matchdays.length:'no disponibles'}">${model?owner.matchdays.length:'—'}</span><span class="market-owner-stat market-owner-average" aria-label="Media con bonus: ${model&&owner.average!==null?averageFormat.format(owner.average):'no disponible'}">${model&&owner.average!==null?averageFormat.format(owner.average):'—'}</span>${owner.lastMovement?`<small class="market-owner-movement">Último movimiento: <time datetime="${owner.lastMovement}">${owner.lastMovement.split('-').reverse().join('/')}</time></small>`:''}</li>`).join('')}</ul>`:'<p class="market-empty">Todavía no hay dueños registrados.</p>'}<p class="market-owners-footnote">Según movimientos y XI publicados. Puede faltar historial anterior.${model?.partial?' Hay jornadas con datos incompletos.':''}</p>`;
  }
- function ownerDetailRow(p,id){return `<tr class="market-player-detail-row"><td colspan="3"><div id="marketPlayerOwners${id}" class="market-player-owners" role="region" aria-label="Dueños y rendimiento de ${escape(p.players.find(x=>x.id===id).name)}">${ownerDetails(p,id)}</div></td></tr>`;}
+ function detailContent(p,id){
+  const x=p.players.find(row=>row.id===id);
+  return `<div class="st-focus">
+   <button type="button" data-market-close="${id}" aria-label="Cerrar detalle">×</button>
+   ${publicPhoto(x)}<strong>${escape(x.name)}</strong><span>${escape(x.position)} · ${escape(x.club)}</span>
+   <div>${playerPoints(id)} puntos base ${playerPointsDetail(id)}</div>
+  </div><div id="marketPlayerOwners${id}" class="market-player-owners" role="region" aria-label="Dueños y rendimiento de ${escape(x.name)}">${ownerDetails(p,id)}</div>`;
+ }
+ function ownerDetailRow(p,id){return `<tr class="market-player-detail-row"><td colspan="5">${detailContent(p,id)}</td></tr>`;}
+ function sidebar(){
+  section.querySelector('.st-market-detail')?.remove();
+  if(!wide?.matches||!state.player||!section.querySelector('[data-market-player-row].is-expanded'))return;
+  document.getElementById('marketResults').insertAdjacentHTML('beforeend',`<aside class="st-market-detail">${detailContent(cached,state.player)}</aside>`);
+ }
+ wide?.addEventListener?.('change',()=>{if(active&&state.view==='players'&&state.player)playerResults();});
  function togglePlayer(id){
   const next=state.player===id?null:id;
   section.querySelectorAll('.market-player-detail-row').forEach(row=>row.remove());
   section.querySelectorAll('[data-market-player-row]').forEach(row=>{
    const open=row.dataset.marketPlayerRow===next;row.classList.toggle('is-expanded',open);
    row.querySelector('[data-market-player]').setAttribute('aria-expanded',String(open));
-   if(open)row.insertAdjacentHTML('afterend',ownerDetailRow(cached,next));
+   if(open&&!wide?.matches)row.insertAdjacentHTML('afterend',ownerDetailRow(cached,next));
   });
-  state.player=next;
+  state.player=next;sidebar();
  }
  function playerResults(){
   const target=document.getElementById('marketResults');if(!target||!cached)return;
   const players=core.select(cached,state);
   target.innerHTML=`<p class="market-result-count" role="status">${players.length} ${players.length===1?'futbolista':'futbolistas'}</p>${pointsNote()}${players.length?rows(cached,players.slice(0,state.limit),true,true,true):'<p class="market-empty">No hay futbolistas con estos filtros.</p>'}${players.length>state.limit?`<button type="button" class="market-more" data-market-action="more">Ver más <span aria-hidden="true">›</span><small>${Math.min(state.limit,players.length)} de ${players.length}</small></button>`:''}`;
-  refreshPoints();
+  sidebar();refreshPoints();
  }
  function playerView(p){
-  return `<div class="market-filters"><label class="market-search"><span class="market-sr-only">Buscar por nombre, club o participante</span>${icon('search')}<input id="marketSearch" type="search" placeholder="Buscar futbolista" value="${escape(state.search)}" autocomplete="off"></label><label>Propietario<select id="marketOwner"><option value="all">Todos</option><option value="free">Libres</option>${p.managers.filter(m=>!isWithdrawn(m)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>`<option value="${m.id}">${escape(m.name)}</option>`).join('')}</select></label><label>Ordenar por<select id="marketSort"><option value="value">Mayor valor</option><option value="clause">Mayor cláusula</option><option value="name">Nombre</option></select></label></div><div class="market-positions" role="group" aria-label="Filtrar por posición">${[['all','Todos'],...core.positions.map(pos=>[pos,pos])].map(([id,label])=>`<button type="button" data-market-position="${id}" aria-pressed="${state.position===id}">${label}</button>`).join('')}</div><div id="marketResults"></div>`;
+  return `<div class="market-filters"><label class="market-search"><span class="market-sr-only">Buscar por nombre, club o participante</span>${icon('search')}<input id="marketSearch" type="search" placeholder="Buscar futbolista, club o participante" value="${escape(state.search)}" autocomplete="off"></label><label>Propietario<select id="marketOwner"><option value="all">Todos</option><option value="free">Libres</option>${p.managers.filter(m=>!isWithdrawn(m)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>`<option value="${m.id}">${escape(m.name)}</option>`).join('')}</select></label><label>Ordenar por<select id="marketSort"><option value="value">Mayor valor</option><option value="clause">Mayor cláusula</option><option value="name">Nombre</option></select></label></div><div class="market-positions" role="group" aria-label="Filtrar por posición">${[['all','Todos'],...core.positions.map(pos=>[pos,pos])].map(([id,label])=>`<button type="button" data-market-position="${id}" aria-pressed="${state.position===id}">${label}</button>`).join('')}</div><div id="marketResults"></div>`;
  }
  function rivalRows(p){
   if(!rivalCaptures.has(p))rivalCaptures.set(p,core.clauseRivals(p));
@@ -123,7 +165,7 @@
  function rivalDetails(p,target){
   if(!target.top.length)return '<p class="market-empty">Sin clausulazos recibidos en el historial registrado.</p>';
   const players=new Map(p.players.map(player=>[player.id,player]));
-  return `<ul class="market-rivals">${target.top.map(rival=>`<li class="market-rival"><div class="market-rival-heading">${participantPhoto(rival)}<strong>${escape(rival.name)}</strong><span>${rival.count} ${rival.count===1?'clausulazo':'clausulazos'}</span></div><ul class="market-rival-players" aria-label="Futbolistas que ${escape(rival.name)} le fichó a ${escape(target.name)}">${rival.events.map(event=>`<li><div><strong>${escape(players.get(event.playerId).name)}</strong>${event.date?`<time datetime="${event.date}" title="${event.date.split('-').reverse().join('/')}" aria-label="${event.date.split('-').reverse().join('/')}">${clauseDate(event.date)}</time>`:'<span class="market-no-date">Fecha no disponible</span>'}</div><div class="market-rival-price">${price(event.amount)}</div></li>`).join('')}</ul></li>`).join('')}</ul>`;
+  return `<ul class="market-rivals">${target.top.map(rival=>`<li class="market-rival"><details><summary class="market-rival-heading">${participantPhoto(rival)}<strong>${escape(rival.name)}</strong><span>${rival.count} ${rival.count===1?'clausulazo':'clausulazos'}</span></summary><ul class="market-rival-players" aria-label="Futbolistas que ${escape(rival.name)} le fichó a ${escape(target.name)}">${rival.events.map(event=>`<li><div><strong>${escape(players.get(event.playerId).name)}</strong>${event.date?`<time datetime="${event.date}" title="${event.date.split('-').reverse().join('/')}" aria-label="${event.date.split('-').reverse().join('/')}">${clauseDate(event.date)}</time>`:'<span class="market-no-date">Fecha no disponible</span>'}</div><div class="market-rival-price">${price(event.amount)}</div></li>`).join('')}</ul></details></li>`).join('')}</ul>`;
  }
  function participantDetails(p,id){
   const target=rivalRows(p).find(row=>row.id===id);
@@ -303,8 +345,40 @@
   target.innerHTML=activityContent(cached);
   if(focus)(target.querySelector(focus)||target.querySelector('[data-activity-view][aria-pressed="true"]'))?.focus({preventScroll:true});
  }
+ function rankingAside(p){
+  if(!p.history.events.length)return '';
+  const {days}=core.clauseActivity(p);
+  if(!days.length)return '';
+  const recent=days.slice(-14),peak=Math.max(1,...recent.map(d=>d.count));
+  const players=new Map(p.players.map(x=>[x.id,x])),owners=new Map(p.managers.map(m=>[m.id,m.name]));
+  const moves=p.history.events.filter(e=>e.date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+  if(!moves.length)return '';
+  return `<aside class="st-market-summary">
+    <section><h3>Actividad <button type="button" data-market-history="activity">Ver calendario ›</button></h3>
+     <p>${clauseDate(recent[0].date)} – ${clauseDate(recent.at(-1).date)} · ${recent.reduce((n,d)=>n+d.count,0)} clausulazos</p>
+     <div class="st-bars">${recent.map(d=>`<div title="${d.date} · ${escape(money(d.amount))}"><b>${d.count}</b><i style="height:${Math.round(d.count/peak*86)}px"></i>${Number(d.date.slice(-2))}</div>`).join('')}</div>
+    </section>
+    <section><h3>Últimos movimientos <button type="button" data-market-history="events">Historial ›</button></h3>
+    ${moves.map(e=>`<div class="st-move">${photo(players.get(e.playerId))}<div><b>${escape(players.get(e.playerId).name)}</b><small>${escape(owners.get(e.from))} → ${escape(owners.get(e.to))}</small></div><div>${price(e.amount)}<small>${clauseDate(e.date)}</small></div></div>`).join('')}</section>
+  </aside>`;
+ }
+ function rankingRow(p,m){
+  const open=state.participant===m.id;
+  const metric=key=>state.metric===key?'market-ranking-value':'';
+  return `<li class="market-ranking-item${open?' is-expanded':''}" data-market-row="${m.id}">
+   <span class="market-rank">${m.rank}</span>
+   <button type="button" class="market-participant-toggle" data-market-participant="${m.id}" aria-expanded="${open}" aria-controls="marketParticipant${m.id}">${participantPhoto(m)}<strong>${escape(m.name)}</strong><span class="market-participant-chevron" aria-hidden="true">›</span></button>
+   <b class="${metric('made')}" aria-label="${m.made} dados">${m.made}</b><b class="${metric('received')}" aria-label="${m.received} recibidos">${m.received}</b>
+   <div class="market-ranking-money">
+    <div class="${metric('spent')}"><span>Gastado</span>${price(m.spent,1)}</div>
+    <div class="${metric('collected')}"><span>Recaudado</span>${price(m.collected,1)}</div>
+    <div class="market-balance ${m.net>0?'is-positive':m.net<0?'is-negative':'is-zero'}"><span title="Cobrado menos gastado">Balance</span>${price(Math.abs(m.net),1,m.net>0?'+':m.net<0?'−':'')}</div>
+   </div>
+   <div id="marketParticipant${m.id}" class="market-ranking-detail" role="region" aria-label="Clausulazos recibidos por ${escape(m.name)}"${open?'':' hidden'}>${open?participantDetails(p,m.id):''}</div>
+  </li>`;
+ }
  function historyView(p){
-  const metricLabels={made:'Dados',received:'Recibidos',spent:'Gastado',collected:'Cobrado'};
+  const metricLabels={made:'Dados',received:'Recibidos',spent:'Gastado',collected:'Recaudado'};
   const history=state.historyView==='events';
   const info=`<div id="marketHistoryInfo" class="market-notice"${state.info?'':' hidden'}><strong>Sobre estos datos</strong><p>Cobertura parcial: ${p.history.events.length} clausulazos registrados${p.schemaVersion===2?' como mínimo':''}. El historial puede no incluir toda la temporada. Solo se cuentan operaciones identificadas como «Cláusula», sin duplicar coincidencias entre fuentes.</p><small>Revisado el ${escape(date(p.history.observedAt))}, hora de Miami. En el historial cronológico, las operaciones sin fecha aparecen al final.</small></div>`;
   const tabs=`<div class="market-clause-tabs" role="group" aria-label="Análisis de clausulazos"><button type="button" data-market-history="ranking" aria-pressed="${state.historyView==='ranking'}">Ranking</button><button type="button" data-market-history="expensive" aria-pressed="${state.historyView==='expensive'}">Más caras</button></div>`;
@@ -320,9 +394,17 @@
   if(state.historyView==='performance')return withPerformance+performanceView(p);
   if(state.historyView==='activity')return withPerformance+activityView(p);
   if(state.historyView==='expensive')return withPerformance+expensiveHistory(p);
-  return withPerformance+`<div class="market-positions market-metrics" role="group" aria-label="Ordenar ranking de clausulazos">${Object.entries(metricLabels).map(([key,label])=>`<button type="button" data-market-metric="${key}" aria-pressed="${state.metric===key}">${label}</button>`).join('')}</div><ol class="market-ranking" aria-label="Ranking por ${metricLabels[state.metric].toLowerCase()}">${core.rank(p,state.metric).map(m=>`<li class="market-ranking-item${state.participant===m.id?' is-expanded':''}" data-market-row="${m.id}"><span class="market-rank">${m.rank}</span>${participantPhoto(m)}<div class="market-ranking-main"><div class="market-ranking-name"><button type="button" class="market-participant-toggle" data-market-participant="${m.id}" aria-expanded="${state.participant===m.id}" aria-controls="marketParticipant${m.id}"><strong>${escape(m.name)}</strong><span class="market-participant-chevron" aria-hidden="true">›</span></button><div class="market-ranking-value">${state.metric==='made'||state.metric==='received'?`<b>${m[state.metric]}</b>`:price(m[state.metric],1)}</div></div><small>${state.metric==='made'?m.received+' recibidos':state.metric==='received'?m.made+' dados':m.made+' dados · '+m.received+' recibidos'}</small><div class="market-ranking-money"><div><span>Gastado</span>${price(m.spent,1)}</div><div><span>Cobrado</span>${price(m.collected,1)}</div><div class="market-balance ${m.net>0?'is-positive':m.net<0?'is-negative':'is-zero'}"><span title="Cobrado menos gastado">Balance</span>${price(Math.abs(m.net),1,m.net>0?'+':m.net<0?'−':'')}</div></div></div><div id="marketParticipant${m.id}" class="market-ranking-detail" role="region" aria-label="Clausulazos recibidos por ${escape(m.name)}"${state.participant===m.id?'':' hidden'}>${state.participant===m.id?participantDetails(p,m.id):''}</div></li>`).join('')}</ol>`;
+  return withPerformance+`<div class="market-positions market-metrics" role="group" aria-label="Ordenar ranking de clausulazos">${Object.entries(metricLabels).map(([key,label])=>`<button type="button" data-market-metric="${key}" aria-pressed="${state.metric===key}">${label}</button>`).join('')}</div><div class="st-market-grid"><div class="st-ranks">
+    <div class="st-rank-head"><span>#</span><span>Participante</span><span>Dados</span><span>Recib.</span><span>Gastado</span><span>Recaudado</span><span>Balance €</span></div>
+    <ol class="market-ranking" aria-label="Ranking por ${metricLabels[state.metric].toLowerCase()}">${core.rank(p,state.metric).map(m=>rankingRow(p,m)).join('')}</ol>
+   </div>${rankingAside(p)}</div>`;
  }
  function render(){
+  const history=state.view==='history';
+  const title=document.getElementById('marketTitle'),stamp=document.getElementById('stadiumMarketDate');
+  if(title)title.textContent=history?'Clausulazos':'Mercado';
+  if(stamp)stamp.textContent=!cached?'':history?`${cached.history.events.length} operaciones registradas · Historial parcial`:date(cached.capturedAt)+' Miami';
+  section.classList.toggle('st-history',history);
   if(!cached){host.innerHTML='<p class="market-empty">El mercado todavía no tiene una captura publicada.</p>';return;}
   section.querySelectorAll('[data-market-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.marketView===state.view)));
   host.innerHTML=(state.view==='players'?playerView(cached):historyView(cached))+(state.view==='players'&&Date.now()-Date.parse(cached.capturedAt)>86400000?'<p class="market-stale">Datos de hace más de 24 horas. Los valores pueden haber cambiado.</p>':'');
@@ -332,6 +414,8 @@
  async function load(force=false){
   if(state.view==='players'||state.historyView==='performance')loadPoints(force);
   const current=++sequence;host.innerHTML='<p class="market-empty" role="status">Consultando el mercado…</p>';section.setAttribute('aria-busy','true');
+  const stamp=document.getElementById('stadiumMarketDate');
+  if(stamp)stamp.textContent='';
   try{await read(force);if(current===sequence&&active)render();}
   catch{if(current===sequence&&active)host.innerHTML='<p class="market-empty" role="alert">No se pudo cargar el mercado. Pulsa Actualizar para reintentar.</p>';}
   finally{if(current===sequence)section.setAttribute('aria-busy','false');}
@@ -359,7 +443,11 @@
   }catch{if(teamRequests.get(target)===token&&target.isConnected){target.innerHTML='<p class="market-empty" role="alert">No se pudo cargar la plantilla.</p>';const b=document.createElement('button');b.type='button';b.className='market-more';b.textContent='Reintentar';b.onclick=()=>showTeam(target,participantId,true);target.append(b);}}
   finally{if(teamRequests.get(target)===token)target.setAttribute('aria-busy','false');}
  }
- document.addEventListener('click',e=>{if(e.target.closest('.hero-photo .actions [data-go="market"][data-market-view="history"]'))state.view='history';},true);
+ document.addEventListener('click',e=>{if(e.target.closest('[data-go="market"],.navtab[data-section="market"]')){
+  state.view=e.target.closest('[data-market-view="history"]')?'history':'players';
+  state.historyView='ranking';
+  if(active){if(state.view==='players')loadPoints();render();}
+ }},true);
  section.addEventListener('input',e=>{if(e.target.id==='marketSearch'){state.search=e.target.value;state.limit=40;playerResults();}});
  section.addEventListener('close',e=>{if(e.target.id==='performanceDialog')[...section.querySelectorAll('[data-performance-operation]')].find(b=>b.dataset.performanceOperation===performanceOperation)?.focus({preventScroll:true});},true);
  section.addEventListener('change',e=>{
@@ -371,6 +459,8 @@
   if(e.target.id==='marketOwner')state.owner=e.target.value;else if(e.target.id==='marketSort')state.sort=e.target.value;else return;state.limit=40;playerResults();
  });
  section.addEventListener('click',e=>{
+  const close=e.target.closest('[data-market-close]');
+  if(close){togglePlayer(close.dataset.marketClose);section.querySelector(`[data-market-player="${close.dataset.marketClose}"]`)?.focus();return;}
   const playerRow=e.target.closest('[data-market-player-row]');
   if(playerRow&&!e.target.closest('details.market-price')){togglePlayer(playerRow.dataset.marketPlayerRow);return;}
   const row=e.target.closest('[data-market-row]');
@@ -404,8 +494,8 @@
   }
   if(b.hasAttribute('data-performance-close')){document.getElementById('performanceDialog').close();return;}
   if(b.dataset.marketAction==='reload'){load(true);return;}
-  if(b.dataset.marketView){state.view=b.dataset.marketView;if(state.view==='players')loadPoints();render();return;}
-  if(b.dataset.marketHistory){state.historyView=b.dataset.marketHistory;state.info=false;if(state.historyView==='performance'){loadPoints();void loadIncomeSources();}render();(section.querySelector(`[data-market-history="${state.historyView}"]`)||section.querySelector('[data-market-history]'))?.focus();return;}
+  if(b.dataset.marketView){state.view=b.dataset.marketView;if(state.view==='players')loadPoints();else state.historyView='ranking';render();return;}
+  if(b.dataset.marketHistory){state.view='history';state.historyView=b.dataset.marketHistory;state.info=false;if(state.historyView==='performance'){loadPoints();void loadIncomeSources();}render();(section.querySelector(`[data-market-history="${state.historyView}"]`)||section.querySelector('[data-market-history]'))?.focus();return;}
   if(b.dataset.marketAction==='info'){state.info=!state.info;document.getElementById('marketHistoryInfo').hidden=!state.info;b.setAttribute('aria-expanded',String(state.info));return;}
   if(b.dataset.marketPosition){state.position=b.dataset.marketPosition;state.limit=40;section.querySelectorAll('[data-market-position]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.marketPosition===state.position)));playerResults();return;}
   if(b.dataset.marketMetric){state.metric=b.dataset.marketMetric;render();section.querySelector(`[data-market-metric="${state.metric}"]`)?.focus();return;}
