@@ -168,6 +168,13 @@ la verificación del partido o ranking, usa
 `{fixture_verified:false,reason:"Causa real observada"}`. `unavailable`, `incomplete`
 y `not_created` se conservan separados, sin votos ni denominador.
 
+En las nuevas lecturas desde el 16/12/2026 se aplica
+[formación dinámica](selection-priority.md). La selección revisada es una de
+las propuestas. El productor compara además todos los dibujos completos
+verificables, resuelve los puestos y usa los apoyos para desempatar antes
+de aplicar la regla de J17. Seguir [la inspección previa](../automation/review-checklist.md)
+y conservar en checks el resumen privado de `teams[].formation_comparison`.
+
 `selection:{formation,players:[{id,alternative_id}],layout:{rows:[...]}}` contiene
 los once agrupados por fila táctica, desde portería hasta ataque. Dentro de cada
 fila, los slots representan **izquierda a derecha en la pantalla**, con portero
@@ -185,11 +192,12 @@ reducir la validación SQL para terminar.
 
 `layout.rows` tiene una referencia por fila, incluida portería:
 `{source:"jornadaperfecta",sha256:"HASH_DEL_CUERPO"}` (también admite
-`futbolfantasy`). El recolector extrae coordenadas reales en `packet.layouts`:
-FF usa `data-onceff-x/y`; JP usa las celdas de cada tabla del campo en orden visual.
-El productor ordena horizontalmente cada fila **sin cambiar selección, formación,
-alternativas ni porcentajes**. Elegir la fuente tras revisar el dibujo; no asumir
-que las fuentes coinciden. El hash, URL y fecha deben coincidir con el cuerpo leído.
+`futbolfantasy`, `comuniate` y `predicted11`). FF usa `data-onceff-x/y`.
+JP y Comuniate usan las celdas de las filas del campo en orden visual.
+Para P11 solo se acepta el once completo validado del líder del club con
+coordenadas en `jugador_posicion` y la huella de su lista de participación.
+El productor ordena horizontalmente cada fila antes de comparar los dibujos.
+Las páginas conservan la huella, URL y fecha de cada cuerpo leído.
 La pertenencia a la fila táctica se justifica con los dibujos de las fuentes.
 
 Si un seleccionado no aparece en el dibujo elegido, puede ocupar el puesto de un

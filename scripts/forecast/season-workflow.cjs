@@ -29,7 +29,7 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
   const event = value => onEvent({...value,metrics:{...timing,wall_ms:Date.now()-startMs}});
   try {
     for (const team of selected) {
-      let fresh=false, projection;
+      let fresh=false, projection, formationComparison;
       try {
         let state = await gateway.state(team), attempt = state.attempts.find(a => a.team === team);
         if (['published','ready','blocked'].includes(attempt?.outcome)) {
@@ -69,6 +69,7 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
           for (;;) {
             review = await timed('review_ms',()=>reviewTeam({packet,roster,window:{notBefore,expiresAt},correction,identity_names,identity_reference,
               review_requirements:[
+                'Formación dinámica. Revisar los dibujos completos y todas sus parejas. Ejecutar inspect-review.cjs con paquete y revisión local antes de enviar. Comparar la selección propuesta con formation_review y revisar los titulares sin relevo en el dibujo ganador. Registrar formation_comparison en checks. No fijar la formación de la primera fuente.',
                 'Regla de Ernesto: si falta un jugador, investigar y verificar identidad y club, buscar duplicados, añadir únicamente la ficha comprobada al catálogo y al roster y conservar evidencia. No bloquear por ausencia del catálogo sin investigar. No inventar IDs externos ni confundir homónimos. Tras el alta confirmada devolver catalog_updated:true e identities explícitas; el runner relee el roster sin cambiar fuentes, fechas ni porcentajes.',
                 'En cada puesto queda el mayor porcentaje final calculado entre las opciones tácticamente compatibles. Revisar todas las opciones de las fuentes y declararlas en alternative_id o alternative_ids; el productor las ordena después del cálculo. Nunca conservar un titular por el orden inicial de una fuente. Si el ganador ya ocupa otro puesto, revisar la distribución compatible sin duplicar jugadores ni ocultar la alternativa. Empates conservan la selección revisada en el once base. Solo en la J17 de 2026-27, el productor desempata después a favor de la alternativa visible fuera del once a 0–5 puntos con más apoyos de titular. No alterar porcentajes ni parejas. Salud no interviene.',
                 'Resolver todos los nombres observados y alternativas antes de enviar; no corregir solamente el primer nombre de un error.',
@@ -124,6 +125,12 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
           }
           const validation = await gateway.validate(team,built.fixture,built.payload,{discovering});
           projection = validation.projection;
+          const proposal=built.payload.proposal;
+          if((projection?.formation??projection?.proposal?.formation)!==proposal.formation ||
+            !same(projection?.players?.map(p=>p.id),proposal.players.map(p=>p.id)))
+            throw Error('El servidor no confirmó la formación y el orden del once');
+          formationComparison={...built.layout.comparison,formation:proposal.formation,
+            j17:built.layout.promotions.filter(p=>p.rule==='j17-support-v1')};
           const gaps=built.payload.proposal.players.filter(p=>p.unavailable_options).map(p=>p.id);
           if (!same(gaps,projection?.players?.filter(p=>p.alternative_status==='no_supported_option'&&p.alternative===null).map(p=>p.id)))
             throw Error('El servidor no confirmó las excepciones de alternativa');
@@ -156,6 +163,7 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
         const published=verifyPublication(state,team,projection,{fresh,notBefore});
         const uncovered=fresh?projection.players.filter(p=>p.alternative_status==='no_supported_option').map(p=>p.id):[];
         rows.push({team,outcome:attempt.outcome,new_publication:published,reason:attempt.reason || null,
+          ...(fresh?{formation_comparison:formationComparison}:{}),
           ...(uncovered.length?{no_supported_alternative:uncovered}:{})});
       } catch (error) {
         let state;

@@ -53,6 +53,17 @@ function layout(body, source, side) {
         const x=coordinate(n.dataset.onceffX),y=coordinate(n.dataset.onceffY);
         [...n.querySelectorAll('.truncate-name')].forEach((name,i)=>points.push({name:text(name),kind:i?'alternative':'starter',x,y}));
       }
+    } else if (source === 'comuniate') {
+      // The team page renders horizontal rows, from attack to goalkeeper.
+      const fields = d.querySelectorAll('.cuerpo_campo');
+      if (fields.length !== 1) return [];
+      [...fields[0].children].forEach((row,y)=>{
+        const cells=[...row.querySelectorAll('.jugador_campo')];
+        cells.forEach((cell,i)=>{
+          const name=direct(cell.querySelector('.nombre_jugador'));
+          points.push({name,kind:'starter',x:100*(i+0.5)/cells.length,y});
+        });
+      });
     } else if (source === 'jornadaperfecta') {
       const field = d.querySelectorAll('.campo-futbol')[side === 'local' ? 0 : 1];
       [...(field?.querySelectorAll('table') || [])].forEach((table,y)=> {
@@ -149,8 +160,8 @@ class TeamCollector {
       const page = bodies[source === 'comuniate' ? 'comuniate_team' : source];
       if (page) result.observations[source] = starters(page.body, source, side);
       if(page && source==='comuniate')result.comuniate_alternatives={...result.docs.comuniate_team,players:comuniateAlternatives(page.body)};
-      if (page && source !== 'comuniate') result.layouts[source] = {
-        ...result.docs[source],points:layout(page.body,source,side),
+      if (page) result.layouts[source] = {
+        ...result.docs[source==='comuniate'?'comuniate_team':source],points:layout(page.body,source,side),
       };
     }
     // A base-source failure does not become a fabricated lineup or a DB block.

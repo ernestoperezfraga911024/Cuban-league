@@ -1,3 +1,36 @@
+# Selección dinámica de formación · 16/12/2026
+
+Para lecturas nuevas de los 20 clubes, `dynamic-formation-v1` compara la
+selección revisada y cada dibujo verificable del partido, incluso dos onces
+diferentes con el mismo sistema. No hay una fuente con preferencia fija.
+Se admiten 4-2-3-1, 4-4-2, 4-3-3, 3-5-2, 5-3-2, 3-4-3 y 3-4-2-1.
+
+1. Evaluar a todos una vez con editorial-v6 y los pesos de su club.
+2. Reconstruir las filas observadas de Jornada Perfecta y Comuniate, las
+   coordenadas de FutbolFantasy y las del único once validado del líder
+   del club en Predicted11. Una geometría no reconocida, ambigua o incompleta
+   no propone un dibujo automático. Revisar esos casos con la evidencia
+   original y conservar las señales válidas de los jugadores.
+3. Para cada dibujo, usar las parejas revisadas y las observadas en ambos
+   sentidos. Resolver los conflictos entre puestos con once IDs distintos,
+   aplicar el ajuste de tres suplencias una vez dentro de ese dibujo y
+   volver a repartir. No transferir descuentos entre dibujos.
+4. Elegir la mayor suma de los once porcentajes finales. En empate, comparar
+   la suma de apoyos de titularidad de los once (uno por jugador y fuente
+   válida). Si persiste, preferir el sistema observado en más fuentes.
+   La propuesta del revisor no añade un voto. Con igualdad total se conserva
+   la propuesta revisada si está entre las mejores.
+5. Comprobar los relevos bajo el 70 % en el dibujo elegido y aplicar una
+   sola vez el desempate J17 sobre las parejas originales. No volver a elegir
+   la formación después de un intercambio. Conservar en privado la comparación,
+   el orden y las parejas. SQL sigue verificando la propuesta ganadora.
+
+Ejemplo de regresión del Atlético. El 4-3-3 permite que Cardoso y Lee sean
+titulares juntos, con David como alternativa de Álvarez. La marca de ausencia
+de relevo de David en un 4-4-2 no se hereda en Cardoso. Revisar explícitamente
+ese nuevo puesto antes de enviar la respuesta. No aplicar a guardados ni
+reabrir turnos o partidos cerrados. Una suma mayor no prueba más aciertos.
+
 # Suplente en tres fuentes · 15/12/2026
 
 En las lecturas nuevas, calcular primero el once de mayor porcentaje con
