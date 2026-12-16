@@ -1,4 +1,4 @@
-import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=294';
+import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=314';
 import {styles} from './coach.mjs?v=288';
 
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
@@ -87,8 +87,8 @@ function details(day,choice,keys,escape,portrait){
     ${field(current,ref,escape,portrait)}
     <small>El dorado destaca las diferencias de jugador o capitán. El total del capitán ya incluye el bono.</small>`;
 }
-export function view({days,id,metric,day,choice,escape,portrait,next,trial=''}){
-  const owner=id===1,keys=mainKeys(owner);
+export function view({days,id,metric,day,choice,escape,portrait,next}){
+  const keys=mainKeys();
   const {ranking,count}=standings(days,keys,metric);
   const current=days.find(d=>d.day===day)||days.at(-1);
   const gap=ranking[0].points-ranking.find(r=>r.key==='human').points;
@@ -100,15 +100,15 @@ export function view({days,id,metric,day,choice,escape,portrait,next,trial=''}){
     <div class="dc-metrics" role="group" aria-label="Clasificación">${Object.entries(metrics).map(([k,v])=>`<button type="button" data-metric="${k}" aria-pressed="${metric===k}">${v}</button>`).join('')}</div>
     ${podium(ranking,count,id)}
     ${count?`<p class="dc-status">${summary}</p>`:`<div class="dd-tip"><b>${next?'Próximo duelo · J'+next.day:'A la espera de resultados'}</b>
-      <p>Tu once real competirá contra ${owner?'el algoritmo y el Director IA':'el algoritmo'}. Cuenta el último análisis diario guardado antes del primer partido. Tu alineación llega con la publicación de la jornada.</p></div>`}
+      <p>Tu once real competirá contra el algoritmo y el Director IA. Cuenta el último análisis diario guardado antes del primer partido. Tu alineación llega con la publicación de la jornada.</p></div>`}
     ${graph(ranking,count)}
-    ${styleBoard(days)}${owner?reviewBoard(days)+trial:''}
+    ${styleBoard(days)}${reviewBoard(days)}
     </div><div>
     ${current?`<div class="dc-head"><h4>Por jornada</h4><select aria-label="Jornada" data-dc="day">${[...days].reverse().map(d=>`<option value="${d.day}" ${d===current?'selected':''}>J${d.day}${d.excluded?' · Excluida':d.reason?' · Pendiente':''}</option>`).join('')}</select></div>
       ${details(current,choice,keys,escape,portrait)}`:''}
     <details class="dc-rules"><summary>Cómo se puntúa</summary>
       <p>Desde la J17 se suman solo jornadas comparables. El total incluye el once y el bono del capitán una sola vez. Las otras clasificaciones separan esos dos aportes.</p>
-      <p>El capitán real conserva el multiplicador publicado. El algoritmo conserva el del pronóstico. Una ausencia confirmada suma cero. Una nota desconocida queda pendiente.</p>
+      <p>El capitán real conserva el multiplicador publicado. El algoritmo y el Director IA conservan los multiplicadores del pronóstico. Una ausencia confirmada suma cero. Una nota desconocida queda pendiente.</p>
       <p>Las jornadas sin pronóstico previo quedan fuera. Los resultados se actualizan con las correcciones publicadas.</p></details>
     </div></div>`;
 }
@@ -122,7 +122,7 @@ async function publicRows(config,table,params,signal){
   if(!Array.isArray(data))throw Error('invalid_history');
   return data;
 }
-export async function mount(host,{signal,config,participant,readChallenge,readTrial,verify,rows,model,catalog,scoring,calendar,past,escape,portrait}){
+export async function mount(host,{signal,config,participant,readChallenge,verify,rows,model,catalog,scoring,calendar,past,escape,portrait}){
   if(!document.getElementById('dc-css')){
     const css=document.createElement('link');
     css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=309',import.meta.url).href;
@@ -132,33 +132,23 @@ export async function mount(host,{signal,config,participant,readChallenge,readTr
   const person=participant||{id:1,name:'Ernesto'};
   const now=Date.now(),next=calendar.filter(c=>Date.parse(c.kickoff)>now).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff))[0];
   const finished=calendar.filter(c=>Date.parse(c.kickoff)<=now);
-  let records=[],pairs=[];
-  const pilot=!participant&&typeof readTrial==='function';
+  let records=[];
   if(finished.length){
     // The public request is identical across member profiles. It carries no
     // participant identifier, session, live recommendations or private pick.
-    const [history,official,trialRecords]=await Promise.all([
-      participant?publicRows(config,'director_challenge',{select:'participant_id,day,kickoff,frozen_at,squad,plans,daily:daily->pick->xi->>0',order:'day.asc'},signal):readChallenge(signal),
+    const [history,official]=await Promise.all([
+      participant?publicRows(config,'director_challenge',{select:'participant_id,day,kickoff,frozen_at,squad,plans,daily:daily->pick',order:'day.asc'},signal):readChallenge(signal),
       finished.length>5?publicRows(config,'forecast_history_public',{select:'matchday,team,home,away,kickoff_at,status,official_starters',
-        matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>past):past,
-      pilot&&finished.some(c=>c.day>=17&&c.day<=21)?Promise.resolve().then(()=>readTrial(signal)).catch(()=>null):[]
+        matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>past):past
     ]);
     if(signal.aborted)return;
     if(!Array.isArray(history))throw Error('missing_challenge');
-    records=history;pairs=trialRecords;
+    records=history;
     past=official;
   }
   if(signal.aborted)return;
   const days=season({participant:person,records,rows,model,catalog,scoring,calendar,past,now});
-  let trial='';
-  if(pilot){
-    try{
-      const {trialBoard}=await import('./trial70.mjs?v=294');
-      trial=trialBoard({records:pairs,calendar,rows,scoring,model,past,now,escape,catalog});
-    }catch{trial='<p class="dd-note">Prueba del 70 % no disponible.</p>';}
-    if(signal.aborted)return;
-  }
-  const state={days,id:person.id,next,trial,escape,portrait,metric:'total',day:days.at(-1)?.day,choice:'human'};
+  const state={days,id:person.id,next,escape,portrait,metric:'total',day:days.at(-1)?.day,choice:'human'};
   const paint=()=>{host.innerHTML=view(state);};
   paint();
   host.addEventListener('click',e=>{
