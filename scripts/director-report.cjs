@@ -2,6 +2,7 @@
 // Node 22.13+. Read only. Private input and generated SQL stay outside the repo.
 const fs=require('node:fs'),{execFileSync}=require('node:child_process');
 const {prepare,analyze}=require('../director/core.mjs');
+const {rankedMarket}=require('../director/purchases.mjs');
 const {simulate,trials}=require('../director/simulate.mjs');
 const {upcoming}=require('../director/round.mjs');
 const {snapshot,selectXI,assess}=require('../director/brief.mjs');
@@ -63,7 +64,7 @@ function calculate(data,packet,now){
   check(result.capturedAt>now-24*hour&&result.capturedAt<=now+300000,'stale_market');
   const allowed=new Set(Array.isArray(packet.allowed)?packet.allowed:[]);
   const venues=venueContext(packet,now);
-  const deals=now<round.cutoff?result.deals.filter(p=>allowed.has(p.id)&&p.gain>=1&&
+  const deals=now<round.cutoff?rankedMarket(result,now).deals.filter(p=>allowed.has(p.id)&&p.planGain>=1&&
     p.scores.length>=2&&p.probability!==null&&p.chance>=.7&&!['injured','doubt','suspended'].includes(p.status)):[];
   const risks=simulate(result).map(({p,win,high,low})=>({id:p.id,bestExtra:+win.toFixed(3),
     above15:+high.toFixed(3),atMostZero:+low.toFixed(3),unused:+p.scenarios.unused.toFixed(3)}));
@@ -76,7 +77,7 @@ function calculate(data,packet,now){
       contributions:Object.fromEntries(p.parts.map(a=>[a.key,+(a.value*a.weight/100).toFixed(2)]))}:{}),
     extra:+p.extra.toFixed(2),mult:p.mult,value:p.value,eligible:p.eligible,match:matchup(p,venues)});
   const shortlist=[false,true].flatMap(free=>deals.filter(p=>p.free===free).slice(0,3)).map(p=>({...detail(p),
-    cost:p.cost,free:p.free,gain:+p.gain.toFixed(1),replaces:p.replaced?.name}));
+    cost:p.cost,free:p.free,gain:+p.gain.toFixed(1),horizon:p.horizon,planGain:+p.planGain.toFixed(1),weekly:p.weekly?.map(n=>+n.toFixed(2)),replaces:p.replaced?.name}));
   return {result,deals,summary:{day:round.day,stage:packet.stage,marketAt:market.capturedAt,window:windowOpen(packet,now),
     captain:result.xi?.captain?.id,xi:result.xi?.lineup.map(p=>p.id),points:result.xi?.total.toFixed(1),
     scoresAt:result.scoredAt?new Date(result.scoredAt).toISOString():null,

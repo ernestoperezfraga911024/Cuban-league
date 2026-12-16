@@ -1,4 +1,5 @@
-import {plan} from './planner.mjs?v=291';
+import {outlook} from './market-view.mjs?v=300';
+import {plan} from './planner.mjs?v=300';
 import {icon} from './views.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
 import {euros} from './core.mjs?v=288';
@@ -21,7 +22,7 @@ function evidence(p,r,{escape,portrait},projection){
     <div class="dt-metrics"><div>Titular ahora<b>${p.probability==null?'—':p.probability+' %'}</b></div>
       <div>Titular en liga<b>${r.n?r.starts+'/'+r.n:'—'}</b></div><div>Últimos 4<b>${r.last?r.recent+'/'+r.last:'—'}</b></div>
       <div>Titular después<b>${r.estimate==null?'—':Math.round(100*r.estimate)+' %'}</b></div></div>
-    ${projection?'<p>Media posterior proyectada · <b>'+points(projection.normal.base)+' pts</b> por jornada sin brazalete.</p>':''}
+    ${outlook(p,projection,escape)}
     ${unavailable?'<p class="dt-caution">'+unavailable+' · Fuera de los planes de esta jornada.</p>':
       !p.supported||p.chance<.7||p.probability==null||p.scores.length<2?
         '<p class="dt-caution">Fuera de los planes por disponibilidad o falta de evidencia.</p>':''}
@@ -52,7 +53,7 @@ function efficiency(p,o,escape){
 function scenarios(p,o,escape){
   const returns=p.returns.map(r=>`<p class="dt-caution">Si vuelve ${escape(r.alert.name)} al once,
     la continuidad simulada de ${escape(r.player.name)} baja al ${Math.round(r.replacement.chance*100)} %.
-    El equipo sumaría ${points(r.sum)} pts (${delta(r.sum-p.sum)}).${p.later.lineup.some(q=>q.id===r.player.id)?'':' Ya quedaba fuera del once posterior.'}</p>`).join('');
+    El equipo sumaría ${points(r.sum)} pts (${delta(r.sum-p.sum)}).${p.weeks.some(w=>w.lineup.some(q=>q.id===r.player.id))?'':' Ya quedaba fuera del once posterior.'}</p>`).join('');
   const variance=p.high==null?'':`<p>Con ${names(p.rotation,escape)} de inicio en cada partido posterior,
     el equipo proyecta <b>${points(p.high)} pts</b>. Sin ${p.rotation.length===1?'él':'ellos'} en esos partidos,
     ${p.low==null?'no hay once completo con datos suficientes':points(p.low)+' pts'}. Son escenarios hipotéticos.</p>`;
@@ -87,7 +88,7 @@ function details(p,o,ui){
   const {sold,adds,xi,remaining,cost,total,later,sum}=p;
   const exit=current?.lineup.filter(q=>!xi.lineup.includes(q));
   const math=later?row('J'+day+' · Once y capitán',points(total)+' pts')+
-    row((horizon===2?'Jornada posterior':'Media de las '+(horizon-1)+' siguientes'),points(later.total)+' pts')+
+    p.weeks.map((w,i)=>row('J'+(day+i+1)+' · Once y capitán',points(w.total)+' pts')).join('')+
     row('Total estimado en '+period(o),points(sum)+' pts'):'';
   const account=row('Disponible tras reservar',euro(budget))+
     (sold?row('Venta de '+escape(sold.name),'+'+euro(p.income)):'')+
@@ -97,11 +98,11 @@ function details(p,o,ui){
     efficiency(p,o,escape);
   const shirts=`<p>J${day} · ${xi.formation} · Capitán <b>${captain(xi,escape)}</b>
     ${exit?.length?'<br>Dejan el once '+names(exit,escape)+'.':''}</p>${lineup(xi,adds,escape)}
-    ${later?`<p>Jornada posterior típica · ${later.formation} · Capitán <b>${captain(later,escape)}</b></p>${lineup(later,adds,escape)}`:''}`;
+    ${later?p.weeks.map((w,i)=>`<p>J${day+1+i} · ${w.formation} · Capitán <b>${captain(w,escape)}</b></p>${lineup(w,adds,escape)}`).join(''):''}`;
   const coverage=`${scenarios(p,o,escape)}
     ${p.avoided?`<p class="dt-ok">Vender a ${escape(p.avoided.name)} daría los mismos puntos y dejaría ${p.avoided.covered}/11 puestos con recambio fiable frente a ${11-p.fragile.length}/11.</p>`:''}`;
   return `<div class="dt-breakdown">
-    ${!later&&horizon>1?'<p class="dt-caution">Sin datos suficientes para proyectar el once completo. Solo se valora esta jornada.</p>':''}
+    ${!later&&horizon>1?'<p class="dt-caution">Sin datos suficientes para proyectar el once completo en todas las jornadas. Solo se valora esta jornada.</p>':''}
     ${comparison(p,p.alternative,escape)}
     ${fold('balance','Dinero y coste por punto',account)}
     ${fold('shield','¿Qué pasa si falta alguien?',coverage)}
@@ -137,7 +138,7 @@ function hero(o,ui){
   const {escape}=ui;
   const {prudent:p,top,leader,stay,best,hold,budget}=o;
   if(!p){
-    const note=best?'El máximo de esta jornada sin vender lo da '+names(best.adds,escape)+'.':
+    const note=best?(o.horizon>1?'No se puede proyectar un once completo para todo el periodo. ':'')+'El máximo de esta jornada sin vender lo da '+names(best.adds,escape)+'.':
       hold&&budget>=0?'No hay una mejora acreditada sin vender con estos filtros.':
       'No hay un plan viable sin venta adicional con este presupuesto y estos filtros.';
     return `<p class="dd-note">${note}</p>`;
@@ -219,7 +220,7 @@ export function results(o,ui){
     ${budget<0?'<p class="dt-caution">Faltan '+euro(-budget)+' para cubrir saldo y reserva antes de comprar.</p>':''}
     ${!o.eligible?'<p>Sin candidatos con pronóstico suficiente en esta vía.</p>':''}
     ${hero(o,ui)}
-    ${horizon>1&&(plans.length||o.prudent)?`<small class="dt-foot">${period(o)} = J${day} + ${horizon-1} ${horizon===2?'jornada estimada':'jornadas estimadas'} según el historial.${horizon>3?' Es una extrapolación.':''}</small>`:''}
+    ${horizon>1&&(plans.length||o.prudent)?`<small class="dt-foot">${period(o)} = J${day} + ${horizon-1} ${horizon===2?'jornada estimada':'jornadas estimadas'} según el historial, el rival y la localía.</small>`:''}
     ${rejected?`<details class="dt-reject"><summary>${icon('info')}Por qué descartaría ${names(rejected.adds,escape)}</summary>${comparison(rejected,rejected.alternative,escape)}</details>`:''}
     ${comparisonList(o,ui)}
     <small class="dt-foot">${o.count.toLocaleString('es-ES')} planes sin venta adicional. ${lost?'Sin '+escape(lost.name)+', '+(hold?points(hold.total)+' pts en la J'+day:'el once queda incompleto')+'.':''}</small>
@@ -256,7 +257,7 @@ export function mount(host,result,ui){
     </div><div>
     <label>¿Dónde buscar?<select data-dt="source"><option value="clause">Cláusulas</option>
       <option value="mixed">Cláusulas y libres</option><option value="free">Solo libres</option></select></label>
-    <label>¿Cuánto tiempo?<select data-dt="horizon">${[3,5].filter((h,i)=>!i||result.round.day<=35).map(h=>{
+    <label>¿Cuánto tiempo?<select data-dt="horizon">${[5,3].filter((h,i)=>!i||result.round.day<=35).map(h=>{
       const n=Math.min(h,39-result.round.day);
       return '<option value="'+h+'">'+(n===1?'Última jornada':n+' jornadas, incluida la actual')+'</option>';
     }).join('')}</select></label>
@@ -279,10 +280,10 @@ export function mount(host,result,ui){
     <details class="dt-help"><summary>Cómo se calcula</summary>
       <p>Probamos una o dos compras que entren en el once actual o en el posterior. Exigimos pronóstico de al menos el 70 %, dos notas y ninguna duda médica. Recalculamos formación y capitán sin modificar las notas de esta jornada.</p>
       <p>Habitual exige al menos 8 partidos conocidos, un 60 % de titularidades, dos de las últimas cuatro y ninguna señal de relevo. Las ausencias confirmadas cuentan como partidos sin titularidad. Los datos desconocidos quedan fuera.</p>
-      <p>Continuidad estima la frecuencia de salir de inicio en los dos partidos posteriores. Pondera el pronóstico actual al 75 % y la frecuencia histórica al 25 %. Se necesitan cinco registros y dos actuaciones. La titularidad de esta jornada se mantiene separada de esta estimación.</p>
+      <p>Continuidad estima la frecuencia de salir de inicio en las jornadas posteriores. Pondera el pronóstico actual al 75 % y la frecuencia histórica al 25 %. Se necesitan cinco registros y dos actuaciones. La titularidad de esta jornada se mantiene separada de esta estimación.</p>
       <p>Comparamos compañeros del mismo club y posición cuando un habitual figura de baja, en duda o con pocas opciones. El patrón de coincidencias por sí solo no confirma una sustitución ni la fecha de vuelta.</p>
       <p>Ahorro busca el menor coste a un punto o menos del objetivo. Si simulas una baja, el objetivo es recuperar el once inicial hasta donde alcance el presupuesto. Las alternativas idénticas se muestran una vez.</p>
-      <p>El total suma la jornada actual y las posteriores. En las posteriores combinamos la media al jugar y la media sin salir de inicio según la continuidad. Cada media se ajusta con tres observaciones de su posición. Se recalculan once y capitán. No se predicen rivales, fechas de alta ni nuevos precios.</p>
+      <p>El total suma la jornada actual y las posteriores. En las posteriores combinamos la media al jugar y la media sin salir de inicio según la continuidad. Cada media se ajusta con tres observaciones de su posición. En cada jornada se ajustan los puntos por localía y rival, y se recalculan once y capitán. La corrección es el 20 % del ajuste de calendario, ponderado por la continuidad. El partido se considera favorable si su posición promedia al menos 0,3 puntos más de lo habitual ante el rival y difícil si pierde al menos 0,3, tras ajustar por el tamaño de la muestra. Si el partido ya se jugó, no suma otra vez. Mantenemos los precios de la captura.</p>
       <p>Si el compañero vuelve a ser titular, se simula la frecuencia histórica juntos, suavizada con tres partidos de continuidad estimada. El escenario se muestra aparte. Una baja se prueba quitando a ese jugador y recomponiendo el once con los esquemas disponibles.</p>
       <p>A un punto o menos del máximo acumulado preferimos evitar una venta, cubrir más puestos, reducir rotaciones y gastar menos, en ese orden. La rentabilidad compara puntos extra y gasto neto frente a seguir sin comprar o el plan comparable más barato si falta un once.</p>
       <p>Un recambio fiable pasa el mismo filtro del 70 % que los fichajes. El riesgo alto señala falta total de recambios fiables, dependencia, continuidad inferior al 70 %, varias posibles rotaciones o rotación sin cobertura de todos los fichajes. El medio indica menos recambios o regularidad. El bajo exige once recambios posibles por separado y fichajes habituales. Una apuesta muestra el resultado si los jugadores de rotación se consolidan o faltan.</p>
