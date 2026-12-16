@@ -7,7 +7,7 @@ function directHealth(id,status='doubt',at=stamp,team='real-madrid'){
  return {team,player_id:id,published_at:at,payload:{season:'2026-27',team,matchday:13,id,name:id,status,source_label:status==='doubt'?'Duda':status==='injured'?'Lesionado':'Disponible',event_date:null,detail:'FutbolFantasy describe el estado físico actual de este jugador.',source:{id:'futbolfantasy',url:'https://www.futbolfantasy.com/laliga/equipos/real-madrid',fetched_at:at,source_updated_at:null}}};
 }
 test('direct physical evidence works without a news article, clears on availability and preserves percentages',()=>{
- const {dom,w,context}=browser();try{
+ const {dom,w,context}=browser({resumeNews:true});try{
   const p=publication('real-madrid'),id=p.players[0].id,before=JSON.stringify(p),row=directHealth(id);
   const c=context.create(p.team,[],null,true,[row]);assert.equal(c.badge({id}).textContent,'?');assert.match(c.detail({id}).textContent,/FutbolFantasy.*Revisado:/);
   w.CubanForecastPitch.render(w.document.getElementById('forecastPublicBody'),p,null,{playerContext:c});assert.equal(w.document.querySelector('.fp-player .fc-health').textContent,'?');assert.equal(JSON.stringify(p),before);
@@ -68,8 +68,9 @@ test('physical feed validates identities, domain, dates, state and pagination',a
 function news(id,status='doubt',day='2026-11-12',team='real-madrid'){
  return {key:id+'-'+status,visible:true,updated_at:stamp,published_at:stamp,payload:{season:'2026-27',team,category:'injury',certainty:'reported',title:'Situación del jugador',summary:'Resumen de prueba con una noticia publicada.',impact:'Pendiente de la próxima sesión.',players:[{id,name:id,health:{status,event_date:day,detail:'Información física de prueba, atribuida a la fuente.',refs:[source]}}],sources:[{name:'FutbolFantasy',url:source,fetched_at:stamp,published_label:day,published_at:null}]}};
 }
-function browser(){
+function browser({resumeNews=false}={}){
  const dom=new JSDOM(read('index.html'),{url:'https://preview.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
+ if(resumeNews)w.document.getElementById('news').removeAttribute('data-paused');
  for(const f of ['player-catalog.js','forecast-publish-core.js','forecast-round-config.js','forecast-round-core.js','forecast-pitch.js','forecast-context.js'])w.eval(read(f));
  w.Date.now=()=>Date.parse(stamp);
  return {dom,w,context:w.CubanForecastContext};
@@ -87,7 +88,7 @@ test('health belongs to the named player; partial training, an unrelated report 
  }finally{dom.window.close();}
 });
 test('only direct FF availability removes its icon; news updates leave the XI and percentages intact',()=>{
- const {dom,w,context}=browser();try{
+ const {dom,w,context}=browser({resumeNews:true});try{
   const p=publication('real-madrid'),player=p.players[0],before=JSON.stringify(p),injury=news(player.id,'injured','2026-11-11'),clear=news(player.id,'available');
   const old=structuredClone(injury);old.updated_at='2026-11-12T21:00:00Z'; // Import time is not the event date.
   const current=context.create('real-madrid',[old,clear],null,false,[directHealth(player.id,'available')]);
@@ -108,7 +109,7 @@ test('invalid, hidden, future and unreferenced health evidence never creates a m
  }finally{dom.window.close();}
 });
 test('club/player news uses safe text, source links and actual information/consultation dates',()=>{
- const {dom,context}=browser();try{
+ const {dom,context}=browser({resumeNews:true});try{
   const row=news('player');row.payload.title='<img src=x onerror=alert(1)>';row.payload.summary='<script>alert(1)</script>';
   const c=context.create('real-madrid',[row,news('foreign','doubt','2026-11-12','fc-barcelona')],null),host=dom.window.document.createElement('div');c.renderClub(host);
   assert.equal(host.querySelectorAll('.fc-story').length,1);assert.equal(host.querySelector('img,script'),null);assert.equal(host.querySelector('summary').textContent,row.payload.title);assert.equal(host.querySelector('a').rel,'noopener noreferrer');
@@ -118,7 +119,7 @@ test('club/player news uses safe text, source links and actual information/consu
  }finally{dom.window.close();}
 });
 test('rest of squad uses active catalog identities, excludes all XI and supports keyboard detail/return',async()=>{
- const {dom,w,context}=browser();try{
+ const {dom,w,context}=browser({resumeNews:true});try{
   w.fetch=async()=>({ok:true,json:async()=>JSON.parse(read('catalog/players.json'))});const catalog=await w.CubanLeaguePlayerCatalog.load(),p=publication('real-madrid');
   const reserve=catalog.players.find(x=>x.active&&x.clubId===p.team&&!p.players.some(y=>y.id===x.id));assert.ok(reserve);
   const rows=[news(p.players[0].id),news(reserve.id,'injured')],host=w.document.getElementById('forecastPublicBody');
@@ -149,7 +150,7 @@ function setup(w,fetch){w.CUBAN_LEAGUE_SUPABASE={url:'https://db.test',publishab
 async function settle(){await tick();await tick();await tick();}
 
 test('the XI appears while selected-club context is unresolved, without waiting for its timeout',async()=>{
- const {dom,w}=browser();try{
+ const {dom,w}=browser({resumeNews:true});try{
   const calls=[],pending=[];
   setup(w,(u,{signal})=>{calls.push(String(u));if(String(u).includes('forecast_season_public'))return Promise.resolve(serve(u));return new Promise(resolve=>pending.push({resolve,signal,u}));});
   assert.equal(calls.length,0);w.document.body.dataset.section='forecasts';await settle();
@@ -162,7 +163,7 @@ test('the XI appears while selected-club context is unresolved, without waiting 
 });
 
 test('FF icons remain independent of paged news and do not require a medical news scan',async()=>{
- const {dom,w}=browser();try{
+ const {dom,w}=browser({resumeNews:true});try{
   const p=publication('real-madrid'),injured=p.players[0].id,available=p.players[1].id;
   const old=news(injured,'injured','2026-10-01');old.updated_at='2026-10-01T20:00:00Z';
   const before=news(available,'injured','2026-10-02');before.updated_at='2026-10-02T20:00:00Z';
@@ -196,7 +197,7 @@ test('switching clubs cancels context; late responses cannot update the new club
 });
 
 test('FF icon loading succeeds when news fails, and health failure never falls back to article status',async()=>{
- const {dom,w}=browser();try{
+ const {dom,w}=browser({resumeNews:true});try{
   const p=publication('real-madrid'),id=p.players[0].id,forecasts=feed(),before=JSON.stringify(forecasts);let failHealth=false,failNews=true;
   setup(w,async u=>String(u).includes('forecast_health_public')&&failHealth?{ok:false,json:async()=>[]}:
    serve(u,{forecasts,articles:[news(id,'injured')],physical:[directHealth(id,'doubt')],failNews}));
@@ -210,7 +211,7 @@ test('FF icon loading succeeds when news fails, and health failure never falls b
 });
 
 test('refresh clears withdrawn news and XI, and news errors do not remove the current XI',async()=>{
- const {dom,w}=browser();try{
+ const {dom,w}=browser({resumeNews:true});try{
   let forecasts=feed(),articles=[news(publication('real-madrid').players[0].id,'injured')],failNews=false,failForecast=false;
   setup(w,async u=>serve(u,{forecasts,articles,failNews,failForecast}));w.document.body.dataset.section='forecasts';await settle();assert.equal(w.document.querySelectorAll('.fc-club-news .fc-story').length,1);
   const madrid=forecasts.find(x=>x.team==='real-madrid');madrid.status='withdrawn';madrid.payload=null;w.document.getElementById('forecastPublicReload').click();await settle();assert.equal(w.document.querySelectorAll('.fp-player').length,0);assert.equal(w.document.querySelectorAll('.fc-club-news .fc-story').length,1);
@@ -221,7 +222,7 @@ test('refresh clears withdrawn news and XI, and news errors do not remove the cu
 });
 
 test('context arrivals preserve an opened player and the keyboard focus',async()=>{
- const {dom,w}=browser();try{
+ const {dom,w}=browser({resumeNews:true});try{
   const pending=[],p=publication('real-madrid'),articles=[news(p.players[0].id,'injured')];
   setup(w,async(u)=>String(u).includes('forecast_season_public')?serve(u):new Promise(resolve=>pending.push({resolve,u})));
   w.document.body.dataset.section='forecasts';await settle();const button=w.document.querySelector('[data-player-id="'+p.players[0].id+'"]');button.click();await tick();const detail=w.document.querySelector('.fp-detail'),back=detail.querySelector('.fp-link');back.focus();
@@ -234,12 +235,12 @@ test('context arrivals preserve an opened player and the keyboard focus',async()
 test('entry points and service worker ship the same version; context CSS parses',()=>{
  const index=read('index.html'),sw=read('sw.js'),css=read('forecast-context.css');
  assert.ok(read('admin.html').includes(index.match(/forecast-context\.css\?v=[^"]+/)[0]));
- for(const [asset,version] of Object.entries({'forecast-context.js':'238-20261116-ff-icons','forecast-round-core.js':'282-20261215-alternative','forecast-publish-core.js':'282-20261215-alternative','forecast-context.css':'267-20261212-health-badges','forecast-layout-repair.js':'225-20261114','forecast-pitch.js':'265-20261208-club-weights','forecast-season-public.js':'226-20261114'})){assert.ok(index.includes(asset+'?v='+version));assert.ok(sw.includes(asset+'?v='+version));}
+ for(const [asset,version] of Object.entries({'forecast-context.js':'296-20261215-ficha','forecast-round-core.js':'282-20261215-alternative','forecast-publish-core.js':'282-20261215-alternative','forecast-context.css':'267-20261212-health-badges','forecast-layout-repair.js':'225-20261114','forecast-pitch.js':'296-20261215-ficha','forecast-season-public.js':'226-20261114'})){assert.ok(index.includes(asset+'?v='+version));assert.ok(sw.includes(asset+'?v='+version));}
  assert.ok(index.indexOf('forecast-context.js')<index.indexOf('forecast-season-public.js'));assert.match(sw,/\|context\|/);assert.ok(require('rrweb-cssom').parse(css).cssRules.length>10);assert.match(css,/@media\(max-width:350px\)/);
 });
 
 test('an optional set-piece failure leaves the XI, news and player details usable',async()=>{
- const {dom,w}=browser();try{
+ const {dom,w}=browser({resumeNews:true});try{
   const p=publication('real-madrid');let attempts=0;
   w.CubanSetPieces={mount(){attempts++;throw Error('Optional panel unavailable');}};
   setup(w,async u=>serve(u,{articles:[news(p.players[0].id,'injured')]}));
@@ -249,5 +250,67 @@ test('an optional set-piece failure leaves the XI, news and player details usabl
   const player=w.document.querySelector('.fp-player');player.click();await tick();
   assert.equal(w.document.querySelector('.fp-detail').hidden,false);
   w.document.querySelector('.fp-detail .fp-link').click();assert.equal(w.document.querySelector('.fp-detail').hidden,true);
+ }finally{dom.window.close();}
+});
+
+test('paused news leaves no situation block, archived text or news requests for starters and reserves',async()=>{
+ const {dom,w,context}=browser();try{
+  const doc=w.document,host=doc.getElementById('forecastPublicBody'),forecasts=feed(),calls=[];
+  assert.equal(doc.getElementById('news').dataset.paused,'true');
+  const p=forecasts.find(r=>r.team==='real-madrid').payload,starter=p.players[2],reserve=starter.alternative;
+  const articles=[news(starter.id),news(reserve.id)],physical=[directHealth(starter.id,'injured'),directHealth(reserve.id)];
+  const catalog={players:[{id:reserve.id,displayName:reserve.name,active:true,clubId:p.team,position:'DF'}],playersById:new Map()};
+  function checkSheets(){
+   assert.equal(host.querySelectorAll('.fp-player').length,11);
+   assert.equal(host.querySelector('.fc-club-news,.fc-story'),null);
+   for(const [player,icon] of [[starter,'+'],[reserve,'?']]){
+    const button=host.querySelector('[data-player-id="'+player.id+'"]');
+    assert.equal(button.querySelector('.fc-health').textContent,icon);
+    button.click();
+    const detail=host.querySelector('.fp-detail');
+    assert.equal(detail.hidden,false);
+    assert.equal(detail.querySelector('h3').textContent,player.name);
+    assert.equal(detail.querySelector('.fc-player-context,.fc-story,.fc-load-more'),null);
+    assert.doesNotMatch(detail.textContent,/Su situación|noticias|Revisado:|describe el estado físico|Resumen de prueba|\bnull\b/i);
+    if(player===starter){
+     assert.match(detail.querySelector('.fp-detail-prob').textContent,/60%/);
+     assert.ok(detail.querySelector('.fp-alternative').textContent.includes(reserve.name));
+    }
+    detail.querySelector('.fp-link').click();assert.equal(doc.activeElement,button);
+   }
+  }
+  const cached=context.create(p.team,articles,catalog,false,physical);
+  w.CubanForecastPitch.render(host,p,catalog,{playerContext:cached});cached.renderClub(host);
+  checkSheets();
+  setup(w,async u=>{calls.push(new URL(u).pathname);return serve(u,{forecasts,articles,physical});});
+  w.CubanLeaguePlayerCatalog.load=async()=>catalog;
+  doc.body.dataset.section='forecasts';await settle();
+  checkSheets();
+  host.querySelector('.fp-player').click();await settle();
+  assert.equal(host.querySelector('.fc-player-context,.fc-story'),null);
+  assert.deepEqual(calls,['/rest/v1/forecast_season_public','/rest/v1/forecast_health_public']);
+ }finally{dom.window.close();}
+});
+
+test('retrying a failed health feed restores icons without reopening paused content',async()=>{
+ const {dom,w}=browser();try{
+  const doc=w.document,host=doc.getElementById('forecastPublicBody');
+  const id=publication('real-madrid').players[0].id,calls=[];
+  let fail=true;
+  setup(w,async u=>{
+   const path=new URL(u).pathname;calls.push(path);
+   if(fail&&path.endsWith('forecast_health_public'))return {ok:false};
+   return serve(u,{articles:[news(id)],physical:[directHealth(id)]});
+  });
+  doc.body.dataset.section='forecasts';await settle();
+  const retry=host.querySelector('[data-context-action="retry-health"]');
+  assert.ok(retry);assert.equal(host.querySelector('.fc-health,.fc-club-news'),null);
+  fail=false;retry.click();await settle();
+  assert.equal(retry.isConnected,false);
+  const button=host.querySelector('[data-player-id="'+id+'"]');
+  assert.equal(button.querySelector('.fc-health').textContent,'?');
+  button.click();await settle();
+  assert.equal(host.querySelector('.fc-player-context,.fc-story,.fc-club-news'),null);
+  assert.deepEqual(calls,['/rest/v1/forecast_season_public','/rest/v1/forecast_health_public','/rest/v1/forecast_health_public']);
  }finally{dom.window.close();}
 });

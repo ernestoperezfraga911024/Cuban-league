@@ -1,6 +1,8 @@
 /* Public club news; independent FutbolFantasy health icons never change forecasts. */
 (() => {
  'use strict';
+ // Use the same pause as the public news tab. The FF badges have their own feed.
+ const newsPaused=()=>document.getElementById('news')?.dataset.paused==='true';
  const labels={doubt:'En duda',injured:'Lesionado',available:'Disponible'};
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
  const date=s=>s!=null&&Number.isFinite(new Date(s).getTime())?new Intl.DateTimeFormat('es',{dateStyle:'short',timeStyle:'short',timeZone:'America/New_York'}).format(new Date(s))+' Miami':'';
@@ -89,7 +91,8 @@
   box.append(links,el('small','Información: '+p.sources.map(s=>s.published_label||date(s.published_at)||'Fecha no indicada').filter((x,i,a)=>a.indexOf(x)===i).join(' · ')));return box;
  }
  function create(team,rows,catalog,unavailable=false,physical=[],healthUnavailable=false){
-  const clubRows=rows.filter(r=>validRow(r)&&r.payload.team===team).sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
+  const paused=newsPaused();
+  const clubRows=paused?[]:rows.filter(r=>validRow(r)&&r.payload.team===team).sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
   const physicalRows=physical.filter(r=>r.team===team);
   const state=id=>currentHealth(clubRows,id,physicalRows);
   const playerRows=id=>clubRows.filter(r=>r.payload.players.some(p=>p.id===id));
@@ -97,7 +100,9 @@
    rosterAvailable:Array.isArray(catalog?.players),
    roster:(catalog?.players||[]).filter(p=>p.active&&p.clubId===team).map(p=>({id:p.id,name:p.displayName,position:p.position})),
    badge(player){const h=state(player.id);if(!h||h.status==='available')return null;const b=el('span',h.status==='injured'?'+':'?','fc-health '+h.status);b.title=labels[h.status]+' · Información del '+(h.direct?date(h.fetched_at):h.event_date.split('-').reverse().join('/'));b.setAttribute('role','img');b.setAttribute('aria-label',labels[h.status]);return b;},
-   detail(player){const box=el('section',null,'fc-player-context'),h=state(player.id),related=playerRows(player.id);box.append(el('h4','Su situación'));
+   detail(player){
+    if(paused)return null;
+    const box=el('section',null,'fc-player-context'),h=state(player.id),related=playerRows(player.id);box.append(el('h4','Su situación'));
     if(healthUnavailable)box.append(el('small','No se pudo consultar el estado físico de FutbolFantasy.'));
     if(unavailable)box.append(el('p','No se pudieron cargar las noticias. Pulsa Actualizar.'));
     if(h){box.append(el('strong',labels[h.status],'fc-health-label '+h.status),el('p',h.detail));
@@ -109,7 +114,9 @@
     const shown=related.slice(0,5);if(h?.row&&!shown.includes(h.row))shown.push(h.row);
     for(const row of shown)box.append(story(row));return box;
    },
-   renderClub(host){const box=el('section',null,'fc-club-news');box.append(el('h3','Noticias del equipo'));
+   renderClub(host){
+    if(paused)return;
+    const box=el('section',null,'fc-club-news');box.append(el('h3','Noticias del equipo'));
     if(unavailable)box.append(el('p','No se pudieron cargar las noticias. Pulsa Actualizar.'));
     else if(!clubRows.length)box.append(el('p','Sin noticias publicadas por ahora.'));
     else {for(const row of clubRows.slice(0,5))box.append(story(row));if(clubRows.length>5){const more=el('details',null,'fc-more');more.append(el('summary','Ver '+(clubRows.length-5)+' noticias anteriores'));for(const row of clubRows.slice(5))more.append(story(row));box.append(more);}}
@@ -120,12 +127,13 @@
 
  function createLazy(team,catalog,{signal}={}){
   assertTeam(team);
+  const paused=newsPaused();
   const controller=new AbortController(),life=controller.signal,abort=()=>controller.abort();
   if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
   const makePage=()=>({rows:[],cursor:null,hasMore:false,busy:false,error:false,appendFailed:false,status:'idle'});
   const club=makePage(),players=new Map(),views=new Set(),clubViews=new Set(),baseLabels=new WeakMap();
   const medical={physical:[],status:'idle',error:false};
-  let host=null,started=false;
+  let host=null,started=false,healthWarning=null;
   const roster=(catalog?.players||[]).filter(p=>p.active&&p.clubId===team).map(p=>({id:p.id,name:p.displayName,position:p.position}));
   const state=id=>medical.status==='ready'?currentHealth(null,id,medical.physical):null;
   const active=box=>!life.aborted&&box.isConnected&&host?.contains(box);
@@ -186,6 +194,14 @@
   });}
   function refresh(){
    if(life.aborted)return;refreshBadges();
+   if(paused){
+    // Keep the independent retry available if the icon feed fails.
+    healthWarning?.remove();healthWarning=null;
+    if(medical.error&&host?.isConnected){
+     healthWarning=el('div');healthNotice(healthWarning);host.append(healthWarning);
+    }
+    return;
+   }
    for(const view of views){if(active(view.box))renderPlayer(view.box,view.player);else if(!view.box.isConnected)views.delete(view);}
    for(const box of clubViews){if(active(box))renderClubView(box);else if(!box.isConnected)clubViews.delete(box);}
   }
@@ -205,11 +221,20 @@
   }
   return {
    rosterAvailable:Array.isArray(catalog?.players),roster,badge,
-   detail(player){if(!players.has(player.id))players.set(player.id,makePage());const box=el('section',null,'fc-player-context');views.add({box,player});renderPlayer(box,player);const page=players.get(player.id);if(page.status==='idle')queueMicrotask(()=>{if(active(box))loadPage(page,player.id);});return box;},
-   renderClub(parent){const box=el('section',null,'fc-club-news');clubViews.add(box);renderClubView(box);parent.append(box);},
+   detail(player){
+    if(paused)return null;
+    if(!players.has(player.id))players.set(player.id,makePage());
+    const box=el('section',null,'fc-player-context');views.add({box,player});renderPlayer(box,player);
+    const page=players.get(player.id);
+    if(page.status==='idle')queueMicrotask(()=>{if(active(box))loadPage(page,player.id);});
+    return box;
+   },
+   renderClub(parent){
+    if(paused)return;
+    const box=el('section',null,'fc-club-news');clubViews.add(box);renderClubView(box);parent.append(box);},
    attach(parent){host=parent;refreshBadges();},
-   start(){if(started||life.aborted)return;started=true;loadPage(club);loadMedical();},
-   stop(){abort();signal?.removeEventListener('abort',abort);views.clear();clubViews.clear();host=null;}
+   start(){if(started||life.aborted)return;started=true;if(!paused)loadPage(club);loadMedical();},
+   stop(){abort();signal?.removeEventListener('abort',abort);views.clear();clubViews.clear();healthWarning?.remove();host=null;}
   };
  }
  window.CubanForecastContext={load,loadHealthNews,loadHealth,create,createLazy,health,currentHealth,validHealth,validRow};
