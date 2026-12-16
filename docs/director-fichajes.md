@@ -1,6 +1,8 @@
 # Fichajes y continuidad · 2026/27
 
-Primera versión para el perfil privado de Ernesto. El simulador usa la captura deportiva ya cargada en el Director y el once Equilibrado, sin precios hipotéticos del simulador de capitán. El saldo de prueba empieza en cero. El ingreso de una salida se propone según la cláusula y se puede corregir. Si el ingreso ya está en el saldo, hay que dejarlo en cero. Los datos editables se mantienen en memoria. No se envían ofertas, operaciones ni solicitudes a modelos.
+Los 19 participantes activos pueden abrir Fichajes desde el Director de su propio perfil. El simulador usa la plantilla seleccionada, la captura deportiva ya cargada y el once Equilibrado, sin precios hipotéticos del simulador de capitán. El saldo de prueba es manual, empieza en cero y es independiente de Cláusulas y Libres. El ingreso de una salida se propone según la cláusula y se puede corregir. Si el ingreso ya está en el saldo, hay que dejarlo en cero.
+
+Los datos editables se mantienen en memoria. En los perfiles de liga se borran al cerrar el Director. El acceso privado de Ernesto se conserva y su simulación se borra al cerrar el perfil. La comparación no envía importes, ofertas, operaciones ni solicitudes a modelos.
 
 ## Regularidad
 

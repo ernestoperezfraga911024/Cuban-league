@@ -251,7 +251,7 @@ export function mount(host,result,ui){
       <label>Reservar (M)<input autocomplete="off" inputmode="decimal" data-dt="reserve" value="0"></label>
     </div>
     <label hidden>Ingreso por salida (M)<input autocomplete="off" inputmode="decimal" data-dt="credit" value="0"></label>
-    <small>Importes en millones. Si ya cobraste la salida y está en el saldo, deja el ingreso en cero.</small>
+    <small>${result.participantId>1?'El saldo es manual y se borra al cerrar el Director. ':'Importes en millones. '}Si ya cobraste la salida y está en el saldo, deja el ingreso en cero.</small>
     <div class="dt-budget"><span>Para fichar</span><b data-dt="available" aria-live="polite"></b></div>
     </div><div>
     <label>¿Dónde buscar?<select data-dt="source"><option value="clause">Cláusulas</option>

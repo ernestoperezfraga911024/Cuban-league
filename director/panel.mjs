@@ -89,10 +89,10 @@ const markup=participant=>`
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
-    ${participant?'':'<button type="button" data-view="transfers">Fichajes</button>'}
+    <button type="button" data-view="transfers">Fichajes</button>
     <button type="button" data-view="challenge">Desafío</button>
   </div>
-  ${participant?'':'<section class="dt" data-area="transfers" hidden></section>'}
+  <section class="dt" data-area="transfers" hidden></section>
   <section class="dc" data-area="challenge" hidden></section>
   <section class="dd-coach" data-area="coach" hidden>
     <div><b id="dd-style-title">Estilo del entrenador</b><span data-text="projection"></span></div>
@@ -200,10 +200,10 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   let planner,refreshPlan;
   function resetTransfers(){
     planner?.abort();planner=refreshPlan=null;
-    if(transfers){transfers.hidden=true;transfers.replaceChildren();}
+    transfers.hidden=true;transfers.replaceChildren();
   }
   async function openTransfers(){
-    if(!transfers||signal.aborted||!result)return;
+    if(signal.aborted||!result)return;
     if(record.parentElement!==extras)area('price').before(record);
     panel.dataset.mode=mode;
     for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===mode));
@@ -213,7 +213,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const task=planner=new AbortController();
     transfers.textContent='Preparando las opciones de fichaje…';
     try{
-      const ui=await import('./transfers.mjs?v=292');
+      const ui=await import('./transfers.mjs?v=296');
       if(task.signal.aborted)return;
       // Rebuild from observed market values if the pitch has hypothetical prices.
       const originalMarket=prices.size?analyze(base):original;
@@ -257,7 +257,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   async function openChallenge(){
     if(!archive||signal.aborted)return;
-    if(transfers)transfers.hidden=true;
+    transfers.hidden=true;
     mode='challenge';duel=false;duelIds=[];
     panel.dataset.mode=mode;
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
@@ -328,12 +328,12 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     if(!result)return;
     challenge.hidden=true;
-    if(mode==='transfers'&&transfers){
+    if(mode==='transfers'){
       if(Date.now()>=result.round.start){void load(true);return;}
       void openTransfers();
       return;
     }
-    if(transfers)transfers.hidden=true;
+    transfers.hidden=true;
     if(record.parentElement!==extras)area('price').before(record);
     output.hidden=extras.hidden=find('text="scenario"').hidden=false;
     const {round,own}=original;
@@ -626,7 +626,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const {view,act}=button.dataset;
     if(act==='refresh'){void load(true);return;}
     if(view==='challenge'&&archive&&!result){void openChallenge();return;}
-    if(!result||challenge.contains(button)||transfers?.contains(button))return;
+    if(!result||challenge.contains(button)||transfers.contains(button))return;
     if(Date.now()>=result.round.start){void load(true);return;}
     if(button.dataset.style){
       const next=button.dataset.style;
