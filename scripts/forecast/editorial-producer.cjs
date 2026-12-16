@@ -6,10 +6,9 @@ const {evaluate, selectAuthors, aggregate, SELECTION_POLICY, SIGNAL_POLICY} = re
 const {isDeepStrictEqual: same} = require('node:util');
 const {orderSelection} = require('./lineup-layout.cjs');
 const {applyJ17Tiebreak} = require('./j17-tiebreak.cjs');
-const {rankWithBenchPenalty} = require('./selection-priority.cjs');
+const {chooseFormation,SHAPES} = require('./dynamic-formation.cjs');
 const {clubWeights,WEIGHT_POLICY}=require('./source-weights.cjs');
 const BASE = ['futbolfantasy','jornadaperfecta','comuniate'];
-const SHAPES = ['4-2-3-1','4-4-2','4-3-3','3-5-2','5-3-2','3-4-3','3-4-2-1'];
 class EvidenceFailure extends Error {
   constructor(message) { super(message); this.name = 'EvidenceFailure'; }
 }
@@ -196,7 +195,9 @@ function compile(packet, review, roster, window) {
   requireThat(SHAPES.includes(chosen?.formation) && chosen.players?.length === 11 && new Set(chosen.players.map(p => p.id)).size === 11, 'Selección requiere once y formación admitida');
   const selected = new Set(chosen.players.map(p => p.id));
   requireThat([...selected].every(id => byId.has(id) && union.has(id)), 'Titular ajeno o sin señal de las fuentes');
-  const ordered = orderSelection(packet,chosen,resolve);
+  requireThat(votes.ballots===1 || !chosen.layout?.rows?.some(r=>r?.source==='predicted11'),
+    'Dibujo Predicted11 sin once validado del líder');
+  const reviewed = orderSelection(packet,chosen,resolve);
   const all = [...union];
   requireThat(all.length <= 50, 'Más de 39 candidatos: requiere revisión');
   for (const s of sources) s.player_observations = all.map(id => s.id === 'predicted11' ? {
@@ -216,18 +217,23 @@ function compile(packet, review, roster, window) {
     const probability = evaluate(assessment,weights,SIGNAL_POLICY).probability;
     raw.set(id,{id,name:byId.get(id).name,probability,reason:'Cálculo de titularidad según las fuentes y votos observados.',assessment});
   }
-  const {priority:baseline,evaluated,slots,adjustments} = rankWithBenchPenalty(
-    ordered.players,raw,message=>requireThat(false,team+': '+message));
+  const {formation,ordered,comparison,priority:baseline,evaluated,slots,adjustments} =
+    chooseFormation(packet,review,resolve,raw,sources,reviewed,message=>requireThat(false,team+': '+message));
   const gaps = checkUncovered(packet,review,resolve,baseline,evaluated,ordered);
   const priority = applyJ17Tiebreak(f,baseline,evaluated);
   const finalSelected = new Set(priority.players.map(p=>p.id));
-  const shape = chosen.formation.split('-').map(Number);
+  const shape = formation.split('-').map(Number);
   const missingAlternatives=priority.players.filter(choice=>evaluated.get(choice.id).probability<70&&!gaps.has(choice.id)&&
     (!evaluated.has(choice.alternative_id)||choice.id===choice.alternative_id));
-  requireThat(!missingAlternatives.length,missingAlternatives.map(choice=>{
-    const player=evaluated.get(choice.id);
-    return `${team}: falta alternativa evaluada para ${player.name} (${player.probability}%)`;
-  }).join('; '));
+  if(missingAlternatives.length) {
+    const error=new EvidenceFailure(missingAlternatives.map(choice=>{
+      const player=evaluated.get(choice.id);
+      return `${team}: falta alternativa evaluada para ${player.name} (${player.probability}%)`;
+    }).join('; '));
+    error.issues=[{code:'formation_alternative_review',comparison,formation,
+      pending:missingAlternatives.map(p=>p.id),players:ordered.players,rows:ordered.audit.rows}];
+    throw error;
+  }
   const players = priority.players.map((choice,i) => {
     const player = evaluated.get(choice.id), slot = i + 1;
     const position=slot === 1 ? 'GK' : slot <= 1 + shape[0] ? 'DF' : slot > 11 - shape.at(-1) ? 'FW' : 'MF';
@@ -247,14 +253,14 @@ function compile(packet, review, roster, window) {
   const payload = {schema_version:4,season:f.season,team,fixture_key:f.key,home:f.home,away:f.away,
     opponent:team === f.home ? f.away : f.home,matchday:f.matchday,kickoff_at:expected.kickoff_at,
     probability_kind:'editorial_uncalibrated',publication_allowed:false,status:'draft',method_version:'editorial-v6',
-    signal_policy:SIGNAL_POLICY,weight_policy:WEIGHT_POLICY,source_weights:weights,limitations,sources,proposal:{formation:chosen.formation,players,candidates}};
+    signal_policy:SIGNAL_POLICY,weight_policy:WEIGHT_POLICY,source_weights:weights,limitations,sources,proposal:{formation,players,candidates}};
   payload.bench_slots = slots;
   if (priority.pairs) payload.j17_pairs = priority.pairs;
   requireThat(jsonbByteLength(payload) <= 65536, 'Payload supera 64 KiB en formato JSONB del servidor');
   // Geometry belongs to the reviewed slot. A promotion takes that same slot,
   // without mirroring/reordering other positions or inventing coordinates.
   let offset=0;
-  const layout={...ordered.audit,bench_adjustments:adjustments,promotions:priority.promotions,rows:ordered.audit.rows.map(row=>{
+  const layout={...ordered.audit,comparison,bench_adjustments:adjustments,promotions:priority.promotions,rows:ordered.audit.rows.map(row=>{
     const ids=priority.players.slice(offset,offset+row.ids.length).map(p=>p.id);offset+=row.ids.length;
     return {...row,source_slot_ids:row.ids,ids};
   })};

@@ -1,5 +1,25 @@
 # Revisión íntegra de evidencia por club
 
+## Formación dinámica · 16/12/2026
+
+Después de inspeccionar cada paquete nuevo, preparar la revisión con las
+identidades, todas las alternativas y una formación completa respaldada por
+las coordenadas. Antes de entregar al puente ejecutar localmente
+`node scripts/forecast/inspect-review.cjs PAQUETE.json REVISION.json`.
+Consultar `formation_review`. La comparación elige el once base por suma de
+porcentajes, luego apoyos de titularidad y respaldo del sistema. Comprobar
+también las fuentes de `omitted`. Si un dibujo real carece de reconocimiento
+automático, revisarlo por filas con las coordenadas auténticas.
+
+Ante `formation_alternative_review`, revisar la formación ganadora indicada
+en `issues`, sus `players`, `rows` y los IDs de `pending`. Pasar las filas
+a `selection.layout.rows` y los jugadores a `selection.players` después de
+contrastarlos. Conservar todas las parejas y revisar cada ausencia antes
+de marcar `no_supported_alternative:true` en el jugador afectado. No copiar
+marcas de otros puestos ni ignorar errores. Repetir la inspección local
+antes del envío. No amplía la ventana ni la única corrección del puente.
+Registrar formación, cambios J17 y excepciones en checks como texto breve.
+
 **Nueva regla del17/11/2026:** ante un jugador ausente, investigar identidad y
 club, comprobar duplicados y añadir la ficha verificada al catálogo y roster.
 Está autorizado persistir esa alta y sus alias; la falta de catálogo por sí sola

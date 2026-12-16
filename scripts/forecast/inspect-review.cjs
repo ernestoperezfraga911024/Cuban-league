@@ -1,5 +1,5 @@
 'use strict';
-// Read-only evidence index. It neither validates a fixture nor chooses players.
+// Read-only evidence index and local producer preview for a supplied review.
 const fs=require('node:fs'),crypto=require('node:crypto');
 const {JSDOM,VirtualConsole}=require('jsdom');
 const catalog=require('../../catalog/players.json').players;
@@ -108,6 +108,16 @@ function inspectReview(request,{review=null,readFile=path=>fs.readFileSync(path)
  }
  const ballots=new Map();for(const prediction of p.predictions||[]){const names=prediction.data?.participacion?.map(x=>x.nombre?.trim()).sort()||[];const k=JSON.stringify([prediction.status,names]);if(!ballots.has(k))ballots.set(k,{status:prediction.status,names,author_ids:[]});ballots.get(k).author_ids.push(prediction.author_id);}
  report.ballots=[...ballots.values()];
+ if(review?.selection && request.window) {
+  const {compile}=require('./editorial-producer.cjs');
+  try {
+   const {layout,payload}=compile(p,review,roster,{...request.window,observedAt:new Date().toISOString()});
+   report.formation_review={...layout.comparison,formation:payload.proposal.formation,
+    rows:layout.rows,promotions:layout.promotions,players:payload.proposal.players.map(({id,probability,alternative})=>({id,probability,alternative:alternative?.id||null}))};
+  } catch(error) {
+   report.formation_review={error:error.message,issues:error.issues||[]};
+  }
+ }
  return report;
 }
 if(require.main===module){

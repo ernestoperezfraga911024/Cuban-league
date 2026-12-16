@@ -226,6 +226,25 @@ test('runner verifies a reviewed gap before saving and reports it for checks',as
 });
 test('saved draft delivers unchanged without collecting or re-evaluating legacy method',async()=>{
  const r=await runMock({initial:'saved'});assert.equal(r.collected,0);assert.deepEqual(r.calls,['deliver','finish']);assert.equal((await r.gateway.state()).draft.payload.method_version,'editorial-v4');
+ assert.equal(r.result.teams[0].formation_comparison,undefined);
+});
+test('new comparisons stay private and a different server shape or XI order prevents saving',async()=>{
+ const fresh=await runMock({});
+ assert.equal(fresh.result.teams[0].formation_comparison.policy,'dynamic-formation-v1');
+ assert.equal((await fresh.gateway.state()).draft.payload.formation_comparison,undefined);
+ for(const wrong of ['shape','order']){
+  const m=mockGateway({}),validate=m.gateway.validate;
+  m.gateway.validate=async(...args)=>{
+   const r=structuredClone(await validate(...args));
+   if(wrong==='shape')r.projection.formation='5-3-2';
+   else r.projection.players.reverse();
+   return r;
+  };
+  const result=await runSeason({gateway:m.gateway,makeCollector:async()=>({
+    reader:{close(){},stats(){return{}}},collector:{collect:async()=>m.x.packet}}),reviewTeam:async()=>m.x.review});
+  assert.match(result.teams[0].reason,/formación y el orden/);
+  assert.ok(!m.calls.includes('save')&&!m.calls.includes('deliver'));
+ }
 });
 test('unfinished review stays missing, lost delivery stays saved, corrupt public row cannot count as verified',async()=>{
  const m=await runMock({},()=>({deferred:true,reason:'Falta terminar la revisión editorial.'}));assert.equal(m.result.counts.missing,1);assert.deepEqual(m.calls,['finish']);

@@ -32,4 +32,4 @@ function applyJ17Tiebreak(fixture, priority, evaluated) {
   }
   return {players, promotions, pairs};
 }
-module.exports = {applyJ17Tiebreak};
+module.exports = {applyJ17Tiebreak, starterSupport};

@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-15",
+  "updated_on": "2026-12-16",
   "incidents": [
+    {
+      "code": "forecast-first-formation-bias",
+      "status": "regression-tested-awaiting-run",
+      "flow": "forecasts",
+      "failure": "J17 del Atlético. El 4-4-2 dejaba a Cardoso (67 %) fuera y alineaba a David (58 %).",
+      "cause": "La selección se optimizaba solo dentro del primer dibujo revisado.",
+      "prevention": "Comparar dibujos completos y verificados antes de aplicar el desempate. Exigir revisión de los relevos del ganador y confirmación de la formación y del orden por el servidor.",
+      "tests": ["tests/automation-forecast-formation.test.cjs", "tests/forecast-producer.test.cjs"],
+      "evidence": "Ensayo local sobre los 20 clubes del 16/12 a las 06:00 de Miami. Se mantienen 219 de 220 titulares. Pendiente de una nueva ejecución autorizada."
+    },
     {
       "code": "director-suspension-missing",
       "status": "regression-tested-awaiting-run",

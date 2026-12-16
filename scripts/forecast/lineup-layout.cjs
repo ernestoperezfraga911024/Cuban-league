@@ -1,8 +1,29 @@
 'use strict';
+const {createHash} = require('node:crypto');
 // Screen coordinates, never DOM enumeration order, define left/right.
 // This module does not select a formation, XI, probabilities or alternatives.
 class LayoutFailure extends Error {
   constructor(message) { super(message); this.name = 'LayoutFailure'; }
+}
+// Coordinates are part of the same club ballot, never a second P11 request.
+// The producer additionally requires aggregate() to accept that single ballot.
+function geometry(packet,source) {
+  if (source==='predicted11') {
+    const [vote]=packet.predictions||[];
+    if (packet.predictions?.length!==1 || vote.status!=='complete_unvalidated' ||
+        !vote.ballot_fetched_at || vote.data?.participacion?.length!==11) return null;
+    const points=vote.data.participacion.map(p=>{
+      const match=/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(p.jugador_posicion);
+      return {name:p.nombre?.trim(),kind:'starter',x:Number(match?.[1]),y:Number(match?.[2])};
+    });
+    if (!points.every(p=>p.name && p.x>=0 && p.x<=100 && p.y>=0 && p.y<=100)) return null;
+    return {points,sha256:createHash('sha256').update(JSON.stringify(vote.data.participacion)).digest('hex')};
+  }
+  if (!['futbolfantasy','jornadaperfecta','comuniate'].includes(source)) return null;
+  const captured=packet.layouts?.[source], doc=packet.docs[source==='comuniate'?'comuniate_team':source];
+  if (!doc || !captured || !Array.isArray(captured.points) || !/^[a-f0-9]{64}$/.test(doc.sha256) ||
+      captured.sha256!==doc.sha256 || captured.url!==doc.url || captured.fetched_at!==doc.fetched_at) return null;
+  return captured;
 }
 function inspectSelection(packet, selection, resolve, collectIssues = false) {
   const fail = message => { throw new LayoutFailure(`${packet.team}: colocación pendiente: ${message}`); };
@@ -17,10 +38,8 @@ function inspectSelection(packet, selection, resolve, collectIssues = false) {
     const priorAnchors=collectIssues?new Set(usedAnchors):null;
     try {
     const ref = selection.layout?.rows?.[row], source = ref?.source;
-    const captured = packet.layouts?.[source], doc = packet.docs[source];
-    if (!['futbolfantasy','jornadaperfecta'].includes(source) || !captured || !doc ||
-        captured.sha256 !== doc.sha256 || ref.sha256 !== doc.sha256 ||
-        captured.url !== doc.url || captured.fetched_at !== doc.fetched_at) fail(`fila ${row}: geometría sin cuerpo y fecha verificados`);
+    const captured = geometry(packet,source);
+    if (!captured || ref.sha256 !== captured.sha256) fail(`fila ${row}: geometría sin cuerpo y fecha verificados`);
     const choices = selection.players.slice(offset,offset+size), anchors = ref.anchors || [];
     if (!Array.isArray(anchors) || new Set(anchors.map(a=>a.id)).size !== anchors.length ||
         anchors.some(a=>!choices.some(p=>p.id===a.id))) fail(`fila ${row}: sustituciones ajenas o duplicadas`);
@@ -54,7 +73,7 @@ function inspectSelection(packet, selection, resolve, collectIssues = false) {
     if (new Set(placed.map(p=>p.point.x)).size !== size) fail(`fila ${row}: posiciones horizontales ambiguas; revisar otra fuente`);
     placed.sort((a,b)=>a.point.x-b.point.x);
     result.push(...placed.map(p=>p.choice));
-    audit.push({source,sha256:doc.sha256,ids:placed.map(p=>p.choice.id),anchors});
+    audit.push({source,sha256:captured.sha256,ids:placed.map(p=>p.choice.id),anchors});
     } catch (error) {
       if (!collectIssues || !(error instanceof LayoutFailure)) throw error;
       issues.push({row,message:error.message});
@@ -67,4 +86,4 @@ function inspectSelection(packet, selection, resolve, collectIssues = false) {
 }
 const orderSelection = (packet,selection,resolve) => inspectSelection(packet,selection,resolve);
 const diagnoseLayout = (packet,selection,resolve) => inspectSelection(packet,selection,resolve,true);
-module.exports = {orderSelection,diagnoseLayout,LayoutFailure};
+module.exports = {orderSelection,diagnoseLayout,LayoutFailure,geometry};

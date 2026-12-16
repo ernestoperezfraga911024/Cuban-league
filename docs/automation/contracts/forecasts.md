@@ -1,3 +1,12 @@
+## Formación dinámica · 16/12/2026
+
+En lecturas nuevas usar [dynamic-formation-v1](../../forecast-publish/selection-priority.md).
+Presentar un dibujo revisado y todas las parejas. Contrastar el resultado local
+del productor con [la lista de revisión](../review-checklist.md) antes de
+responder. La formación se elige antes del único desempate J17. El runner
+comprueba el sistema y el orden del once contra la proyección del servidor.
+No se modifica el flujo de saved, cierres o recuperación.
+
 ## Pesos por club desde el 08/12/2026
 
 En cada lectura nueva de probables, editorial-v6 usa el perfil `club-weights-v1` del equipo para titulares y candidatos. [Tabla aprobada de los 20 clubes](../../../data/forecast-club-weights-v1.json). Predicted11 aporta solo el once completo del líder de ese club. Si falta, se reparte su peso en proporción a los pesos de las tres fuentes disponibles. La proyección guarda los pesos nominales y la ficha muestra los efectivos. Las entregas ya guardadas conservan su versión original.
