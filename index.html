@@ -172,7 +172,7 @@
 @media(min-width:701px){#current .standings-switcher-secondary{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:701px) and (max-width:975px){#current .standings-switcher-secondary button{padding-inline:3px;font-size:.75rem}#current .standings-switcher-secondary .ui-icon{display:none}}
 </style><style id="paused-sections">.page[data-paused="true"]{display:none!important}</style><link rel="stylesheet" href="profile-views.css?v=280-20261214-director">
-<link rel="stylesheet" href="stadium.css?v=305-20261216-arranque">
+<link rel="stylesheet" href="stadium.css?v=307-20261216-archivo">
 <script src="stadium.js?v=305-20261216-arranque" defer></script>
 </head><body class="classic-mobile-nav f05-theme" data-section="home">
 <script>
@@ -606,12 +606,12 @@
 <div id="playerGrid" class="player-grid"></div></section>
 
 <section id="history" class="page">
-<div class="history-banner"><div><span class="eyebrow">ARCHIVO OFICIAL</span><h2>Historia</h2><p>Temporadas, rankings y grandes récords reunidos en un solo lugar.</p></div></div>
+<div class="archive-heading"><h2>Historia</h2><span id="archivePeriod"></span></div>
 
 <div class="history-hub-nav" role="tablist" aria-label="Secciones de Historia">
   <button type="button" id="historyHubSeasons" class="history-hub-tab" role="tab" aria-selected="false" aria-controls="historyViewSeasons" data-history-view="seasons">
     <span class="history-hub-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg></span>
-    <span><b>Temporadas</b><small>Clasificación de cada edición</small></span>
+    <span><b>Temporadas</b><small>Clasificación por edición</small></span>
   </button>
   <button type="button" id="historyHubHistorical" class="history-hub-tab active" role="tab" aria-selected="true" aria-controls="historyViewHistorical" data-history-view="historical">
     <span class="history-hub-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-landmark"></use></svg></span>
@@ -619,25 +619,24 @@
   </button>
   <button type="button" id="historyHubRecords" class="history-hub-tab" role="tab" aria-selected="false" aria-controls="historyViewRecords" data-history-view="records">
     <span class="history-hub-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-medal"></use></svg></span>
-    <span><b>Récords</b><small>Las grandes marcas de la liga</small></span>
+    <span><b>Récords</b><small>Marcas y reconocimientos</small></span>
   </button>
 </div>
 
 <div id="historyViewSeasons" class="history-hub-panel" role="tabpanel" aria-labelledby="historyHubSeasons" data-history-panel="seasons" hidden>
-  <div class="history-view-heading"><span class="history-view-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg></span><div><span class="eyebrow">ARCHIVO DE TEMPORADAS</span><h2>Consulta cada edición</h2><p>Selecciona una temporada para consultar su clasificación final.</p></div></div>
-  <div class="section-head history-season-selector"><div><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg></span><span>Resultados por temporada</span></h2></div><select id="seasonSelect" aria-label="Seleccionar temporada"></select></div>
+  <div class="section-head history-season-selector"><div><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg></span><span>Temporada</span></h2></div><select id="seasonSelect" aria-label="Seleccionar temporada"></select></div>
   <div id="seasonContent"></div>
 </div>
 
 <div id="historyViewHistorical" class="history-hub-panel active" role="tabpanel" aria-labelledby="historyHubHistorical" data-history-panel="historical">
 <div class="subtabs history-subtabs" role="tablist" aria-label="Clasificaciones históricas">
-  <button type="button" id="historyTabPremium" class="subtab active" role="tab" aria-selected="true" aria-controls="historyPremiumPanel" tabindex="0" data-hist="premium"><svg class="ui-icon" aria-hidden="true"><use href="#icon-landmark"></use></svg><span>Ranking general</span></button>
-  <button type="button" id="historyTabPoints" class="subtab" role="tab" aria-selected="false" aria-controls="historyPointsPanel" tabindex="-1" data-hist="points"><svg class="ui-icon" aria-hidden="true"><use href="#icon-chart"></use></svg><span>Puntos acumulados</span></button>
-  <button type="button" id="historyTabPalmares" class="subtab" role="tab" aria-selected="false" aria-controls="historyPalmaresPanel" tabindex="-1" data-hist="palmares"><svg class="ui-icon" aria-hidden="true"><use href="#icon-medal"></use></svg><span>Palmarés total</span></button>
+  <button type="button" id="historyTabPremium" class="subtab active" role="tab" aria-selected="true" aria-controls="historyPremiumPanel" tabindex="0" data-hist="premium"><svg class="ui-icon" aria-hidden="true"><use href="#icon-landmark"></use></svg><span>Ranking<span class="tab-detail"> general</span></span></button>
+  <button type="button" id="historyTabPoints" class="subtab" role="tab" aria-selected="false" aria-controls="historyPointsPanel" tabindex="-1" data-hist="points"><svg class="ui-icon" aria-hidden="true"><use href="#icon-chart"></use></svg><span>Puntos<span class="tab-detail"> acumulados</span></span></button>
+  <button type="button" id="historyTabPalmares" class="subtab" role="tab" aria-selected="false" aria-controls="historyPalmaresPanel" tabindex="-1" data-hist="palmares"><svg class="ui-icon" aria-hidden="true"><use href="#icon-medal"></use></svg><span>Palmarés<span class="tab-detail"> total</span></span></button>
   <button type="button" id="historyTabChampions" class="subtab" role="tab" aria-selected="false" aria-controls="historyChampionsPanel" tabindex="-1" data-hist="championsHistory"><svg class="ui-icon" aria-hidden="true"><use href="#icon-trophy"></use></svg><span>Campeones</span></button>
 </div>
 <div id="historyPremiumPanel" class="history-panel active" role="tabpanel" aria-labelledby="historyTabPremium">
-  <div class="section-head history-table-heading"><div><span class="eyebrow">RESUMEN HISTÓRICO</span><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-landmark"></use></svg></span><span>Ranking histórico completo</span></h2><p>Compara dominio, regularidad, puntos, palmarés e insignias de cada competidor.</p></div><label class="history-sort-control"><span>Ordenar por</span><select id="sortGeneral"><option value="ranking">Palmarés general</option><option value="points">Puntos</option><option value="titles">Títulos totales</option><option value="average">Promedio</option><option value="podiums">Podios</option></select></label></div>
+  <div class="section-head history-table-heading"><div><span class="eyebrow">RESUMEN HISTÓRICO</span><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-landmark"></use></svg></span><span>Ranking histórico</span></h2></div><label class="history-sort-control"><span>Ordenar por</span><select id="sortGeneral" aria-label="Ordenar ranking histórico por"><option value="ranking">Palmarés general</option><option value="points">Puntos</option><option value="titles">Títulos totales</option><option value="average">Promedio</option><option value="podiums">Podios</option></select></label></div>
   <div id="historicalPodium" class="historical-podium"></div>
   <div class="history-title-guide" id="generalTitlesGuide"><span class="history-guide-label">Cómo se cuentan</span><b class="history-guide-league">Liga</b><span aria-hidden="true">+</span><b class="history-guide-champions">Champions</b><span aria-hidden="true">=</span><b class="history-guide-total">Total</b><small>2º, 3º, podios y Top 5 corresponden a Liga.</small></div>
   <p class="history-table-scroll-note" id="generalScrollHint">Las dos primeras columnas quedan fijas. Desliza para ver el resto <span aria-hidden="true">→</span></p>
@@ -660,7 +659,7 @@
     <table class="history-data-table history-points-table">
       <caption class="sr-only">Puntos acumulados por participante</caption>
       <colgroup><col class="history-col-rank"><col class="history-col-player"><col class="history-col-seasons"><col class="history-col-points"><col class="history-col-average"></colgroup>
-      <thead><tr><th scope="col">#</th><th scope="col">Participante</th><th scope="col">Temporadas</th><th scope="col">Puntos</th><th scope="col">Promedio</th></tr></thead>
+      <thead><tr><th scope="col">#</th><th scope="col">Participante</th><th scope="col"><abbr title="Temporadas">Temp.</abbr></th><th scope="col">Puntos</th><th scope="col"><abbr title="Promedio">Prom.</abbr></th></tr></thead>
       <tbody id="historyPointsRows"></tbody>
     </table>
   </div>
@@ -680,7 +679,7 @@
 </div>
 <div id="historyChampionsPanel" class="history-panel" role="tabpanel" aria-labelledby="historyTabChampions" hidden>
   <div id="championsLegacy"></div>
-  <div class="section-head history-table-heading"><div><span class="eyebrow">CAMPEONES DE LIGA</span><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-trophy"></use></svg></span><span>Campeón de cada temporada</span></h2><p>El archivo cronológico de quienes levantaron la Cuban League.</p></div></div>
+  <div class="section-head history-table-heading"><div><span class="eyebrow">CAMPEONES DE LIGA</span><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-trophy"></use></svg></span><span>Campeones de Liga</span></h2><p>El archivo cronológico de quienes levantaron la Cuban League.</p></div></div>
   <div id="seasonChampions" class="champion-history-grid"></div>
 </div>
 
@@ -702,7 +701,6 @@
 </div>
 
 <div id="historyViewRecords" class="history-hub-panel" role="tabpanel" aria-labelledby="historyHubRecords" data-history-panel="records" hidden>
-  <div class="history-view-heading records-history-heading"><span class="history-view-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-medal"></use></svg></span><div><span class="eyebrow">LIBRO DE RÉCORDS</span><h2>Marcas históricas</h2><p>Los números, protagonistas y reconocimientos que han definido cada época de la Cuban League.</p></div></div>
   <div id="recordsMeta" class="records-meta" role="group" aria-label="Resumen del archivo de récords"></div>
   <div class="section-head records-section-head">
     <div><span class="eyebrow">ARCHIVO OFICIAL</span><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-trophy"></use></svg></span><span>Grandes marcas</span></h2></div>
@@ -718,18 +716,14 @@
 </section>
 
 <section id="champions" class="page">
-  <div class="champions-banner">
-    <div>
-      <span class="eyebrow">CUBAN LEAGUE CHAMPIONS</span>
-      <h2>Champions</h2>
-      <p>Cuatro grupos, partidos de ida y vuelta y ocho jornadas para decidir los clasificados.</p>
-    </div>
-  </div>
+  <div class="archive-heading"><h2>Champions</h2><span id="championsSeason"></span></div>
+  <div class="champions-overview">
   <div id="championsDefendingChampion"></div>
   <div class="champions-format-strip" role="group" aria-label="Formato de la fase de grupos">
-    <article><span>Grupos</span><b>4</b><small>Grupo 1 con 4 · resto con 5</small></article>
+    <article><span>Grupos</span><b>4</b><small>4 en el primero · 5 en el resto</small></article>
     <article><span>Formato</span><b>Ida y vuelta</b><small>Clasifican los dos primeros</small></article>
     <article><span>Jornadas</span><b>8</b><small>Por participante</small></article>
+  </div>
   </div>
   <div id="championsCalendarReturn" class="competition-calendar-context" hidden tabindex="-1"></div>
   <section id="championsCalendar" class="champions-calendar" aria-labelledby="championsCalendarTitle">
@@ -737,9 +731,9 @@
       <span class="champions-calendar-toggle-main">
         <span class="champions-calendar-toggle-icon" aria-hidden="true"><svg class="ui-icon"><use href="#icon-calendar"></use></svg></span>
         <span class="champions-calendar-toggle-copy">
-          <span class="eyebrow">RUTA CHAMPIONS · 2026/27</span>
+          <span class="eyebrow">RUTA CHAMPIONS</span>
           <strong id="championsCalendarTitle">Calendario oficial</strong>
-          <small>13 fechas · De Liga J3 a Liga J37</small>
+          <small>13 fechas · Liga J3 a J37</small>
         </span>
       </span>
       <span class="champions-calendar-toggle-action">
@@ -826,13 +820,13 @@
     <div>
       <span class="eyebrow">TABLAS OFICIALES</span>
       <h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span><span>Fase de grupos</span></h2>
-      <p class="champions-helper">Consulta los puntos de J1–J8 y los acumulados de PTS, goles, clean sheets y tarjetas rojas de cada competidor.</p>
+      <p class="champions-helper">J1–J8 · Puntos, goles, clean sheets y tarjetas rojas</p>
     </div>
     <span id="championsStatus" class="status">Preparación</span>
   </div>
   <div id="stadiumGroups" role="group" aria-label="Elegir grupo de Champions"></div>
   <div id="groupGrid" class="group-grid champions-group-grid"></div>
-  <div class="section-head lower"><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-trophy"></use></svg></span><span>Eliminatorias</span></h2></div>
+  <div class="section-head lower knockout-heading"><h2 class="title-with-icon"><span class="section-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-trophy"></use></svg></span><span>Eliminatorias</span></h2></div>
   <div id="bracket" class="bracket"></div>
 </section>
 
@@ -1197,6 +1191,6 @@
   </div>
 </div>
 <footer><p>Cuban League · Registro histórico oficial</p></footer>
-<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=306-20261216-jornadas"></script><script src="club-stats.js?v=306-20261216-jornadas"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="league-roster.js?v=263-20261204-primera"></script><script src="app.js?v=306-20261216-jornadas"></script></body></html>
+<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=306-20261216-jornadas"></script><script src="club-stats.js?v=306-20261216-jornadas"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="league-roster.js?v=263-20261204-primera"></script><script src="app.js?v=307-20261216-archivo"></script></body></html>
 
 

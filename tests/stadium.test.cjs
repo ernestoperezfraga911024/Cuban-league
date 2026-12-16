@@ -79,3 +79,73 @@ test('published podium, ties, partial rounds, directory and navigation leave dat
   assert.equal(replacements.length+changes.takeRecords().length,0);
   changes.disconnect();
 });
+
+test('Champions and Historia retain the complete archive, standings and profile targets',async t=>{
+  const dom=new JSDOM(read('index.html'),{url:'https://league.test/',runScripts:'outside-only'});
+  const w=dom.window,d=w.document;
+  t.after(()=>w.close());
+  const modal=d.getElementById('playerModal').outerHTML;
+  w.eval(read('league-roster.js'));
+  w.fixture=w.CubanRoster.project(JSON.parse(read('data.json')));
+  const before=JSON.stringify(w.fixture);
+  w.eval(read('app.js').replace(/init\(\);\s*$/,'')+`
+    DATA=window.fixture;
+    renderGeneral();renderPoints();renderPalmares();renderSeasons();renderSeasonChampions();renderRecords();
+    renderChampions();setupChampionsCalendarToggle();
+    window.archiveTools={renderChampions,renderGeneral,setHistoryHubView,setHistoricalTableView};
+  `+read('stadium.js'));
+  const {renderChampions,renderGeneral,setHistoryHubView,setHistoricalTableView}=w.archiveTools;
+  const all=s=>[...d.querySelectorAll(s)],get=s=>d.querySelector(s);
+  const {champions,historicalTables,awards}=w.fixture;
+  assert.equal(get('#championsSeason').textContent,'Temporada '+w.fixture.currentSeason);
+  assert.equal(get('.champions-defending-card').dataset.profilePlayer,champions.defendingChampion);
+  assert.equal(all('#groupGrid .champions-score-row').length,19);
+  assert.equal(all('#championsCalendarPanel .champions-calendar-dates li').length,13);
+  get('#championsCalendarToggle').click();
+  assert.equal(get('#championsCalendarPanel').getAttribute('aria-hidden'),'false');
+  for(const [i,button] of all('#stadiumGroups button').entries()){
+    button.click();
+    const group=get('#groupGrid .champions-group:not(.st-other-group)');
+    assert.equal(group.querySelector('h3').textContent,champions.groups[i].name);
+    assert.deepEqual(new Set([...group.querySelectorAll('[data-profile-player]')].map(el=>el.dataset.profilePlayer)),new Set(champions.groups[i].teams));
+  }
+  const days=all('.champions-group:first-child .champions-day-head').map(el=>el.textContent);
+  for(const row of all('#groupGrid .champions-score-row')){
+    assert.deepEqual([...row.querySelectorAll('.champions-points-cell')].map(el=>el.dataset.round),days);
+    assert.equal(row.querySelectorAll('strong').length,4);
+  }
+  get('#championsCalendarPanel .is-final strong').textContent='Liga J36';
+  renderChampions();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(get('#bracket .round:last-child strong').textContent,'Liga J36');
+  assert.equal(get('#stadiumGroups [aria-pressed=true]').textContent,champions.groups.at(-1).name);
+  setHistoryHubView('seasons');
+  for(const entry of historicalTables.seasonArchive){
+    const select=get('#seasonSelect');
+    select.value=entry.season;
+    select.dispatchEvent(new w.Event('change'));
+    const results=entry.results||[];
+    assert.equal(all('#seasonContent .season-result-row').length,results.filter(r=>r.division===1).length);
+    assert.equal(all('#seasonContent .second-team').length,results.filter(r=>r.division===2).length);
+  }
+  setHistoryHubView('historical');
+  for(const tab of all('#history .history-subtabs button')){
+    setHistoricalTableView(tab.dataset.hist);
+    assert.equal(d.getElementById(tab.getAttribute('aria-controls')).hidden,false);
+  }
+  for(const option of all('#sortGeneral option')){
+    renderGeneral(option.value);
+    assert.equal(get('#historicalPodium .historical-podium-1').dataset.profilePlayer,get('#historyGeneralRows [data-profile-player]').dataset.profilePlayer);
+    for(const row of all('#historyGeneralRows tr'))assert.equal(row.cells.length,12);
+  }
+  assert.ok(get('#historyGeneralRows .standings-mini-badge svg'));
+  assert.equal(all('#historyPointsRows tr').length,historicalTables.pointsRanking.length);
+  assert.equal(all('#seasonChampions article').length,historicalTables.seasonChampions.length);
+  for(const card of all('#seasonChampions article'))assert.ok(card.querySelectorAll('img').length<=1);
+  assert.equal(all('#championsLegacy article').length,champions.history.length);
+  setHistoryHubView('records');
+  assert.equal(all('#awardGrid article').length,awards.length);
+  assert.equal(all('#recordGrid article').length,Number(get('#recordsMeta b').textContent));
+  assert.equal(d.getElementById('playerModal').outerHTML,modal);
+  assert.equal(JSON.stringify(w.fixture),before);
+});
