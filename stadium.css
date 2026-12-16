@@ -1,0 +1,890 @@
+/* Isolate the public shell from the player dialog, Director, admin and exported cards.
+   The layer takes precedence over earlier !important mobile and seasonal skins. */
+@font-face{font-family:Liga;src:url(liga-400.woff) format("woff");font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:Liga;src:url(liga-700.woff) format("woff");font-style:normal;font-weight:600 900;font-display:swap}
+@layer stadium {
+  :root {
+    --st-bg:#081c15; --st-bar:#071913; --st-panel:#102a20; --st-rail:#153328;
+    --st-line:#29483b; --st-text:#f6f7ed; --st-soft:#b3c5bb; --st-gold:#f1d18b;
+    --st-mint:#92d8b1; --st-red:#f49a8f; --st-font:Liga,system-ui,sans-serif;
+    --st-width:min(1236px,92vw); --st-head:74px;
+  }
+  body.f05-theme {
+    background:linear-gradient(#081c15e0,#081c15 92vh),url(stadium-bg.jpg) top center/100% auto no-repeat,var(--st-bg) !important;
+    padding-top:0 !important;
+  }
+  body.f05-theme::before,body.f05-theme::after {content:none !important}
+  body[data-section="home"] {background:var(--st-bg) !important}
+  body>.topbar,body>.main-nav,body>.editorial-mobile-nav,#mainContent>.page,body>.hero-photo,#editorialMenu {
+    font-family:var(--st-font) !important; color:var(--st-text) !important;
+    --muted:var(--st-soft);--gold:var(--st-gold);--line:var(--st-line);--text:var(--st-text);
+  }
+  body>.topbar,body>.main-nav,body>.editorial-mobile-nav {
+    top:0 !important;min-height:0 !important;height:var(--st-head) !important;box-shadow:none !important;
+    margin:0 !important;border:none !important;max-width:none !important;backdrop-filter:none !important;
+    background:var(--st-bar) !important;border-bottom:1px solid var(--st-line) !important;
+  }
+  body>.topbar {
+    position:sticky !important;width:100% !important;z-index:50 !important;display:flex !important;align-items:center !important;
+    padding:0 clamp(18px,4vw,78px) !important;justify-content:space-between !important;
+  }
+  .topbar :is(.brand,.topbar-actions) {display:flex !important;align-items:center !important;gap:12px !important;min-width:0 !important;width:auto !important}
+  .topbar .brand b {font:bold 14px/1.1 var(--st-font) !important;letter-spacing:.16em !important;white-space:nowrap !important;color:var(--st-text) !important}
+  .topbar .logo,.topbar .logo img {width:34px !important;height:42px !important;background:none !important;box-shadow:none !important;border:0 !important;padding:0 !important;border-radius:0 !important;object-fit:contain !important}
+  .topbar :is(.brand small,.header-season-badge),.main-nav .stadium-more {display:none !important}
+  .topbar :is(#stadiumViewer,#stadiumRefresh):not([hidden]) {
+    display:grid !important;place-items:center !important;padding:0 !important;
+    background:none !important;color:var(--st-soft) !important;border:none !important;border-radius:50% !important;
+    width:40px !important;height:42px !important;min-height:0 !important;box-shadow:none !important;
+  }
+  #stadiumViewer img,#stadiumBadge img,#stadiumTeam img {border-radius:50% !important;object-fit:cover !important;width:36px !important;height:36px !important}
+  .topbar .ui-icon {width:19px !important;height:19px !important}
+  .editorial-ui-ready .main-nav {
+    position:fixed !important;z-index:51 !important;inset:0 max(15vw,150px) auto max(22vw,245px) !important;
+    width:auto !important;display:flex !important;gap:clamp(12px,2.4vw,38px) !important;justify-content:center !important;
+    padding:0 !important;align-items:stretch !important;flex-wrap:nowrap !important;background:none !important;overflow:visible !important;
+  }
+  .editorial-ui-ready .main-nav :is(.navtab,.stadium-more),.editorial-mobile-nav button {
+    display:flex !important;align-items:center !important;justify-content:center !important;position:relative !important;
+    min-width:0 !important;min-height:0 !important;width:auto !important;height:100% !important;flex:0 0 auto !important;
+    padding:0 !important;margin:0 !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;
+    font:700 clamp(12px,1vw,15px)/1.2 var(--st-font) !important;letter-spacing:-.015em !important;
+    background:none !important;color:var(--st-soft) !important;text-transform:none !important;white-space:nowrap !important;
+  }
+  .editorial-ui-ready .main-nav :is(.navtab svg,[data-section="rules"],[data-section="cards"],.second-desktop-fallback,.second-desktop-button,[data-section="second-division"]),
+  .editorial-ui-ready .main-nav>[class^="second-"],.editorial-ui-ready .main-nav::before,.editorial-ui-ready .main-nav::after,
+  .editorial-ui-ready .main-nav button::before,.editorial-mobile-nav button::before {display:none !important}
+  .editorial-ui-ready :is(.main-nav,.editorial-mobile-nav) button:is(.active,:hover,:focus-visible),
+  .editorial-ui-ready .main-nav:not(:has(.navtab.active)) .stadium-more {color:var(--st-gold) !important}
+  .editorial-ui-ready :is(.main-nav,.editorial-mobile-nav) button::after {content:none !important}
+  .editorial-ui-ready :is(.main-nav,.editorial-mobile-nav) button.active::after {
+    content:"" !important;position:absolute !important;inset:auto 0 -1px !important;height:3px !important;background:var(--st-gold) !important;
+    width:100% !important;border-radius:4px !important;transform:none !important;display:block !important;opacity:1 !important;
+  }
+  @media (max-width:1150px){.editorial-ui-ready .main-nav{gap:1.2vw !important;inset-inline:211px 125px !important}.topbar .brand b{font-size:12px !important}}
+  @media (min-width:901px){body>.editorial-mobile-nav{display:none !important}}
+  @media (max-width:900px){
+    :root {--st-width:calc(100% - 32px);--st-head:56px}
+    body.f05-theme {background:linear-gradient(#0c261d,var(--st-bg) 380px) !important}
+    .editorial-ui-ready .main-nav {display:none !important}
+    .topbar .logo,.topbar .logo img {width:29px !important;height:34px !important}
+    .topbar .brand b {font-size:13px !important}
+    #stadiumViewer img {width:31px !important;height:31px !important}
+    .topbar .topbar-actions {gap:4px !important}
+    body.editorial-ui-ready>.editorial-mobile-nav {
+      display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:0 !important;position:fixed !important;z-index:52 !important;
+      inset:auto 0 0 !important;width:100% !important;padding:0 0 env(safe-area-inset-bottom) !important;
+      height:calc(64px + env(safe-area-inset-bottom)) !important;border-top:1px solid var(--st-line) !important;background:#0c241c !important;
+    }
+    .editorial-mobile-nav button {flex-direction:column !important;font:500 12px/1.1 var(--st-font) !important;gap:6px !important}
+    .editorial-mobile-nav button.active {font-weight:700 !important}
+    .editorial-mobile-nav button .ui-icon {width:20px !important;height:20px !important;color:inherit !important;background:none !important;padding:0 !important}
+    .editorial-ui-ready .editorial-mobile-nav button.active::after {inset:-1px 25% auto !important;width:50% !important}
+  }
+  #editorialMenu {background:var(--st-bg) !important;color:var(--st-text) !important;border:1px solid var(--st-line) !important;border-radius:20px !important;padding:22px !important;width:min(94vw,500px) !important;max-height:88dvh !important;overflow-y:auto !important}
+  #editorialMenu::backdrop {background:#020d09aa;backdrop-filter:blur(6px)}
+  #editorialMenu nav {display:grid !important;grid-template-columns:1fr !important;gap:0 !important}
+  #editorialMenu nav :is(a,button),#editorialMenu .stadium-tools button:not([hidden]){
+    display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:15px !important;
+    padding:12px 4px !important;background:none !important;border:none !important;border-bottom:1px solid var(--st-line) !important;
+    border-radius:0 !important;box-shadow:none !important;min-height:44px !important;font:700 15px/1.3 var(--st-font) !important;color:var(--st-text) !important;
+  }
+  #editorialMenu nav .ui-icon {color:var(--st-gold) !important;width:20px !important;height:20px !important}
+  .stadium-tools {display:flex;gap:18px}
+  #mainContent {margin:0 auto !important;padding:0 0 36px !important;width:100% !important;max-width:none !important;min-height:0 !important}
+  #mainContent>.page {width:var(--st-width) !important;max-width:1236px !important;padding:0 !important;margin:36px auto 0 !important}
+  #mainContent>#home {margin-top:20px !important}
+  .stadium-summary>summary {color:var(--st-soft);text-align:center;padding:12px;cursor:pointer;font-size:14px}
+  @media(max-width:900px){#mainContent>.page{margin-top:20px !important}body>footer{padding-bottom:calc(84px + env(safe-area-inset-bottom)) !important}}
+
+  /* Podium and three public shortcuts columns. */
+  .stadium-ready[data-section="home"] :is(.hero-photo,.hero-shell,#heroKpis) {
+    display:block !important;position:relative !important;overflow:visible !important;isolation:auto !important;
+    width:100% !important;max-width:none !important;margin:0 !important;padding:0 !important;min-height:0 !important;height:auto !important;
+    background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;
+    color:var(--st-text) !important;backdrop-filter:none !important;text-shadow:none !important;
+  }
+  .stadium-ready .hero-photo :is(.shade,.hero-copy),.stadium-ready :is(.hero-photo,.hero-shell,#heroKpis)::before,
+  .stadium-ready :is(.hero-photo,.hero-shell,#heroKpis)::after {display:none !important}
+  :where(.stadium-ready #heroKpis) button {
+    border:0 !important;box-shadow:none !important;min-width:0 !important;min-height:0 !important;
+    color:inherit !important;cursor:pointer !important;margin:0 !important;font-family:var(--st-font) !important;
+    background:none !important;padding:0 !important;text-align:left !important;letter-spacing:-.02em !important;border-radius:0 !important;
+  }
+  .stadium-ready #heroKpis button:hover {color:var(--st-gold) !important}
+  .st-podium {
+    padding:36px 0 30px;text-align:center;
+    background:linear-gradient(#081c1533,transparent 32%,#081c1538 67%,var(--st-bg)),url(estadio.webp) center/100% 100%;
+  }
+  .st-season {font:700 12px var(--st-font);color:var(--st-gold);text-transform:uppercase;letter-spacing:.21em}
+  .st-podium h1 {font:700 42px/1.15 var(--st-font) !important;letter-spacing:-.045em !important;margin:18px 0 20px !important;color:var(--st-text) !important}
+  .st-podium-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;max-width:768px;margin:0 auto}
+  .st-place {--medal:#d2dfdf;--size:102px;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:end !important;gap:0 !important;text-align:center !important}
+  .st-place-1 {--medal:var(--st-gold);--size:138px}
+  .st-place-3 {--medal:#e3aa78}
+  .st-place .ui-icon {width:34px !important;height:34px !important;color:var(--st-gold) !important;margin-bottom:6px}
+  .st-medal {position:relative;width:var(--size);height:var(--size);border:2px solid var(--medal);border-radius:50%;padding:4px;background:#13231c;box-sizing:border-box}
+  .st-medal img {width:100% !important;height:100% !important;display:block;border-radius:50%;object-fit:cover}
+  .st-medal b {
+    position:absolute;bottom:-13%;left:50%;transform:translateX(-50%);width:30%;aspect-ratio:1;display:grid;place-items:center;
+    background:var(--medal);border:2px solid var(--st-bar);color:var(--st-bar);border-radius:50%;font:bold calc(var(--size)*.16) var(--st-font);
+  }
+  .st-name {font:700 20px/1.2 var(--st-font);margin:30px 0 6px;letter-spacing:-.025em;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+  .st-place-1 .st-name {font-size:22px;margin-top:34px}
+  .st-place strong {font:700 27px/1.2 var(--st-font) !important;letter-spacing:-.04em !important}
+  .st-place-1 strong {color:var(--st-gold) !important;font-size:34px !important}
+  .st-place strong small {font-size:.9em !important;color:inherit !important;display:inline !important}
+  .st-podium p {color:var(--st-soft) !important;font:500 14px/1.3 var(--st-font) !important;margin:26px 0 0 !important}
+  .st-dashboard {width:var(--st-width);max-width:1236px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3.6%;padding:40px 0 15px;border-top:1px solid var(--st-line)}
+  .st-dashboard>div {min-width:0}
+  .st-dashboard>div+div {border-left:1px solid var(--st-line);padding-left:10%}
+  .st-dashboard h2 {margin:0 0 20px !important;display:flex;align-items:center;justify-content:space-between;font:700 24px/1.3 var(--st-font) !important;letter-spacing:-.035em !important;color:var(--st-text) !important}
+  #stadiumTeam,.st-leader button,.st-winner {display:flex !important;align-items:center !important;gap:8px !important;font:700 14px/1.3 var(--st-font) !important}
+  #stadiumTeam img {width:25px !important;height:25px !important}
+  .st-leader,.st-winner {display:grid !important;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;min-height:70px}
+  .st-leader {grid-template-columns:1fr auto;padding:12px 0;border-bottom:1px solid var(--st-line)}
+  .st-leader h3,.st-winner span {font:500 12px/1.1 var(--st-font) !important;color:var(--st-soft) !important;letter-spacing:0 !important;margin:0 !important}
+  .st-leader h3 {padding-left:44px}
+  .st-leader h3 svg {display:none}
+  .st-leader strong {grid-column:2;grid-row:1/3}
+  .st-leader strong,.st-winner strong {color:var(--st-gold);font:bold 16px/1.2 var(--st-font);white-space:nowrap}
+  .st-leader strong small {display:inline !important;color:inherit !important;font:inherit !important}
+  .st-leader>div {display:grid;gap:6px}
+  .st-leader img,.st-winner img {width:34px;height:34px;border-radius:50%;object-fit:cover}
+  .st-leader button:first-child img {margin-top:-18px}
+  #heroKpis .st-winner {width:100%;min-height:70px !important;row-gap:2px !important;align-content:center}
+  .st-winner span {grid-column:2}
+  .st-winner img {grid-column:1;grid-row:1/3}
+  .st-winner strong {grid-column:3;grid-row:1/3}
+  #heroKpis .st-links {display:grid !important;grid-template-columns:1fr !important;gap:0 !important;width:100% !important;margin:0 !important;padding:0 !important;background:none !important}
+  #heroKpis .st-links button,#heroKpis .st-feature {
+    position:relative !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:12px !important;
+    min-height:54px !important;width:100% !important;font:700 16px/1.2 var(--st-font) !important;
+    white-space:normal !important;border-bottom:1px solid var(--st-line) !important;
+  }
+  #heroKpis .st-links button::before {content:none !important}
+  #heroKpis .st-links button::after,#heroKpis .st-feature::after {
+    content:"" !important;width:6px !important;height:6px !important;border:solid var(--st-soft) !important;flex:none !important;
+    border-width:1px 1px 0 0 !important;transform:rotate(45deg) !important;margin:0 8px 0 auto !important;
+    position:static !important;background:none !important;opacity:1 !important;
+  }
+  .st-dashboard .ui-icon {width:21px !important;height:21px !important;color:var(--st-gold) !important;flex:none}
+  #heroKpis .st-feature {
+    background:linear-gradient(90deg,#132c22 42%,#10291ee6 70%,#081c1580),url(estadio.webp) center/cover !important;
+    border:1px solid #315443 !important;border-radius:16px !important;overflow:hidden !important;
+    min-height:94px !important;padding:12px 16px !important;font-size:clamp(16px,1.32vw,20px) !important;letter-spacing:-.04em !important;
+  }
+  .st-feature>span:first-of-type {position:relative;z-index:1}
+  .st-feature>svg,#stadiumDirectorLabel {display:none !important}
+  .st-feature small {display:block;color:var(--st-soft);font:500 13px/1.3 var(--st-font);letter-spacing:-.02em;margin-top:8px}
+  .st-crests {display:flex;margin-left:auto}
+  .st-crests img {width:34px;height:34px;padding:6px;margin-left:-5px;border-radius:50%;background:var(--st-bg);border:1px solid #416454;object-fit:contain}
+  #heroKpis #stadiumDirector {min-height:104px !important;margin-top:14px !important;background:radial-gradient(circle at 79% 95%,#5d704a,transparent 35%),linear-gradient(110deg,#303a27,#133426) !important;border-color:#596640 !important;color:var(--st-gold) !important}
+  #stadiumDirector>img {position:absolute;right:6%;bottom:0;height:100%;width:34%;object-fit:contain;object-position:bottom}
+  @media(max-width:1100px){.st-crests img{width:28px;height:28px;padding:4px;margin-left:-9px}.st-dashboard>div+div{padding-left:6%}.st-dashboard{gap:2%}}
+  @media(max-width:900px){
+    .st-podium {padding:22px 6px 13px}
+    .st-season {font-size:11px}
+    .st-season span,.st-dashboard h2,.st-leader strong small,#stadiumDirectorLabel+small {display:none !important}
+    .st-podium h1 {font-size:clamp(26px,6.8vw,32px) !important;margin:10px 0 7px !important}
+    .st-place {--size:clamp(56px,17.4vw,88px)}
+    .st-place-1 {--size:clamp(78px,22.4vw,110px);transform:translateY(-12px)}
+    .st-place .ui-icon {margin:13px 0 4px;width:24px !important;height:24px !important}
+    .st-name {font-size:clamp(12px,3.3vw,17px);margin:19px 0 4px}
+    .st-place-1 .st-name {font-size:clamp(14px,3.85vw,19px);margin-top:23px}
+    .st-place strong {font-size:clamp(18px,5vw,25px) !important}
+    .st-place-1 strong {font-size:clamp(22px,6.2vw,30px) !important}
+    .st-place strong small {font-size:13px !important;font-weight:400 !important}
+    .st-podium p {font-size:clamp(11px,2.95vw,14px) !important;margin-top:10px !important}
+    .st-dashboard {display:block;max-width:620px;padding:0;border:0}
+    .st-dashboard>div+div {border:0;padding:0}
+    .st-stats {display:grid;grid-template-columns:1fr 1fr;border-radius:16px;background:linear-gradient(120deg,#142f24,#11291f);border:1px solid #365441;padding:13px 0 10px}
+    .st-leader {border:0;padding:0 clamp(9px,3.8vw,17px);gap:10px 5px;min-height:0}
+    .st-leader+.st-leader {border-left:1px solid #355340}
+    .st-leader h3,.st-winner span {font:bold clamp(9px,2.35vw,11px)/1.2 var(--st-font) !important;text-transform:uppercase;letter-spacing:.09em !important}
+    .st-leader h3 {display:flex;align-items:center;gap:7px;color:var(--st-gold) !important;grid-column:span 2;padding:0}
+    .st-leader h3 svg {display:block;width:18px !important;height:18px !important}
+    .st-leader strong {grid-row:2;font-size:clamp(18px,5vw,25px);color:var(--st-text)}
+    .st-leader button {font-size:clamp(11px,2.95vw,14px) !important;gap:5px !important}
+    .st-leader>div {gap:4px}
+    .st-leader img,.st-leader button:first-child img {width:24px;height:24px;margin:0}
+    .st-leader button:not(:only-child) img {width:18px;height:18px}
+    #heroKpis .st-winner {min-height:60px !important;display:flex !important;justify-content:start !important;border-bottom:1px solid var(--st-line) !important;gap:8px !important;font-size:13px !important}
+    .st-winner span {margin-right:auto !important}
+    .st-winner img {width:26px;height:26px}
+    .st-winner strong {margin-left:auto;font-size:14px}
+    #heroKpis .st-links {grid-template-columns:repeat(2,minmax(0,1fr)) !important;column-gap:7% !important}
+    #heroKpis .st-links button {min-height:58px !important;font-size:clamp(13px,3.6vw,16px) !important;gap:8px !important}
+    #heroKpis .st-links button:nth-child(n+3) {border:0 !important}
+    .st-competitions {background:linear-gradient(var(--st-line),var(--st-line)) center/1px 74% no-repeat}
+    .st-team {margin-top:14px}
+    .st-feature>svg,#stadiumDirectorLabel {display:block !important}
+    #heroKpis .st-feature {min-height:68px !important;padding:9px 12px !important;gap:9px !important;font-size:clamp(14px,3.85vw,19px) !important}
+    #heroKpis #stadiumDirector {min-height:84px !important;margin-top:11px !important;font-size:clamp(16px,4vw,20px) !important;color:var(--st-text) !important}
+    .st-feature small {font-size:clamp(11px,2.9vw,14px);margin-top:5px}
+    .st-crests img {width:clamp(26px,8vw,36px);height:clamp(26px,8vw,36px);padding:5px;margin-left:-6px}
+    .st-feature .st-crests+span {display:none}
+    #stadiumDirector>img {right:6%}
+  }
+  @media(max-width:370px){.st-feature>svg{display:none !important}.st-crests img{margin-left:-9px}.st-winner span{max-width:96px}.topbar .brand b{font-size:11px !important}}
+}
+@layer stadium {
+  .topbar .brand>div,.topbar .brand b {overflow:visible !important;max-width:none !important;text-overflow:clip !important}
+  .topbar .brand>div:not(.logo) {width:auto !important}
+  #heroKpis .st-medal b {color:#071913 !important;font:bold calc(var(--size)*.16) var(--st-font) !important}
+  #heroKpis .st-place .st-name {font:bold clamp(13px,3.3vw,20px)/1.2 var(--st-font) !important;color:var(--st-text) !important}
+  #heroKpis .st-place-1 .st-name {font-size:clamp(15px,3.9vw,22px) !important}
+  #heroKpis .st-feature>span:first-of-type,#heroKpis .st-winner b {font:inherit !important;color:inherit !important}
+  #heroKpis .st-feature small {color:var(--st-soft) !important;font-weight:400 !important}
+  #heroKpis #stadiumDirector>img {width:32% !important;height:135% !important;top:0 !important;bottom:auto !important;object-fit:contain !important;object-position:top !important}
+  @media(min-width:901px){
+    #heroKpis .st-season span {display:inline !important;font:inherit !important;color:inherit !important}
+    #heroKpis .st-leader svg {display:none !important}
+  }
+  @media(max-width:900px){
+    #heroKpis .st-leader h3 svg {display:inline !important}
+    #heroKpis .st-links button {padding-inline:3px !important}
+    .st-podium {padding-block:24px 16px}
+    .st-team {margin-top:20px}
+    .st-leader {min-height:63px}
+    #heroKpis .st-winner {min-height:60px !important}
+  }
+
+  /* Reuse the existing tabs and keep their roles, selected state and panels. */
+  #mainContent .page :is(.section-head,.market-heading,.second-heading,.forecast-public-heading) {
+    background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;margin:0 0 16px !important;min-height:0 !important;
+  }
+  #mainContent .page :is(.section-head h2,.market-heading h2,.second-heading h2,.forecast-public-heading h2) {
+    font:700 clamp(26px,3vw,38px)/1.16 var(--st-font) !important;
+    letter-spacing:-.045em !important;color:var(--st-text) !important;text-transform:none !important;
+    text-shadow:none !important;margin:0 !important;
+  }
+  #current:not(.is-projecting) .current-classification-head,#market .market-heading {
+    display:flex !important;align-items:center !important;justify-content:space-between !important;gap:10px !important;
+    flex-wrap:nowrap !important;overflow:visible !important;position:relative !important;
+  }
+  #current .current-classification-head .eyebrow,#market .market-heading .eyebrow,
+  .current-classification-head::before,.current-classification-head::after {display:none !important}
+  #stadiumRound,#stadiumMarketDate,.current-standings-meta small,#updated {
+    font:500 14px/1.4 var(--st-font) !important;color:var(--st-soft) !important;text-transform:none !important;letter-spacing:0 !important;
+  }
+  #stadiumRound,#stadiumMarketDate {display:block !important;margin-top:8px !important}
+  .current-standings-meta {display:flex !important;align-items:flex-end !important;flex-direction:column !important;gap:5px !important;width:auto !important}
+  .current-standings-meta .relegation-legend {font:500 12px var(--st-font) !important;background:none !important;border:none !important;color:var(--st-soft) !important;text-transform:none !important;padding:0 !important}
+  #current:not(.is-projecting) .classification-switcher,#market :is(.market-view-switch,.market-clause-tabs),
+  #mainContent :is(.second-view-switch,.matchday-view-tabs,.history-hub-nav,.regulation-switcher) {
+    display:flex !important;flex-flow:row nowrap !important;align-items:stretch !important;gap:clamp(12px,2vw,36px) !important;
+    justify-content:space-between !important;min-height:44px !important;position:relative !important;inset:auto !important;
+    padding:0 !important;margin:0 auto 18px !important;background:none !important;box-shadow:none !important;
+    border:0 !important;border-bottom:1px solid var(--st-line) !important;border-radius:0 !important;width:100% !important;max-width:none !important;
+  }
+  .classification-switcher :is(.standings-switcher-primary,.standings-switcher-secondary) {display:contents !important}
+  #mainContent :is(.classification-switcher,.second-view-switch,.matchday-view-tabs,.history-hub-nav,.regulation-switcher,.market-view-switch,.market-clause-tabs) button {
+    font:700 clamp(12px,1.1vw,15px)/1.2 var(--st-font) !important;text-transform:none !important;letter-spacing:-.015em !important;
+    color:var(--st-soft) !important;background:none !important;box-shadow:none !important;display:flex !important;flex-direction:row !important;
+    align-items:center !important;justify-content:center !important;gap:6px !important;
+    border:0 !important;border-bottom:2px solid transparent !important;border-radius:0 !important;
+    margin:0 !important;min-height:42px !important;min-width:0 !important;width:auto !important;height:auto !important;padding:10px 0 !important;white-space:normal !important;
+  }
+  #mainContent :is(.classification-switcher,.second-view-switch,.matchday-view-tabs,.history-hub-nav,.regulation-switcher,.market-view-switch,.market-clause-tabs) button:is(:hover,.active,[aria-selected="true"],[aria-pressed="true"]),
+  #mainContent .classification-switcher:has(#standingsExtras .active) .stadium-tabs-more {
+    color:var(--st-gold) !important;border-bottom-color:var(--st-gold) !important;
+  }
+  #mainContent .classification-switcher button>span {color:inherit !important;font:inherit !important}
+  #mainContent .classification-switcher button::before,#mainContent .classification-switcher button::after {content:none !important}
+  #mainContent .classification-switcher .ui-icon {display:none !important}
+  #mainContent .classification-switcher .stadium-tabs-more {display:none !important}
+  #viewerStandingsNote:not([hidden]) {
+    display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:10px !important;
+    margin:0 0 14px !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;
+  }
+  #viewerStandingsName,#viewerStandingsLegend {font:700 14px/1.4 var(--st-font) !important;color:var(--st-text) !important;display:block !important;text-align:left !important}
+  #viewerStandingsLegend {font-size:12px !important;font-weight:400 !important;color:var(--st-soft) !important}
+  #viewerChange,#market .stadium-history,#market .market-refresh {
+    margin-left:auto !important;background:none !important;box-shadow:none !important;border:none !important;color:var(--st-gold) !important;
+    display:flex !important;align-items:center !important;gap:6px !important;padding:4px !important;font:bold 14px var(--st-font) !important;min-height:38px !important;
+  }
+  #viewerChange::after {content:"›";font-size:18px}
+  #stadiumBadge img {width:30px !important;height:30px !important;display:block}
+  #current .current-table-card {
+    background:var(--st-panel) !important;border:1px solid var(--st-line) !important;border-radius:18px !important;
+    padding:12px 14px 16px !important;box-shadow:none !important;overflow:visible !important;
+  }
+  #current .current-table-card :is(.current-grid,.current-row) {
+    display:grid !important;grid-template-columns:38px minmax(204px,2.8fr) .65fr .95fr .8fr 1.2fr .8fr .7fr 1.6fr !important;
+    align-items:center !important;column-gap:6px !important;row-gap:0 !important;grid-template-areas:none !important;
+    width:100% !important;min-height:43px !important;position:relative !important;inset:auto !important;
+    border:0 !important;border-bottom:1px solid var(--st-line) !important;box-shadow:none !important;
+    border-radius:0 !important;margin:0 !important;padding:5px 2px !important;background:none !important;
+    text-align:center !important;font:700 14px/1.15 var(--st-font) !important;
+  }
+  #currentRows {display:block !important;padding:0 !important;margin:0 !important}
+  #current .current-table-card .current-grid {
+    font:700 11px/1.1 var(--st-font) !important;letter-spacing:.065em !important;
+    text-transform:uppercase !important;color:var(--st-soft) !important;min-height:36px !important;
+  }
+  #current .current-table-card :is(.current-grid,.current-row)>* {
+    grid-area:auto !important;display:flex !important;align-items:center !important;justify-content:center !important;
+    text-align:center !important;min-width:0 !important;width:auto !important;min-height:0 !important;height:auto !important;
+    background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;margin:0 !important;padding:0 !important;
+    color:inherit !important;font:inherit !important;line-height:1.15 !important;letter-spacing:inherit !important;
+  }
+  #current .current-table-card :is(.current-grid,.current-row)>:nth-child(2) {justify-content:flex-start !important;text-align:left !important}
+  #current .current-table-card :is(.current-grid,.current-row)>:nth-child(4) {color:var(--st-gold) !important}
+  #current .current-table-card .current-row>.num {font-size:16px !important;flex-direction:column !important;gap:1px !important}
+  #current .current-table-card .viewer-difference {display:block !important;font:600 10px/1 var(--st-font) !important;color:var(--st-soft) !important;white-space:nowrap !important}
+  #current .current-table-card .current-row .team {gap:9px !important;position:relative !important}
+  #currentRows .standings-team img {
+    height:30px !important;width:30px !important;object-fit:cover !important;border:1px solid #456050 !important;
+    background:none !important;box-shadow:none !important;border-radius:50% !important;flex:none !important;margin:0 !important;
+  }
+  #currentRows .standings-team-copy,#currentRows .standings-title-meta {display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;gap:5px !important;min-width:0 !important}
+  #currentRows .standings-team-copy .name {
+    font:bold 14px/1.24 var(--st-font) !important;color:var(--st-text) !important;letter-spacing:-.02em !important;
+    display:block !important;text-transform:none !important;overflow:visible !important;white-space:normal !important;overflow-wrap:anywhere !important;
+  }
+  #currentRows .standings-mini-badges {margin:0 !important;gap:1px !important}
+  #currentRows .standings-mini-badge,#currentRows .standings-player-month-pill,#currentRows .viewer-you {
+    font:700 10px/1 var(--st-font) !important;background:none !important;border:none !important;box-shadow:none !important;padding:1px !important;
+    margin:0 !important;color:var(--st-gold) !important;width:auto !important;height:auto !important;min-height:0 !important;
+  }
+  #currentRows .viewer-you {margin-left:4px !important}
+  #currentRows .current-row::after,#currentRows .current-row::before {content:none !important}
+  #current .current-table-card .current-row.is-relegation {background:#392a224f !important;box-shadow:inset 2px 0 var(--st-red) !important}
+  #current .current-table-card .current-row:is(.is-viewer,.is-player-month) {
+    background:linear-gradient(110deg,#203e2d,#173328) !important;
+    box-shadow:inset 0 0 0 1px #566949,inset 3px 0 var(--st-gold) !important;border-radius:9px !important;
+  }
+  #currentRows .current-row:is(.is-player-month,.is-viewer) .name {color:var(--st-gold) !important}
+  #current .current-row:nth-child(1)>.pos {color:var(--st-gold) !important}
+  #current .current-row:nth-child(3)>.pos {color:#e6aa7a !important}
+  #current .current-table-card .current-row.is-relegation .pos {color:var(--st-red) !important}
+  #current .current-table-card .current-row>.current-form {gap:3px !important;flex-wrap:nowrap !important}
+  #currentRows .form-chip {
+    font:700 11px/1 var(--st-font) !important;letter-spacing:-.04em !important;
+    display:grid !important;place-items:center !important;min-width:0 !important;width:25px !important;height:17px !important;min-height:0 !important;
+    border-radius:4px !important;padding:0 !important;background:#203d31 !important;color:var(--st-soft) !important;box-shadow:none !important;border:none !important;
+  }
+  #currentRows .form-podium {background:#493e25 !important;color:var(--st-gold) !important}
+  #currentRows .form-strong {background:#153f2c !important;color:var(--st-mint) !important}
+  #currentRows .form-low {background:#492d27 !important;color:var(--st-red) !important}
+  #currentRows .movement {background:none !important;border:0 !important;padding:0 !important;min-width:0 !important;height:auto !important;color:var(--st-soft) !important;box-shadow:none !important;gap:1px !important;font-size:12px !important}
+  #currentRows .movement-up {color:var(--st-mint) !important}
+  #currentRows .movement-down {color:var(--st-red) !important}
+  #current .current-table-note {color:var(--st-soft) !important;display:block !important;font:500 12px/1.6 var(--st-font) !important}
+  @media(max-width:1000px) {
+    #mainContent #current:not(.is-projecting) .classification-switcher {display:grid !important;grid-template-columns:auto auto auto auto !important;gap:0 6px !important}
+    #mainContent .classification-switcher .stadium-tabs-more:not([hidden]) {display:flex !important}
+    #mainContent .classification-switcher button {font-size:clamp(12px,3.4vw,16px) !important;gap:4px !important}
+    #mainContent .classification-switcher button .ui-icon {display:block !important;width:16px !important;height:16px !important;color:inherit !important}
+    #mainContent .classification-switcher .stadium-tabs-more[aria-expanded="false"]+#standingsExtras {display:none !important}
+    #mainContent .classification-switcher #standingsExtras {
+      display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:4px !important;
+      grid-column:1/-1 !important;overflow:visible !important;white-space:normal !important;width:100% !important;margin:0 !important;padding:5px 0 !important;border:0 !important;
+    }
+    #mainContent .classification-switcher #standingsExtras button {width:auto !important;font-size:12px !important}
+    #mainContent .classification-switcher #standingsExtras .ui-icon {display:none !important}
+    #current .current-table-card {border:0 !important;background:none !important;padding:0 !important}
+    #current .current-table-card :is(.current-grid,.current-row) {
+      grid-template-columns:5% minmax(0,1fr) 6% 12% 8% 7.5% 7.5% 8% !important;
+      gap:0 !important;min-height:57px !important;padding:6px 0 !important;font:500 clamp(11px,3vw,14px)/1.15 var(--st-font) !important;
+    }
+    #current .current-table-card .current-grid {font-size:clamp(8px,2.3vw,11px) !important;font-weight:700 !important;background:#132e24 !important;min-height:30px !important;border:0 !important;border-radius:7px !important}
+    #current .current-table-card .current-grid>:last-child {display:none !important}
+    #current .current-table-card .current-grid :is(.current-label-short) {display:inline !important}
+    #current .current-table-card .current-grid .current-label-full {display:none !important}
+    #current .current-table-card .current-row>* {grid-row:1/3 !important}
+    #current .current-table-card .current-row>.team {grid-row:1 !important;grid-column:2 !important;gap:6px !important;padding-left:3px !important}
+    #currentRows .standings-team img {width:31px !important;height:31px !important;position:absolute !important;left:3px !important;top:calc(50% + 10px) !important;transform:translateY(-50%) !important}
+    #currentRows .standings-team-copy {margin-left:37px !important;gap:3px !important;flex:1 !important}
+    #currentRows .standings-team-copy .name {font-size:clamp(11px,3.1vw,14px) !important}
+    #currentRows .standings-mini-badges {position:absolute !important;left:0 !important;top:calc(50% + 17px) !important;display:flex !important;max-width:38px !important;justify-content:center !important}
+    #currentRows .standings-mini-badge {font-size:8px !important;padding:0 !important;line-height:11px !important;min-width:0 !important}
+    #currentRows .standings-player-month-pill {position:absolute !important;left:24px !important;top:calc(50% - 6px) !important}
+    #currentRows .standings-player-month-pill :is(.standings-player-month-long,.standings-player-month-short) {display:none !important}
+    #currentRows .standings-player-month-pill svg {width:13px !important;height:13px !important;background:var(--st-panel);border-radius:50%}
+    #current .current-table-card .current-row>.current-form {grid-row:2 !important;grid-column:2 !important;justify-content:flex-start !important;gap:2px !important;padding-left:40px !important}
+    #currentRows .form-chip {width:20px !important;font-size:clamp(9px,2.45vw,11px) !important;flex:0 1 20px !important}
+    #current .current-table-card .current-row>.num {font-size:clamp(13px,3.4vw,16px) !important;font-weight:700 !important}
+    #currentRows .movement {font-size:clamp(10px,2.7vw,13px) !important}
+    #current .current-table-card .current-row>.pos {font-weight:700 !important}
+  }
+  @media(max-width:700px){
+    #mainContent .page :is(.section-head h2,.market-heading h2,.second-heading h2,.forecast-public-heading h2) {font-size:clamp(26px,6.8vw,31px) !important}
+    #current .current-classification-head>div:first-child {width:100% !important}
+    #stadiumRound,#stadiumMarketDate,.current-standings-meta small,#updated {font-size:clamp(10px,2.8vw,13px) !important}
+    #current .current-standings-meta {position:absolute !important;right:0 !important;top:4px !important;max-width:46% !important}
+    #current .current-standings-meta small {font-size:0 !important}
+    #current .relegation-legend {font-size:10px !important;padding:0 !important}
+    #current .current-standings-meta small::before {content:"◷ ";font-size:12px}
+    #current .current-classification-head {margin-bottom:8px !important}
+    #mainContent #current:not(.is-projecting) .classification-switcher {margin-bottom:10px !important}
+    #viewerStandingsName {font-size:13px !important}
+    #viewerStandingsLegend {font-size:10px !important}
+    #viewerStandingsNote:not([hidden]) {gap:6px !important;margin-bottom:9px !important}
+    #viewerChange {font-size:12px !important}
+    #stadiumBadge img {width:24px !important;height:24px !important}
+  }
+  @media(max-width:380px){
+    :root {--st-width:calc(100% - 20px)}
+    #mainContent .classification-switcher button .ui-icon {display:none !important}
+    #current .current-classification-head .current-standings-meta {max-width:39% !important}
+    #current .current-classification-head .current-standings-meta small::before {content:none}
+    #currentRows .standings-team img {width:25px !important;height:25px !important}
+    #currentRows .standings-team-copy {margin-left:30px !important}
+    #current .current-table-card .current-row>.current-form {padding-left:33px !important}
+  }
+}
+@layer stadium {
+  #currentRows .standings-mini-badge,#currentRows .standings-mini-more {flex:0 0 auto !important;width:auto !important;min-width:0 !important;padding:0 !important;font-size:10px !important}
+  #currentRows .standings-mini-badge img {width:15px !important;height:15px !important;position:static !important;transform:none !important}
+  #currentRows .movement b {font-size:inherit !important}
+  #currentRows .standings-mini-more {border:0 !important;background:none !important;color:var(--st-mint) !important}
+  @media(max-width:1000px) {
+    #currentRows .standings-mini-badges {max-width:36px !important;gap:0 !important}
+    #currentRows .standings-mini-badge,#currentRows .standings-mini-more {font-size:8px !important;width:9px !important}
+    #currentRows .standings-mini-badge img {width:9px !important;height:9px !important}
+    #current .current-table-card .current-row>.team {position:relative !important;overflow:visible !important}
+    #currentRows .standings-team-copy {overflow:visible !important}
+    #currentRows .standings-title-meta {position:static !important}
+    #currentRows .movement {white-space:nowrap !important}
+  }
+  .st-crests {flex:none;flex-wrap:nowrap}
+  #heroKpis .st-crests {display:flex !important}
+  #heroKpis .st-feature .st-crests img {flex:none}
+  @media(min-width:901px){#heroKpis .st-feature {gap:5px !important;font-size:clamp(15px,1.23vw,18px) !important}}
+  #market {--market-ink:var(--st-text);--market-muted:var(--st-soft);--market-line:var(--st-line);--market-gold:var(--st-gold);--market-bg:var(--st-bg);color:var(--st-text) !important}
+  #market .market-heading {gap:5px !important}
+  #market .market-refresh {margin-left:6px !important;width:32px !important;min-width:0 !important}
+  #market .market-refresh svg,#market .stadium-history svg {width:17px !important;height:17px !important}
+  #market .market-view-switch {justify-content:flex-start !important;gap:7%  !important}
+  #mainContent #market :is(.market-view-switch,.market-clause-tabs) button {font-size:15px !important;flex:none !important}
+  #market .market-view-switch button::before {content:"⇄";font-size:20px;font-weight:400}
+  #market .market-view-switch button:first-child::before {content:"♙";font-size:19px}
+  #market .market-filters {margin:0 !important;gap:10px !important;grid-template-columns:1.6fr 1fr .95fr !important;align-items:end !important}
+  #market .market-filters label {font:600 12px var(--st-font) !important;gap:4px !important;color:var(--st-soft) !important}
+  #market :is(input,select) {
+    background:#132e24 !important;border:1px solid #355443 !important;color:var(--st-text) !important;
+    height:44px !important;border-radius:11px !important;font:600 13px var(--st-font) !important;width:100% !important;min-width:0 !important;
+  }
+  #market input {font-weight:400 !important;padding-left:38px !important;font-size:16px !important}
+  #market .market-search {background:none !important;border:none !important;padding:0 !important;position:relative !important}
+  #market .market-search svg {position:absolute !important;left:12px !important;top:50% !important;transform:translateY(-50%) !important}
+  #market .market-positions {display:flex !important;gap:2px !important;padding:3px !important;background:#091f18 !important;border:1px solid #345243 !important;border-radius:11px !important;margin:14px 0 !important;min-width:0 !important}
+  #market .market-positions button {flex:1 !important;text-transform:none !important;color:var(--st-soft) !important;
+    background:none !important;border:0 !important;box-shadow:none !important;min-height:31px !important;border-radius:8px !important;
+    font:700 13px var(--st-font) !important;padding:3px !important;min-width:0 !important;letter-spacing:-.015em !important}
+  #market .market-positions [aria-pressed=true] {background:#244738 !important;color:var(--st-text) !important;box-shadow:inset 0 0 0 1px #39604c !important}
+  #marketResults {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:0 22px}
+  #market .market-result-count {font:bold 14px var(--st-font) !important;color:var(--st-text) !important;margin:3px 0 5px !important}
+  #market .market-points-note {font:500 12px/1.3 var(--st-font) !important;color:var(--st-soft) !important;margin:0 0 10px !important}
+  #market :is(.market-table-wrap,.st-market-detail,.st-ranks,.st-market-summary section) {
+    background:var(--st-panel) !important;border:1px solid var(--st-line) !important;border-radius:17px !important;
+    box-shadow:none !important;padding:10px 16px !important;overflow:visible !important;min-width:0 !important;
+  }
+  #market .market-table {table-layout:fixed !important;width:100% !important;min-width:0 !important;background:none !important;overflow:visible !important;border:none !important}
+  #market .market-table :is(td,th) {
+    font:700 14px/1.2 var(--st-font) !important;color:var(--st-text) !important;
+    vertical-align:middle !important;padding:9px 3px !important;border:0 !important;border-bottom:1px solid var(--st-line) !important;
+    width:auto !important;background:none !important;text-align:right !important;white-space:normal !important;
+  }
+  #market .market-table tr>:first-child {width:31% !important;text-align:left !important}
+  #market .market-table .st-owner {width:22% !important;text-align:left !important;font-size:13px !important;overflow-wrap:anywhere}
+  #market .market-table .st-owner img {vertical-align:middle !important;width:25px !important;height:25px !important;margin-right:7px !important}
+  #market .market-table tr>:nth-child(3) {width:8% !important;text-align:center !important}
+  #market .market-table tr>:nth-child(4) {width:18% !important;color:var(--st-gold) !important}
+  #market .market-table thead th,#market .st-rank-head {
+    font:bold 11px/1.2 var(--st-font) !important;color:var(--st-soft) !important;
+    text-transform:uppercase !important;letter-spacing:.05em !important;white-space:nowrap !important;
+  }
+  #market .market-table thead th {height:40px !important}
+  #market .market-table tbody tr.is-expanded,#market .market-ranking-item.is-expanded {
+    background:#1a372a !important;box-shadow:inset 3px 0 var(--st-gold),inset 0 0 0 1px #4b6144 !important;border-radius:11px !important;
+  }
+  #market .market-player {gap:10px !important;display:flex !important;align-items:center !important;min-width:0 !important}
+  #market .market-player-visual {position:relative !important;display:block !important;width:42px !important;height:42px !important;flex:none !important}
+  #market .market-player-visual>img:first-child,#market .st-move>img {
+    width:100% !important;height:100% !important;border:1px solid #4d6353 !important;background:#1e2628 !important;object-fit:cover !important;object-position:center top !important;border-radius:50% !important;
+  }
+  #market .market-player-visual>.st-club {width:17px !important;height:17px !important;border-radius:50% !important;background:var(--st-bg) !important;object-fit:contain !important;position:absolute !important;right:-2px !important;bottom:-2px !important}
+  #market .market-player-toggle,#market .market-player-toggle strong,#market .market-participant-toggle strong {
+    color:var(--st-text) !important;font:700 15px/1.25 var(--st-font) !important;letter-spacing:-.025em !important;
+    overflow-wrap:anywhere !important;white-space:normal !important;text-align:left !important;text-overflow:clip !important;
+    height:auto !important;min-height:0 !important;margin:0 !important;padding:0 !important;
+  }
+  #market .market-player>div>span {font:500 12px/1.22 var(--st-font) !important;color:var(--st-soft) !important;white-space:normal !important;text-overflow:clip !important;display:block !important;overflow:visible !important}
+  #market .market-player>div>.market-owner {display:none !important;color:var(--st-mint) !important;font-weight:700 !important}
+  #market .market-player-points {position:static !important;color:var(--st-text) !important;font:700 14px var(--st-font) !important;
+    padding:0 !important;border:0 !important;box-shadow:none !important;background:none !important;transform:none !important;width:auto !important;min-width:0 !important;height:auto !important}
+  #market .market-table [data-market-player-row]>td>.market-price {display:none !important}
+  #market .market-price summary {font:inherit !important;letter-spacing:-.035em !important}
+  #market .market-more {background:none !important;border:0 !important;color:var(--st-gold) !important;grid-column:1 !important}
+  #market .st-market-detail {grid-column:2;grid-row:3/5;position:sticky;top:calc(var(--st-head) + 12px);padding:0 !important}
+  #market .st-focus {
+    display:grid;justify-items:center;padding:28px 12px 14px;gap:6px;
+    background:linear-gradient(#091d1566,#102a20 95%),url(estadio.webp) center/100% 100%;
+    position:relative;border-radius:16px 16px 0 0;text-align:center;color:var(--st-soft);font-size:13px;
+  }
+  #market .st-focus [data-market-close] {position:absolute;right:8px;top:8px;border:0;background:none;font-size:22px;color:var(--st-soft)}
+  #market .st-focus .market-player-visual {width:102px !important;height:102px !important}
+  #market .st-focus .market-player-visual .st-club {width:30px !important;height:30px !important}
+  #market .st-focus>strong {font:bold 24px var(--st-font);color:var(--st-text)}
+  #market .st-focus>div {display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+  #market .st-focus [data-player-points-detail] {display:flex;align-items:center;gap:12px}
+  #market .st-focus .market-player-points {color:var(--st-gold) !important;font-size:19px !important}
+  #market .market-player-owners {background:var(--st-panel) !important;padding:14px !important;text-align:left !important}
+  #market .market-player-detail-row>td {background:var(--st-panel) !important;white-space:normal !important;text-align:left !important}
+  #market .market-history-toolbar {position:relative !important;display:flex !important;border:0 !important;gap:12px !important}
+  #market .market-history-toggle {display:none !important}
+  #market .market-history-toolbar:has(h3) .market-history-toggle {display:flex !important}
+  #market .market-clause-tabs {margin-bottom:0 !important;max-width:680px !important;gap:10px !important;margin-left:0 !important}
+  #market .market-info-button {color:var(--st-soft) !important;background:none !important;border:none !important}
+  #market .market-metrics {max-width:580px !important}
+  #market .market-ranking {display:block !important;list-style:none !important;margin:0 !important;padding:0 !important}
+  #market .market-ranking-item,#market .st-rank-head {
+    display:grid !important;grid-template-columns:4% minmax(0,1fr) 8% 8% 15% 15% 14%  !important;
+    align-items:center !important;gap:0 !important;min-height:56px !important;border:0 !important;border-bottom:1px solid var(--st-line) !important;
+    background:none !important;margin:0 !important;border-radius:0 !important;box-shadow:none !important;
+    padding:8px 5px !important;text-align:center !important;color:var(--st-text) !important;font-size:14px !important;
+  }
+  #market .market-ranking-item .market-ranking-money {display:contents !important}
+  #market .market-ranking-money>div {display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:6px !important;padding:0 !important;background:none !important;border:none !important;min-width:0 !important;font:bold 13px var(--st-font) !important}
+  #market .market-ranking-money>div>span {display:none !important}
+  #market .market-ranking-money .market-balance.is-positive {color:var(--st-mint) !important}
+  #market .market-ranking-money .market-balance.is-negative {color:var(--st-red) !important}
+  #market .market-ranking-item .market-ranking-value {color:var(--st-gold) !important;font-size:16px !important}
+  #market .market-ranking-item .market-rank {grid-area:auto !important;background:none !important;border:none !important;color:var(--st-soft) !important;font:700 13px var(--st-font) !important;width:auto !important;height:auto !important}
+  #market .market-participant-toggle {display:flex !important;gap:8px !important;align-items:center !important;justify-content:flex-start !important;min-width:0 !important;height:auto !important;min-height:0 !important;border:0 !important;background:none !important;padding:0 !important}
+  #market .market-ranking-item .market-participant-logo {width:32px !important;height:32px !important;grid-area:auto !important;flex:none !important}
+  #market .market-participant-chevron {flex:none !important;width:auto !important;font-size:16px !important}
+  #market .st-rank-head {font-size:10px !important;color:var(--st-soft) !important;min-height:38px !important}
+  #market .st-rank-head>:nth-child(2) {text-align:left !important}
+  #market .st-rank-head>:nth-child(n+5) {text-align:right !important}
+  #market .market-ranking-detail:not([hidden]) {grid-column:1/-1 !important;margin:8px 0 0 !important;background:none !important;border:0 !important;border-top:1px solid #375645 !important;padding:10px 0 !important}
+  #market .market-rivals {display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px !important}
+  #market .market-rival {border:0 !important;background:none !important;padding:0 !important;min-width:0 !important}
+  #market .market-rival-heading {display:flex !important;flex-direction:column !important;align-items:center !important;gap:4px !important;border:none !important;padding:0 !important;cursor:pointer}
+  #market .market-rival-heading strong {font:bold 12px var(--st-font) !important;text-align:center !important;white-space:normal !important}
+  #market .market-rival-heading>span {font:700 11px var(--st-font) !important;color:var(--st-gold) !important}
+  #market .market-rival-players>li {display:flex !important;flex-direction:column !important;gap:2px !important;text-align:left !important;padding:7px 2px !important}
+  #market .market-rival-players :is(strong,summary) {font-size:12px !important;white-space:normal !important}
+  .st-market-summary {display:none}
+  @media(min-width:1050px){
+    #marketBody:has(#marketResults) {display:grid;grid-template-columns:1.6fr 1fr;column-gap:24px;row-gap:16px;align-items:end}
+    #marketBody #marketResults,#marketBody .market-stale {grid-column:1/-1}
+    #marketBody #marketResults:has(.st-market-detail) {grid-template-columns:minmax(0,2fr) minmax(320px,1fr)}
+    #marketResults>*:not(.st-market-detail) {grid-column:1}
+    #market #marketBody:has(#marketResults) .market-positions {margin:0 !important}
+    #market .st-market-grid:has(.st-market-summary) {display:grid;align-items:start;grid-template-columns:minmax(0,1.95fr) minmax(300px,1fr);gap:22px}
+    .st-market-summary {display:grid;gap:18px}
+    #market .st-market-summary section {padding:20px !important}
+    .st-market-summary h3 {font:bold 20px var(--st-font);letter-spacing:-.045em;margin:0;display:flex;align-items:center;justify-content:space-between}
+    .st-market-summary h3 button {font:700 13px var(--st-font);color:var(--st-gold);background:none;border:none;padding:6px 0}
+    .st-market-summary p,.st-move small {display:block;font:500 13px var(--st-font);color:var(--st-soft);margin:6px 0}
+    .st-bars {display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px}
+    .st-bars>div {font:500 11px var(--st-font);display:grid;justify-items:center;gap:6px}
+    .st-bars i {display:block;width:10px;background:linear-gradient(var(--st-mint),#42745a);border-radius:4px 4px 0 0;min-height:1px}
+    .st-move {display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:16px 0;border-bottom:1px solid var(--st-line);font-size:14px}
+    #market .st-move>img {width:38px !important;height:38px !important}
+    .st-move>div:last-child {text-align:right;color:var(--st-gold)}
+  }
+  @media(max-width:1049px){
+    #market .market-table-wrap,#market .st-ranks {padding:0 !important;background:none !important;border:none !important}
+    #market .market-table .st-owner,#market .st-full {display:none !important}
+    #market .market-table [data-market-player-row]>td>.market-price {display:inline-block !important}
+    #market .market-player>div>.market-owner {display:block !important}
+    #market .market-table tr>:first-child {width:48% !important}
+    #market .market-table tr>:nth-child(3) {width:10% !important}
+    #market .market-table tr>:nth-child(4) {width:20% !important}
+    #market .market-table :is(td,th) {font-size:clamp(11px,3vw,15px) !important;padding:8px 1px !important}
+    #market .market-table tr>th[scope=col] {font-size:clamp(8px,2.2vw,11px) !important}
+    #market .market-player-toggle strong,#market .market-participant-toggle strong {font-size:clamp(12px,3.25vw,15px) !important}
+    #market .market-player>div>span {font-size:clamp(10px,2.65vw,13px) !important}
+    #market .market-player {gap:8px !important}
+    #market .market-view-switch {justify-content:space-evenly !important;margin-bottom:12px !important}
+    #market .market-filters {display:grid !important;grid-template-columns:1fr 1fr !important;gap:8px !important}
+    #market .market-filters .market-search {grid-column:1/-1 !important}
+    #market .market-filters select {height:38px !important}
+    #market .market-clause-tabs {gap:4px !important}
+    #mainContent #market .market-clause-tabs button {font-size:clamp(11px,3.05vw,15px) !important}
+    #market .market-history-toolbar {gap:2px !important}
+    #market .market-ranking-item,#market .st-rank-head {
+      grid-template-columns:6% minmax(0,1fr) 11% 12% 21%  !important;row-gap:5px !important;padding:8px 2px !important;
+    }
+    #market .st-rank-head {font-size:clamp(8px,2.25vw,11px) !important}
+    #market .st-rank-head>:nth-child(5),#market .st-rank-head>:nth-child(6) {display:none !important}
+    #market .market-ranking-money>.market-balance {grid-area:1/5 !important}
+    #market .market-ranking-money>div {font-size:clamp(11px,2.95vw,14px) !important}
+    #market .market-ranking-money>div:not(.market-balance)>span {font:500 clamp(10px,2.65vw,12px) var(--st-font) !important;display:block !important;color:var(--st-soft) !important}
+    #market .market-ranking-money>div:first-child {grid-area:2/2/3/3 !important;justify-content:flex-start !important}
+    #market .market-ranking-money>div:nth-child(2) {grid-area:2/3/3/-1 !important}
+    #market .market-participant-toggle {gap:5px !important}
+    #market .market-ranking-item .market-ranking-value:is(div) {font-size:clamp(11px,2.95vw,14px) !important}
+    #market .market-rank {min-width:0 !important}
+  }
+  @media(max-width:385px){
+    #market .market-player-visual,#market .market-ranking-item .market-participant-logo {width:28px !important;height:28px !important}
+    #market .market-player {gap:5px !important}
+    #market .market-table [data-market-player-row]:not(.is-expanded) .market-price summary {letter-spacing:-.055em !important}
+    #market .market-participant-chevron {display:none !important}
+  }
+}
+@layer stadium {
+  /* Shared section titles and compact surfaces. Data tables keep their own semantics. */
+  #mainContent :is(.matchday-banner,.players-page-banner,.history-banner,.champions-banner,.cup-hero,.regulation-banner,.share-card-banner) {
+    display:flex !important;align-items:center !important;justify-content:space-between !important;gap:12px !important;
+    position:relative !important;inset:auto !important;width:100% !important;max-width:none !important;min-height:0 !important;height:auto !important;
+    margin:0 0 20px !important;padding:0 !important;border-radius:0 !important;background:none !important;border:0 !important;box-shadow:none !important;
+  }
+  #mainContent :is(.matchday-banner,.players-page-banner,.history-banner,.champions-banner,.cup-hero,.regulation-banner,.share-card-banner)::before,
+  #mainContent :is(.matchday-banner,.players-page-banner,.history-banner,.champions-banner,.cup-hero,.regulation-banner,.share-card-banner)::after,
+  #mainContent :is(.matchday-banner,.players-page-banner,.history-banner,.champions-banner,.cup-hero,.regulation-banner,.share-card-banner) .eyebrow,
+  #mainContent :is(.share-card-banner-mark,.regulation-banner-mark) {display:none !important}
+  #mainContent :is(.matchday-banner,.players-page-banner,.history-banner,.champions-banner,.cup-hero,.regulation-banner,.share-card-banner) h2 {
+    color:var(--st-text) !important;font:700 clamp(28px,4vw,38px)/1.18 var(--st-font) !important;letter-spacing:-.045em !important;
+    margin:0 !important;padding:0 !important;text-transform:none !important;
+  }
+  #mainContent :is(.matchday-banner,.players-page-banner,.history-banner,.champions-banner,.cup-hero,.regulation-banner,.share-card-banner) p {
+    font:400 13px/1.45 var(--st-font) !important;max-width:none !important;color:var(--st-soft) !important;margin:6px 0 0 !important;padding:0 !important;
+  }
+  #mainContent .page .eyebrow {color:var(--st-gold) !important;font:700 11px/1.25 var(--st-font) !important;letter-spacing:.12em !important}
+  #mainContent .page .section-head .title-with-icon {font-size:clamp(19px,2.2vw,24px) !important}
+  #mainContent .page .section-icon {background:none !important;box-shadow:none !important;border:0 !important;color:var(--st-gold) !important}
+  #mainContent .page :is(.card,.matchday-block,.matchday-feature-card,.matchday-metrics article,.cup-method,.cup-history-item,
+  .champions-calendar,.champions-group,.champions-format-strip article,.historical-evolution-chart,.history-data-scroll,.second-table-shell,
+  .regulation-panel-head,.regulation-rule-block,.regulation-inactivity,.regulation-rule-list article,.share-card-controls,.share-card-preview-panel,
+  .league-comparator-shell,.league-comparator-select,.league-comparator-player-card,.league-comparator-line,.league-comparator-official-metric,
+  .league-stats-captain-card,.league-stats-explainer,.league-stats-toolbar,.league-stats-summary,.league-stats-metrics,.league-stats-note,
+  .player-month-card,.player-month-hero,.player-month-overview>*,.achievement-hub,.market-notice,.market-expensive>li,.market-events>li,
+  .market-activity-chart,.market-activity-patterns,.market-performance-people>*,.market-activity-detail) {
+    background:var(--st-panel) !important;border:1px solid var(--st-line) !important;
+    border-radius:14px !important;box-shadow:none !important;min-width:0 !important;color:var(--st-text) !important;
+  }
+  #mainContent .page :is(.history-subtabs,.league-stats-subtabs,.league-stats-toolbar,.market-activity-switch,#stadiumGroups,#stadiumPeople) {
+    border-radius:12px !important;background:#0a2119 !important;padding:4px !important;gap:4px !important;box-shadow:none !important;border:1px solid var(--st-line) !important;
+  }
+  #mainContent .page :is(.history-subtabs,.league-stats-subtabs,.league-stats-toolbar,.market-activity-switch,#stadiumGroups,#stadiumPeople) button {
+    border:0 !important;box-shadow:none !important;border-radius:8px !important;padding:9px 6px !important;
+    background:none !important;color:var(--st-soft) !important;min-height:36px !important;font:700 13px/1.25 var(--st-font) !important;
+  }
+  #mainContent .page :is(.history-subtabs,.league-stats-subtabs,.league-stats-toolbar,.market-activity-switch,#stadiumGroups,#stadiumPeople) button:is(.active,[aria-pressed=true],[aria-selected=true]) {
+    background:#244637 !important;color:var(--st-gold) !important;
+  }
+  #mainContent .page :is(.league-comparator-heading-mark,.league-comparator-leader,.player-month-winner-points,.league-stats-rank,.season-stat-value,
+  .matchday-feature-icon,.share-card-format,.regulation-block-number,.regulation-tab-icon,.champions-group-icon,.champions-round-count,.cup-hero-status) {
+    color:var(--st-gold) !important;background:none !important;border:0 !important;box-shadow:none !important;
+  }
+  #mainContent :is(#history,#players,#rules,#cards,#champions,#second-division,#current,#matchdays) :is(input[type=search],select) {
+    background-color:var(--st-panel) !important;border:1px solid #3b594a !important;border-radius:10px !important;
+    color:var(--st-text) !important;font:600 14px var(--st-font) !important;min-height:40px !important;
+  }
+  #mainContent :is(.season-stat-row,.matchday-table-row,.cup-row,.history-data-row,.second-table tr,.player-month-winner) {
+    background:none !important;border:0 !important;border-bottom:1px solid var(--st-line) !important;box-shadow:none !important;border-radius:0 !important;
+  }
+  #mainContent .page :is(.cup-team-cell,.league-comparator-avatar,.champions-team-cell,.player-month-winner,.market-rival-heading,.second-team,.league-stats-team,.standings-team,.matchday-lineup-team) > img {
+    border:1px solid #426050 !important;box-shadow:none !important;border-radius:50% !important;object-fit:cover !important;
+  }
+  #mainContent .page :is(.cup-summary-bar,.league-comparator-faceoff,.player-month-hero,.matchday-metrics,.champions-defending-card) {
+    background:linear-gradient(110deg,#10291fc4,#10291fe8),url(estadio.webp) center/100% 100% !important;
+    border:1px solid #385445 !important;border-radius:14px !important;box-shadow:none !important;
+  }
+  #mainContent :is(.cup-summary-bar,.champions-format-strip) {margin:0 0 16px !important;min-height:0 !important;gap:8px !important}
+  #mainContent .cup-summary-bar {padding:12px !important}
+  #cup .cup-hero-status {font:700 12px/1.4 var(--st-font) !important;max-width:40%;white-space:normal !important}
+  #cup .cup-row.is-eliminated {background:#482a2677 !important;box-shadow:inset 2px 0 var(--st-red) !important}
+  #cup .cup-timeline-step {border-radius:10px !important;background:#122e23 !important;border:1px solid var(--st-line) !important;box-shadow:none !important}
+  #cup .cup-timeline-step:is(.active,[aria-pressed=true]) {background:#324632 !important;border-color:var(--st-gold) !important}
+  #mainContent .champions-defending-card {background:linear-gradient(90deg,#142e23 55%,#112d2188),url(probabilities-cup.webp) right 38%/auto 176% no-repeat,#112e23 !important}
+  #champions .champions-defending-card::before,#champions .champions-defending-card::after {content:none !important}
+  #champions .champions-format-strip article {padding:9px !important}
+  #champions .champions-format-strip article b {font-size:15px !important}
+  #champions .champions-score-grid>* {background-color:var(--st-panel) !important;border-color:var(--st-line) !important;box-shadow:none !important}
+  #champions .champions-points-total {color:var(--st-gold) !important}
+  #stadiumGroups {display:none}
+  #mainContent .page :is(.matchday-podium,.historical-podium) {
+    display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:5px !important;
+    background:linear-gradient(#081c1540,#081c1500 25%,#081c15d6 98%),url(estadio.webp) center/100% 100% !important;
+    align-items:end !important;justify-content:center !important;margin:0 0 14px !important;padding:38px 8px 16px !important;border-radius:14px !important;
+  }
+  #mainContent .page :is(.podium-player,.historical-podium-card) {
+    display:flex !important;align-items:center !important;justify-content:center !important;flex-direction:column !important;
+    gap:5px !important;position:relative !important;background:none !important;box-shadow:none !important;border:0 !important;margin:0 !important;padding:0 !important;
+    min-height:0 !important;min-width:0 !important;text-align:center !important;transform:none !important;overflow:visible !important;
+  }
+  #mainContent .page :is(.podium-first,.historical-podium-1) {padding-bottom:15px !important;order:2 !important}
+  #mainContent .page :is(.podium-second,.historical-podium-2) {order:1 !important}
+  #mainContent .page :is(.podium-third,.historical-podium-3) {order:3 !important}
+  #mainContent .page :is(.podium-player,.historical-podium-card)::before,#mainContent .page :is(.podium-player,.historical-podium-card)::after {content:none !important}
+  #mainContent .page :is(.podium-player .podium-avatar,.historical-podium-card>img) {
+    width:clamp(52px,15vw,90px) !important;height:clamp(52px,15vw,90px) !important;
+    border-radius:50% !important;border:2px solid #c9d6d0 !important;box-shadow:none !important;background:var(--st-bg) !important;
+    padding:3px !important;margin:0 !important;object-fit:cover !important;
+  }
+  #mainContent .page :is(.podium-first .podium-avatar,.historical-podium-1>img) {width:clamp(70px,20vw,110px) !important;height:clamp(70px,20vw,110px) !important;border-color:var(--st-gold) !important}
+  #mainContent .page :is(.podium-avatar img) {display:block !important;width:100% !important;height:100% !important;border-radius:50% !important;object-fit:cover !important}
+  #mainContent .page :is(.podium-player h4,.historical-podium-card strong) {font:bold clamp(12px,3.15vw,18px)/1.2 var(--st-font) !important;white-space:normal !important;text-align:center !important;margin:0 !important;word-break:normal !important}
+  #mainContent .page :is(.podium-player strong,.historical-podium-card div>b) {font:bold clamp(16px,4vw,23px)/1.2 var(--st-font) !important;color:var(--st-gold) !important;display:block !important}
+  #mainContent .page :is(.historical-podium-card div,.historical-podium-card small,.historical-podium-card em,.podium-player small) {
+    text-align:center !important;white-space:normal !important;font:500 clamp(10px,2.5vw,13px)/1.4 var(--st-font) !important;
+    color:var(--st-soft) !important;overflow-wrap:anywhere !important;
+  }
+  #mainContent .page :is(.historical-podium-place,.podium-medal) {position:static !important;transform:none !important;order:-1 !important;width:auto !important;height:auto !important;font:bold 16px var(--st-font) !important;color:var(--st-gold) !important;background:none !important;box-shadow:none !important;border:0 !important}
+  #mainContent .page .matchday-block:has(#matchdayPodium) {padding:0 !important;background:none !important;border:0 !important}
+  #mainContent .page .matchday-block:has(#matchdayPodium) .matchday-block-title {display:none !important}
+  #history .history-data-table :is(th,td) {background-color:var(--st-panel) !important;border-color:var(--st-line) !important;box-shadow:none !important}
+  #history .history-data-table :is(.history-title-total,.history-points),.second-table td:last-child {color:var(--st-gold) !important}
+  #second-division .second-table :is(td,th) {padding:10px !important;background:none !important;border-color:var(--st-line) !important;font:600 14px var(--st-font) !important}
+  #second-division .second-table th {font-size:11px !important;text-transform:uppercase !important;letter-spacing:.08em !important}
+  #players .st-awards summary {font:bold 14px var(--st-font);cursor:pointer;color:var(--st-gold);margin-bottom:14px}
+  #players>.section-head {flex-direction:row !important;align-items:center !important;justify-content:space-between !important;gap:10px !important}
+  #players>.section-head h2 {display:none !important}
+  #players>.section-head .eyebrow {color:var(--st-soft) !important;letter-spacing:0 !important;text-transform:none !important;font-size:13px !important}
+  #stadiumPeople:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}
+  #playerGrid {display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:0 30px !important}
+  #playerGrid .player-card[hidden] {display:none !important}
+  #playerGrid .player-card:not([hidden]) {
+    display:grid !important;grid-template-columns:46px minmax(0,1fr) auto 16px !important;align-items:center !important;
+    grid-template-rows:auto auto auto auto !important;gap:2px 10px !important;background:none !important;
+    border:none !important;border-radius:0 !important;border-bottom:1px solid var(--st-line) !important;
+    padding:12px 0 !important;box-shadow:none !important;min-height:0 !important;
+  }
+  #playerGrid .player-card>img {width:44px !important;height:44px !important;grid-area:1/1/5/2 !important;border-radius:50% !important;object-fit:cover !important}
+  #playerGrid .player-card-main h3 {font:700 16px/1.1 var(--st-font) !important;letter-spacing:-.02em !important;margin:0 !important}
+  #playerGrid .player-card-main :is(small,p) {margin:0 !important;color:var(--st-soft) !important;font:500 12px/1.2 var(--st-font) !important}
+  #playerGrid .player-card .st-player-totals {grid-area:1/3/5/4;text-align:right;font:500 12px var(--st-font);color:var(--st-soft);margin-right:18px}
+  #playerGrid .st-player-totals b {display:block;color:var(--st-gold);font-size:16px}
+  #playerGrid .profile-card-cta {justify-self:end !important;align-self:center !important;color:var(--st-soft) !important;background:none !important;border:0 !important;width:12px !important;min-width:0 !important}
+  #playerGrid .player-card-badges {min-height:0 !important;gap:3px !important}
+  #playerGrid .player-mini-badge {width:17px !important;height:17px !important;font-size:12px !important;background:none !important;border:0 !important}
+  #rules .regulation-rule-list article {border:0 !important;border-bottom:1px solid var(--st-line) !important;border-radius:0 !important;padding:13px 0 !important}
+  #rules .regulation-rule-list article>span {border-radius:50% !important;color:var(--st-gold) !important;background:#263e31 !important;border:1px solid #50694d !important}
+  #rules .regulation-rule-block,#rules .regulation-inactivity {padding:16px !important}
+  #rules .regulation-panel-head {padding:12px !important;min-height:0 !important;margin:0 0 12px !important}
+  #mainContent .share-card-types button {background:none !important;border:1px solid var(--st-line) !important;color:var(--st-soft) !important;box-shadow:none !important}
+  #mainContent .share-card-types [aria-pressed=true] {border-color:var(--st-gold) !important;color:var(--st-gold) !important;background:#253c2e !important}
+  #cards .primary {background:var(--st-gold) !important;color:var(--st-bg) !important;border:0 !important;box-shadow:none !important}
+  #mainContent .page .share-card-preview-panel {padding:12px !important}
+  #mainContent .page .share-card-canvas-frame {border-radius:12px !important;background:none !important;box-shadow:none !important}
+  @media(max-width:900px){
+    #mainContent .page :is(.second-view-switch,.matchday-view-tabs,.history-hub-nav,.regulation-switcher) {gap:8px !important;margin-bottom:12px !important}
+    #mainContent .page :is(.second-view-switch,.matchday-view-tabs,.history-hub-nav,.regulation-switcher) button {font-size:14px !important}
+    #mainContent .page .current-table-card,#market #marketBody :is(.market-table-wrap,.st-ranks),
+    #mainContent .page :is(.regulation-rule-block,.share-card-controls,.regulation-inactivity) {padding:0 !important;background:none !important;border:0 !important}
+    #mainContent .page .regulation-rule-list article {background:none !important}
+    #market .market-history-toolbar {flex-wrap:nowrap !important;align-items:center !important;gap:6px !important}
+    #market .market-info-button {width:24px !important;min-width:0 !important;padding:0 !important}
+    #market .market-history-actions {margin:0 !important;padding:0 !important;width:auto !important;flex:none !important}
+    #market .market-view-switch {min-height:38px !important;margin-bottom:8px !important}
+    #market .market-ranking-detail .market-rival-heading {list-style:none !important}
+    #players>.section-head {flex-direction:column !important;align-items:flex-start !important}
+    #playerSearch {width:100% !important}
+    #playerGrid {grid-template-columns:minmax(0,1fr) !important}
+    #playerGrid .player-card:not([hidden]) {gap:2px 8px !important;padding:10px 0 !important;grid-template-columns:40px minmax(0,1fr) 75px 0 !important}
+    #playerGrid .player-card>img {width:39px !important;height:39px !important}
+    #mainContent .page .share-card-studio {display:flex !important;flex-direction:column !important;gap:8px !important}
+    #cards .share-card-controls {display:contents !important}
+    #cards .share-card-control-head {display:none !important}
+    #cards .share-card-types {display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:3px !important;margin:0 !important}
+    #cards .share-card-types button {grid-area:auto !important;display:block !important;font:bold 12px var(--st-font) !important;min-height:46px !important;padding:3px 1px !important;text-align:center !important}
+    #cards .share-card-types button b {font-size:clamp(10px,2.8vw,13px) !important;white-space:normal !important}
+    #cards .share-card-types :is(svg,small) {display:none !important}
+    #cards .share-card-selectors {margin:8px 0 !important}
+    #cards .share-card-studio>* {min-width:0 !important}
+    #cards .share-card-preview-panel {order:1 !important;width:100% !important}
+    #cards :is(.share-card-actions,.share-card-generate,.share-card-status,.share-card-tip) {order:2 !important}
+    #cards .share-card-canvas-frame {max-width:360px !important;margin:auto !important}
+    #cards .share-card-section-head {justify-content:flex-end !important}
+    #cards .share-card-section-head>div {display:none !important}
+    #mainContent .page :is(.champions-format-strip,.champions-group-head,.champions-section-head,.champions-defending-card) {margin-block:8px !important;min-height:0 !important}
+    #mainContent .page .champions-defending-card {padding:12px !important}
+    #stadiumGroups:not(:empty) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
+    #groupGrid .st-other-group {display:none !important}
+    #mainContent .page #groupGrid {display:block !important}
+    #mainContent #groupGrid .champions-group {border:none !important;background:none !important;padding:0 !important}
+    #groupGrid .champions-scroll-cue,#groupGrid .champions-day-head {display:none !important}
+    #groupGrid :is(.champions-score-table,.champions-score-scroll) {min-width:0 !important;width:100% !important;overflow:visible !important}
+    #groupGrid .champions-score-grid {
+      display:grid !important;grid-template-columns:7% 44% 14% 12% 12% 11%  !important;grid-template-rows:auto !important;
+      width:100% !important;min-width:0 !important;min-height:0 !important;padding:9px 0 !important;
+      border:0 !important;gap:4px 0 !important;border-bottom:1px solid var(--st-line) !important;background:none !important;
+    }
+    #groupGrid .champions-score-grid>* {position:static !important;background:none !important;padding:0 !important;border:0 !important;min-width:0 !important;width:auto !important;height:auto !important;min-height:0 !important}
+    #groupGrid .champions-score-head {font:bold 10px var(--st-font) !important;color:var(--st-soft) !important}
+    #groupGrid .champions-score-row {grid-template-columns:repeat(16,minmax(0,1fr)) !important;align-items:center !important}
+    #groupGrid .champions-score-row .champions-rank {grid-area:1/1/2/2 !important}
+    #groupGrid .champions-score-row .champions-team-cell {grid-area:1/2/2/9 !important;gap:5px !important}
+    #groupGrid .champions-score-row .champions-team-cell b {font:bold 13px var(--st-font) !important;white-space:normal !important}
+    #groupGrid .champions-team-cell img {width:29px !important;height:29px !important}
+    #groupGrid .champions-points-cell {grid-row:2 !important;grid-column:span 2 !important;display:flex !important;justify-content:center !important;align-items:center !important;font:500 11px var(--st-font) !important;color:var(--st-soft) !important}
+    #groupGrid .champions-total,#groupGrid .champions-stat-total {grid-row:1 !important;grid-column:span 2 !important;display:grid !important;place-items:center !important;font-size:14px !important}
+    #groupGrid .champions-score-row.is-qualifying {background:#163726 !important;box-shadow:inset 2px 0 var(--st-mint) !important}
+  }
+  #market .market-rival-heading {list-style:none !important}
+  #market .market-rival-heading::-webkit-details-marker {display:none}
+  #market .market-rival-heading .market-participant-logo {border-radius:50% !important}
+  #market .market-rival-heading>span::after {content:" ⌄"}
+  #market .st-market-summary h3 button {padding:6px 0 !important;color:var(--st-gold) !important;background:none !important;border:0 !important;font:600 13px var(--st-font) !important}
+  #market .market-activity-fill {background:linear-gradient(var(--st-mint),#45765b) !important}
+  #market .market-activity-record {border:1px solid #52654b !important;background:#263a2d !important}
+  #market .market-price-exact {background:var(--st-bar) !important;border:1px solid #43614f !important;box-shadow:0 8px 22px #020e0a99 !important}
+  #mainContent .page :is(.league-stats-captain-card,.player-month-card) {padding:12px !important}
+  #mainContent :is(button,[tabindex="0"],input,select):focus-visible,#heroKpis button:focus-visible {outline:2px solid var(--st-gold) !important;outline-offset:2px !important}
+}
+@layer stadium {
+  #playerGrid .player-card:not([hidden]) {height:auto !important;max-height:none !important;overflow:visible !important}
+  #playerGrid .player-card::before,#playerGrid .player-card::after {content:none !important}
+  #playerGrid .player-card .st-player-totals {white-space:nowrap !important;min-width:66px !important;margin-right:20px !important;justify-self:end !important}
+  #playerGrid .player-card .st-player-totals b {font:700 15px var(--st-font) !important;letter-spacing:-.03em !important;color:var(--st-gold) !important}
+  #playerGrid .player-card-main small,#playerGrid .player-card-main p {min-height:0 !important;white-space:normal !important}
+  #playerGrid .player-card-badges {height:auto !important}
+  #playerGrid .player-card .profile-card-cta {position:static !important;transform:none !important;opacity:1 !important;padding:0 !important}
+  #mainContent .page #historicalPodium .historical-podium-card {grid-area:auto !important;height:auto !important;width:100% !important;max-width:none !important}
+  #mainContent .page #historicalPodium .historical-podium-card>div {width:100% !important;display:flex !important;flex-direction:column !important;align-items:center !important;gap:4px !important}
+  #historicalPodium .historical-podium-badges {justify-content:center !important}
+  #mainContent .page .champions-defending-card {
+    background:linear-gradient(90deg,#142e23 38%,#112d2166),url(probabilities-cup.webp) right 38%/auto 165% no-repeat,#112e23 !important;
+  }
+  #mainContent .page .champions-defending-card>img {border-radius:50% !important;object-fit:cover !important}
+  #mainContent .page .champions-defending-card small {color:var(--st-gold) !important}
+  #market .market-table .st-owner img {display:inline-block !important;margin-block:0 !important}
+  #market .market-table .market-player-detail-row>td {width:auto !important}
+  #market .market-table .market-player-detail-row :is(.market-owner-stat,.market-owner-identity) {text-align:left !important;white-space:normal !important}
+  #market .market-participant-toggle strong {min-width:0 !important;overflow:visible !important}
+  #market .market-ranking-item.is-expanded {padding-inline:6px !important}
+  #market .market-ranking-item .market-rival-heading {margin-bottom:0 !important}
+  #market .market-ranking-item .market-participant-logo {border-radius:50% !important}
+  #market .market-history-toolbar:has(h3) {flex-wrap:wrap !important}
+  #market .market-history-toggle {white-space:nowrap !important}
+  #market:has(.market-history-toolbar h3) .stadium-history {display:none !important}
+  #mainContent .page .historical-podium-card div>b>span {font:500 11px var(--st-font) !important}
+  #mainContent .page .regulation-rule-list article {border:0 !important;border-bottom:1px solid var(--st-line) !important;border-radius:0 !important;background:none !important;padding:14px 0 !important}
+  #mainContent .page .market-expensive>li,#mainContent .page .market-events>li {padding:14px !important}
+  .st-winner span {overflow-wrap:anywhere}
+  #heroKpis .st-feature small {font:500 clamp(11px,2.9vw,13px)/1.3 var(--st-font) !important}
+  #editorialMenu [data-editorial-close] {color:var(--st-text) !important;font:500 21px/1 var(--st-font) !important}
+  #mainContent .st-leader button {overflow-wrap:anywhere}
+  @media(max-width:900px){
+    #playerGrid .player-card:not([hidden]) {grid-template-columns:39px minmax(0,1fr) 83px !important}
+    #mainContent #history .historical-podium {grid-template-rows:auto !important;padding:18px 4px !important}
+    #mainContent #history .historical-podium-card>div>small {font-size:10px !important}
+    #mainContent .page .matchday-banner p,#mainContent .page .champions-banner p {font-size:12px !important}
+    #mainContent .page .champions-format-strip article {padding:8px !important;height:auto !important;min-height:0 !important}
+    #mainContent .page .champions-format-strip article span {font-size:10px !important}
+    #mainContent .page .champions-format-strip article small {font-size:11px !important}
+    #mainContent #groupGrid .champions-score-row>* {background:none !important}
+    #mainContent .page #groupGrid .champions-group-head {padding:6px !important}
+    #mainContent .page .share-card-preview-panel {background:none !important;border:none !important;padding:0 !important}
+    #mainContent .page .share-card-preview-panel>header {padding:4px 0 !important}
+    #mainContent .page .share-card-preview-panel .share-card-canvas-frame {width:min(95%,340px) !important}
+    #mainContent #market .market-ranking-item .market-participant-toggle {gap:4px !important}
+    #market .st-focus .market-player-visual {width:78px !important;height:78px !important}
+  }
+  @media(max-width:360px){
+    #market .market-positions button {font-size:11px !important}
+    #market .market-ranking-item .market-participant-toggle strong {font-size:11px !important}
+    #market .market-ranking-money>div {gap:2px !important;font-size:10.5px !important}
+    #market .market-table thead [scope=col] {letter-spacing:0 !important}
+    #market input::placeholder {font-size:13px !important}
+    #mainContent .page #stadiumGroups button {font-size:12px !important;padding:8px 2px !important}
+  }
+}

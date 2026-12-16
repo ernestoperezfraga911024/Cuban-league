@@ -1,7 +1,9 @@
-const CACHE_NAME = 'cuban-league-v303-director';
+const CACHE_NAME = 'cuban-league-v304-estadio';
 const APP_SHELL = [
   './',
   './index.html',
+  './stadium.css?v=304-20261216-estadio',
+  './stadium.js?v=304-20261216-estadio',
   './news-admin.js?v=210-20261112',
   './styles.css?v=195-20261102-fast-navigation',
   './league-motion.css?v=197-20261102-smooth-tabs',
@@ -22,7 +24,7 @@ const APP_SHELL = [
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
   './market-core.js?v=257-20261128-clause-activity',
-  './market.js?v=279-20261214-capitanes',
+  './market.js?v=304-20261216-estadio',
   './market.css?v=257-20261128-clause-activity',
   './install-welcome.js?v=229-20261114',
   './install-welcome.css?v=229-20261114',
@@ -113,13 +115,9 @@ self.addEventListener('install', event => {
     caches.open(CACHE_NAME)
       .then(async cache => {
         await cache.addAll(APP_SHELL);
-        // Optional artwork must not prevent offline installation of the league.
-        if (Date.now() >= Date.parse('2026-12-12T00:00:00-05:00') &&
-            Date.now() < Date.parse('2027-01-01T00:00:00-05:00')) {
-          const files = ['fiestas.css', 'luces.svg', 'copos.svg', 'nieve.svg',
-            'gorro.webp', 'bola.webp', 'rama.webp', 'pino.webp'];
-          await cache.addAll(files.map(file => './navidad-2026/' + file)).catch(() => {});
-        }
+        // The public shell remains usable with system fonts and a plain backdrop.
+        await Promise.all(['./estadio.webp','./liga-400.woff','./liga-700.woff']
+          .map(file => cache.addAll([file]).catch(() => {})));
       })
       .then(() => self.skipWaiting())
   );

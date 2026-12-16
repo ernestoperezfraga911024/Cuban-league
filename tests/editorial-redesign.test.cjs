@@ -142,12 +142,12 @@ test('mobile menu is progressive, closes on route selection, and reflects every 
     assert.equal(menu.open,true);
     menu.querySelector('[data-go=champions]').click();
     assert.equal(menu.open,false);
-    for(const route of ['home','current','matchdays','history','players','champions','cup','rules','cards']){
+    for(const route of ['home','current','matchdays','market','history','players','champions','cup','rules','cards']){
       w.designTest.go(route);
       await Promise.resolve();
       const active=doc.querySelectorAll('.editorial-mobile-nav [aria-current=page]');
       assert.equal(active.length,1);
-      assert.equal(active[0].dataset.go||'more',['home','current','matchdays','history'].includes(route)?route:'more');
+      assert.equal(active[0].dataset.go||'more',['home','current','matchdays','market'].includes(route)?route:'more');
     }
   }finally{dom.window.close();}
 });
