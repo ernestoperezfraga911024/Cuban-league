@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 test('the public site and installed shell ship the same design without the retired seasonal loader',()=>{
   const page=read('index.html'),worker=read('sw.js');
   assert.doesNotMatch(page+worker,/navidad-2026|fiestas\.css|copos\.svg|gorro\.webp/);
-  for(const f of ['stadium.css','stadium.js','market.js']){
+  for(const f of ['stadium.css','stadium.js','market.js','app.js']){
     const href=page.match(new RegExp('(?:href|src)="('+f.replace('.','\\.')+'\\?v=[^"]+)"'))[1];
     assert.ok(worker.includes("'./"+href+"'"),href);
   }
@@ -25,6 +25,13 @@ test('published podium, ties, partial rounds, directory and navigation leave dat
   const w=dom.window,d=w.document;
   t.after(()=>w.close());
   const modal=d.getElementById('playerModal').outerHTML;
+  const shell=d.querySelector('#heroKpis .st-podium');
+  const shortcuts=d.querySelector('#heroKpis .st-links');
+  assert.ok(shell&&shortcuts);
+  assert.equal(d.querySelector('.hero-copy,.hero-kpi-live,.hero-podium-grid'),null);
+  const replacements=[];
+  const changes=new w.MutationObserver(records=>replacements.push(...records));
+  changes.observe(d.getElementById('heroKpis'),{childList:true});
   w.eval(read('league-roster.js'));
   w.fixture=JSON.parse(read('data.json'));
   w.eval(read('app.js').replace(/init\(\);\s*$/,'')+`
@@ -37,7 +44,7 @@ test('published podium, ties, partial rounds, directory and navigation leave dat
       })));
       renderHeroKpis(8);
     };
-    window.testTools={update,active,old:()=>renderHeroKpis(null),snapshot:()=>JSON.stringify([DATA,LIVE_MATCHDAY_ROWS])};
+    window.testTools={update,active,preseason:()=>{LIVE_STATS_HAS_SYNCED=true;renderHeroKpis(null);},snapshot:()=>JSON.stringify([DATA,LIVE_MATCHDAY_ROWS])};
     update();
   `+read('stadium.js'));
   const {update,active,snapshot}=w.testTools;
@@ -64,7 +71,11 @@ test('published podium, ties, partial rounds, directory and navigation leave dat
   assert.equal(people.querySelectorAll('article:not([hidden])').length,active.length+1);
   assert.equal(snapshot(),before);
   assert.equal(d.getElementById('playerModal').outerHTML,modal);
-  w.testTools.old();await turn();
-  assert.equal(hero.querySelector('.st-podium'),null);
-  assert.equal(d.body.classList.contains('stadium-ready'),false);
+  w.testTools.preseason();
+  assert.match(hero.querySelector('h1').textContent,/Podio 2025\/26/);
+  assert.equal(hero.querySelector('.st-podium'),shell);
+  assert.equal(hero.querySelector('.st-links'),shortcuts);
+  assert.equal(hero.querySelector('.st-winner'),null);
+  assert.equal(replacements.length+changes.takeRecords().length,0);
+  changes.disconnect();
 });

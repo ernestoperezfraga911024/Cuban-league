@@ -1,9 +1,9 @@
-const CACHE_NAME = 'cuban-league-v304-estadio';
+const CACHE_NAME = 'cuban-league-v305-arranque';
 const APP_SHELL = [
   './',
   './index.html',
-  './stadium.css?v=304-20261216-estadio',
-  './stadium.js?v=304-20261216-estadio',
+  './stadium.css?v=305-20261216-arranque',
+  './stadium.js?v=305-20261216-arranque',
   './news-admin.js?v=210-20261112',
   './styles.css?v=195-20261102-fast-navigation',
   './league-motion.css?v=197-20261102-smooth-tabs',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=303-20261216-director',
+  './app.js?v=305-20261216-arranque',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -114,7 +114,13 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(async cache => {
-        await cache.addAll(APP_SHELL);
+        // The HTML has no version in its URL. Do not seed this release with
+        // the previous homepage from the browser's HTTP cache.
+        await cache.addAll(APP_SHELL.map(asset =>
+          asset === './' || asset === './index.html'
+            ? new Request(new URL(asset, self.location.href), {cache:'reload'})
+            : asset
+        ));
         // The public shell remains usable with system fonts and a plain backdrop.
         await Promise.all(['./estadio.webp','./liga-400.woff','./liga-700.woff']
           .map(file => cache.addAll([file]).catch(() => {})));
