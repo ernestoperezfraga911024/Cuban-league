@@ -6,7 +6,7 @@ const {evaluate, selectAuthors, aggregate, SELECTION_POLICY, SIGNAL_POLICY} = re
 const {isDeepStrictEqual: same} = require('node:util');
 const {orderSelection} = require('./lineup-layout.cjs');
 const {applyJ17Tiebreak} = require('./j17-tiebreak.cjs');
-const {prioritizeSlots} = require('./selection-priority.cjs');
+const {rankWithBenchPenalty} = require('./selection-priority.cjs');
 const {clubWeights,WEIGHT_POLICY}=require('./source-weights.cjs');
 const BASE = ['futbolfantasy','jornadaperfecta','comuniate'];
 const SHAPES = ['4-2-3-1','4-4-2','4-3-3','3-5-2','5-3-2','3-4-3','3-4-2-1'];
@@ -206,7 +206,7 @@ function compile(packet, review, roster, window) {
   const oldest = Math.min(...sources.map(s => checkTime(s.fetched_at)));
   const hours = (Date.parse(f.kickoff_at) - oldest) / 3600000;
   requireThat(hours > 0, 'El encuentro ya comenzó');
-  const evaluated = new Map();
+  const raw = new Map();
   for (const id of all) {
     const assessment = {method:'editorial-v6',sources:sources.map(s => {
       const {player_id,...o} = s.player_observations.find(o => o.player_id === id);
@@ -214,9 +214,10 @@ function compile(packet, review, roster, window) {
         `${o.prediction}; ${o.probability === null ? 'sin porcentaje publicado' : o.probability + '% de titularidad observado'}.`,refs:[s.url]};
     })};
     const probability = evaluate(assessment,weights,SIGNAL_POLICY).probability;
-    evaluated.set(id,{id,name:byId.get(id).name,probability,reason:'Cálculo de titularidad según las fuentes y votos observados.',assessment});
+    raw.set(id,{id,name:byId.get(id).name,probability,reason:'Cálculo de titularidad según las fuentes y votos observados.',assessment});
   }
-  const baseline = prioritizeSlots(ordered.players,evaluated,message=>requireThat(false,team+': '+message));
+  const {priority:baseline,evaluated,slots,adjustments} = rankWithBenchPenalty(
+    ordered.players,raw,message=>requireThat(false,team+': '+message));
   const gaps = checkUncovered(packet,review,resolve,baseline,evaluated,ordered);
   const priority = applyJ17Tiebreak(f,baseline,evaluated);
   const finalSelected = new Set(priority.players.map(p=>p.id));
@@ -247,12 +248,13 @@ function compile(packet, review, roster, window) {
     opponent:team === f.home ? f.away : f.home,matchday:f.matchday,kickoff_at:expected.kickoff_at,
     probability_kind:'editorial_uncalibrated',publication_allowed:false,status:'draft',method_version:'editorial-v6',
     signal_policy:SIGNAL_POLICY,weight_policy:WEIGHT_POLICY,source_weights:weights,limitations,sources,proposal:{formation:chosen.formation,players,candidates}};
+  payload.bench_slots = slots;
   if (priority.pairs) payload.j17_pairs = priority.pairs;
   requireThat(jsonbByteLength(payload) <= 65536, 'Payload supera 64 KiB en formato JSONB del servidor');
   // Geometry belongs to the reviewed slot. A promotion takes that same slot,
   // without mirroring/reordering other positions or inventing coordinates.
   let offset=0;
-  const layout={...ordered.audit,promotions:priority.promotions,rows:ordered.audit.rows.map(row=>{
+  const layout={...ordered.audit,bench_adjustments:adjustments,promotions:priority.promotions,rows:ordered.audit.rows.map(row=>{
     const ids=priority.players.slice(offset,offset+row.ids.length).map(p=>p.id);offset+=row.ids.length;
     return {...row,source_slot_ids:row.ids,ids};
   })};

@@ -8,6 +8,14 @@ para releer el roster sin alterar evidencia ni fechas. Ver la regla de alta
 verificada en docs/automation/README.md. Prevalece sobre los límites anteriores
 de catálogo de este contrato.
 
+**Suplente en tres fuentes · 15/12/2026.** Revisar todas las opciones por
+puesto, incluso desde el 70 %. El productor descuenta una sola vez 10 puntos
+porcentuales al ganador inicial que supera a su mejor alternativa y figura
+como suplente en FF, Jornada Perfecta y Comuniate. Excluir del recuento las
+ausencias y los votos de Predicted11. Conservar las observaciones originales.
+El productor vuelve a ordenar y después aplica el desempate de J17. Consultar
+[la regla completa](../forecast-publish/selection-priority.md).
+
 **Excepción J17 de LaLiga 2026/27, aprobada el 14/12/2026.** La regla de mayor
 porcentaje forma el once base. Solo para lecturas nuevas de esa jornada, el
 productor intercambia al titular bajo 70 con su alternativa visible fuera del

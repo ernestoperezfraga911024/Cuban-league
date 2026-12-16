@@ -53,6 +53,31 @@ function prioritizeSlots(choices, evaluated, fail) {
     const alternative = options[slot].find(other => other !== id && evaluated.get(other).probability <= score);
     return {...choice, id, alternative_id:alternative || null};
   });
-  return {players,promotions};
+  return {players,promotions,options};
 }
-module.exports={prioritizeSlots};
+
+// Freeze the original XI and its best compatible alternatives before changing
+// any score. A second assignment must never trigger a second round of penalties.
+function rankWithBenchPenalty(choices, raw, fail) {
+  const original = prioritizeSlots(choices,raw,fail);
+  const evaluated = new Map(raw), adjustments = [];
+  const slots = original.players.map(({id,alternative_id},index) => {
+    const player = raw.get(id), other = raw.get(alternative_id);
+    if (other && player.probability > other.probability) {
+      const sources = new Set(player.assessment.sources
+        .filter(s => s.prediction === 'alternative').map(s => s.id));
+      // Missing names and zero Predicted11 votes are not explicit bench roles.
+      if (sources.size >= 3) {
+        const before = player.probability, probability = Math.max(5,before-10);
+        adjustments.push({id,slot:index+1,alternative_id,before,probability});
+        evaluated.set(id,{...player,probability,
+          reason:`Tres fuentes lo señalan como suplente. Su estimación baja del ${before}% al ${probability}%.`});
+      }
+    }
+    // The server checks this assignment and scores all options independently.
+    return [id,...original.options[index].filter(otherId=>otherId!==id)];
+  });
+  const priority = adjustments.length ? prioritizeSlots(choices,evaluated,fail) : original;
+  return {priority,evaluated,slots,adjustments};
+}
+module.exports={prioritizeSlots,rankWithBenchPenalty};

@@ -128,7 +128,15 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
           if (!same(gaps,projection?.players?.filter(p=>p.alternative_status==='no_supported_option'&&p.alternative===null).map(p=>p.id)))
             throw Error('El servidor no confirmó las excepciones de alternativa');
           const all = [...built.payload.proposal.players,...built.payload.proposal.candidates];
-          if (!projection || validation.scores.length !== all.length || all.some(p => validation.scores.filter(s => s.id === p.id && s.probability === p.probability).length !== 1)) throw Error('Server assessment differs from producer');
+          // assess_club_v1 returns the weighted input. build_team independently
+          // verifies the deduction for both starters and displaced candidates.
+          const before = new Map(built.layout.bench_adjustments.map(a=>[a.id,a.before]));
+          const projected = [...projection.players,...projection.candidates];
+          const scores = new Map(validation.scores.map(s=>[s.id,s.probability]));
+          const finalScores = new Map(projected.map(s=>[s.id,s.probability]));
+          if (validation.scores.length !== all.length || projected.length !== all.length || all.some(p =>
+            scores.get(p.id) !== (before.get(p.id) ?? p.probability) || finalScores.get(p.id) !== p.probability
+          )) throw Error('Server assessment differs from producer');
           await gateway.save(team,built.payload);
           state = await gateway.state(team);
           if (state.attempts.find(a => a.team === team)?.outcome !== 'saved' || state.draft?.run_key !== gateway.runKey+'-'+team ||
