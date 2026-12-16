@@ -1,4 +1,4 @@
-const APP_VERSION='306-20261216-jornadas';
+const APP_VERSION='307-20261216-archivo';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -2424,10 +2424,10 @@ function renderHistoricalPodium(list,mode,snapshot=buildAchievementSnapshot()){
       maximumFractionDigits:metric.decimals
     });
     const badges=compactAchievementBadges(player.name,snapshot,{
-      className:'historical-podium-badges'
+      className:'historical-podium-badges',archive:true
     });
     return `<article class="historical-podium-card historical-podium-${rank} team-profile-link" ${profileTriggerAttrs(player.name)}>
-      <span class="historical-podium-place">${rank}</span>
+      <span class="historical-podium-place">${rank===1?uiIcon('crown'):''}${rank}</span>
       <img src="${imageMap()[player.name]||''}" alt="Foto de ${player.name}">
       <div><small>${metric.label}</small><strong>${player.name}</strong>${badges}<b>${value}<span>${metric.unit}</span></b>${metric.detail?`<em>${metric.detail}</em>`:''}</div>
     </article>`;
@@ -2440,7 +2440,7 @@ function renderGeneral(mode='ranking'){
   renderHistoricalPodium(list,mode,snapshot);
   $('historyGeneralRows').innerHTML=list.map((p,i)=>`<tr class="history-data-row${i<3?` history-rank-${i+1}`:''}">
     <td class="history-rank-cell"><span>${i+1}</span></td>
-    <td class="history-participant-cell">${standingsTeamCell(p.name,snapshot)}</td>
+    <td class="history-participant-cell">${standingsTeamCell(p.name,snapshot,{archive:true})}</td>
     <td class="history-number history-title-total">${p.totalTitles}</td>
     <td class="history-number history-title-league">${p.leagueTitles}</td>
     <td class="history-number history-title-champions">${p.championsTitles}</td>
@@ -2459,7 +2459,7 @@ function renderPoints(){
   const ranking=[...DATA.historicalTables.pointsRanking].sort((a,b)=>b.points-a.points);
   $('historyPointsRows').innerHTML=ranking.map((p,i)=>`<tr class="history-data-row${i<3?` history-rank-${i+1}`:''}">
     <td class="history-rank-cell"><span>${i+1}</span></td>
-    <td class="history-participant-cell">${standingsTeamCell(p.name,snapshot)}</td>
+    <td class="history-participant-cell">${standingsTeamCell(p.name,snapshot,{archive:true})}</td>
     <td class="history-number">${p.seasons}</td>
     <td class="history-number history-points">${p.points.toLocaleString('es')}</td>
     <td class="history-number history-average">${p.average.toLocaleString('es',{minimumFractionDigits:1,maximumFractionDigits:1})}</td>
@@ -2487,7 +2487,7 @@ function renderPalmares(){
     .sort(titleSort);
   $('historyPalmaresRows').innerHTML=ranking.map((p,i)=>`<tr class="history-data-row${i<3?` history-rank-${i+1}`:''}">
     <td class="history-rank-cell"><span>${i+1}</span></td>
-    <td class="history-participant-cell">${standingsTeamCell(p.name,snapshot)}</td>
+    <td class="history-participant-cell">${standingsTeamCell(p.name,snapshot,{archive:true})}</td>
     <td class="history-number history-title-total">${p.totalTitles}</td>
     <td class="history-number history-title-league">${p.leagueTitles}</td>
     <td class="history-number history-title-champions">${p.championsTitles}</td>
@@ -2498,6 +2498,8 @@ function renderPalmares(){
 }
 function renderSeasons(){
 const list=DATA.historicalTables.seasonArchive;
+const years=list.map(entry=>entry.season).sort();
+$('archivePeriod').textContent=years.length>1?years[0]+' — '+years.at(-1):years[0]||'';
 $('seasonSelect').innerHTML=list.map(s=>`<option>${s.season}</option>`).join('');
 const show=id=>{
 const s=list.find(x=>x.season===id);
@@ -2519,7 +2521,7 @@ const list=DATA.historicalTables.seasonChampions||[];
 $('championsLegacy').innerHTML=(DATA.champions?.history||[]).length
   ?`<section class="champions-legacy-section">
     <div class="champions-legacy-heading">
-      <div><span class="eyebrow">HISTORIAL DE CHAMPIONS</span><h2>Campeones de Europa</h2><p>El registro oficial de todas las ediciones disputadas.</p></div>
+      <div><h2>Campeones de Europa</h2></div>
       <span class="champions-legacy-count">${DATA.champions.history.length} ${DATA.champions.history.length===1?'edición':'ediciones'}</span>
     </div>
     <div class="champions-legacy-grid">
@@ -2539,8 +2541,8 @@ $('seasonChampions').innerHTML=list.map((c,index)=>{
 const img=imageMap()[c.name];
 return `<article class="champion-history-card">
   <span class="champion-history-number">${String(index+1).padStart(2,'0')}</span>
-  ${img?`<img src="${img}" alt="Foto de ${c.name}">`:`<div class="champion-placeholder">${uiIcon('trophy','champion-placeholder-icon')}</div>`}
-  <div><span class="champion-season">${c.season}</span><h3>${playerInline(c.name)}</h3><p>${c.points?c.points.toLocaleString('es')+' puntos':'El campeón de esta edición no aparece identificado en las capturas disponibles.'}</p></div>
+  ${img?'':`<div class="champion-placeholder">${uiIcon('trophy','champion-placeholder-icon')}</div>`}
+  <span class="champion-season">${c.season}</span><h3>${playerInline(c.name)}</h3><p>${c.points?c.points.toLocaleString('es')+' puntos':'El campeón de esta edición no aparece identificado en las capturas disponibles.'}</p>
   <span class="champion-history-mark">${uiIcon('trophy')}</span>
 </article>`
 }).join('')
@@ -2971,23 +2973,32 @@ function sortFeaturedAchievements(items){
   );
 }
 
-function compactAchievementBadges(name,snapshot,{limit=3,className=''}={}){
+// Historical tables use the same symbols as the tabs, independent of emoji fonts.
+const ARCHIVE_BADGE_ICONS={
+  champion:'trophy',dynasty:'crown',podium_regular:'medal',season_record:'sparkles',
+  two_thousand:'star',matchday_king:'calendar',on_fire:'sparkles',manita:'ball',
+  leader:'star',golden_glove:'shield',king_europe:'star',player_month:'calendar',winter_champion:'medal'
+};
+
+function compactAchievementBadges(name,snapshot,{limit=3,className='',archive=false}={}){
   const badges=sortFeaturedAchievements(
     playerAchievementState(name,snapshot).filter(item=>item.earned)
   );
   if(!badges.length)return '';
   const visible=badges.slice(0,limit);
   const remaining=badges.length-visible.length;
+  const iconFor=item=>archive&&ARCHIVE_BADGE_ICONS[item.id]
+    ?uiIcon(ARCHIVE_BADGE_ICONS[item.id]):achievementIconMarkup(item);
   const badgeLabel=badges.length===1?'1 insignia conseguida':`${badges.length} insignias conseguidas`;
   const classes=`standings-mini-badges${className?` ${className}`:''}`;
   return `<span class="${classes}" aria-label="${badgeLabel}">
-    ${visible.map(item=>`<span class="standings-mini-badge achievement-${item.rarity}" title="${item.name}: ${profileAttr(item.detail)}" aria-label="${item.name}">${achievementIconMarkup(item)}</span>`).join('')}
+    ${visible.map(item=>`<span class="standings-mini-badge achievement-${item.rarity}" title="${item.name}: ${profileAttr(item.detail)}" aria-label="${item.name}">${iconFor(item)}</span>`).join('')}
     ${remaining?`<span class="standings-mini-more" aria-label="${remaining} insignias más">+${remaining}</span>`:''}
   </span>`;
 }
 
-function standingsTeamCell(name,snapshot,{playerMonthLabel=''}={}){
-  const badges=compactAchievementBadges(name,snapshot,{limit:playerMonthLabel?2:3});
+function standingsTeamCell(name,snapshot,{playerMonthLabel='',archive=false}={}){
+  const badges=compactAchievementBadges(name,snapshot,{limit:playerMonthLabel?2:3,archive});
   const monthTitle=playerMonthLabel
     ?`<span class="standings-player-month-pill" title="Jugador del mes · ${profileAttr(playerMonthLabel)}" aria-label="Jugador del mes · ${profileAttr(playerMonthLabel)}">
         ${uiIcon('medal')}<span class="standings-player-month-long">Jugador del mes</span><span class="standings-player-month-short">Del mes</span>
@@ -6024,6 +6035,7 @@ function renderChampionsGroupCalendar(configuration=championsConfiguration()){
 }
 
 function renderChampions(){
+  $('championsSeason').textContent='Temporada '+DATA.currentSeason;
   const publishedCount=CHAMPIONS_PUBLISHED_MATCHDAYS.length;
   const progress=championsMatchdayProgress();
   const partialMatchdays=[...progress.partial].sort((a,b)=>a-b);
@@ -6059,7 +6071,7 @@ function renderChampions(){
     const headerDays=Array.from({length:CHAMPIONS_MATCHDAY_COUNT},(_,index)=>`<span class="champions-day-head">J${index+1}</span>`).join('');
     const rows=standings.map((team,index)=>{
       const safeName=profileAttr(team.name);
-      const points=team.matchdays.map(day=>`<span class="champions-points-cell${day.played?' is-played':''}${day.provisional?' is-provisional':''}" title="${day.played?`Champions J${day.matchday} · Liga J${day.leagueMatchday}: ${day.points.toLocaleString('es')} puntos${day.provisionalReason?` · ${day.provisionalReason}`:''}`:`Champions J${day.matchday} · Liga J${day.leagueMatchday}: pendiente`}">${day.played?day.points.toLocaleString('es'):'—'}</span>`).join('');
+      const points=team.matchdays.map(day=>`<span data-round="J${day.matchday}" class="champions-points-cell${day.played?' is-played':''}${day.provisional?' is-provisional':''}" title="${day.played?`Champions J${day.matchday} · Liga J${day.leagueMatchday}: ${day.points.toLocaleString('es')} puntos${day.provisionalReason?` · ${day.provisionalReason}`:''}`:`Champions J${day.matchday} · Liga J${day.leagueMatchday}: pendiente`}">${day.played?day.points.toLocaleString('es'):'—'}</span>`).join('');
       return `<div class="champions-score-row champions-score-grid${index<2?' is-qualifying':''}">
         <span class="champions-rank">${index+1}</span>
         <div class="champions-team-cell team-profile-link" ${profileTriggerAttrs(team.name)}>
@@ -6097,7 +6109,17 @@ function renderChampions(){
       <footer class="champions-group-footer"><span>Clasifican los 2 primeros</span><span>TR = tarjetas rojas · desempate: PTS · GOL · CS</span></footer>
     </article>`;
   }).join('');
-  $('bracket').innerHTML=DATA.champions.knockout.map(r=>`<article class="round"><h3 class="group-title">${uiIcon('trophy')}<span>${r.round}</span></h3><div class="empty-match">Pendiente de clasificación</div><div class="empty-match">Pendiente de clasificación</div></article>`).join('');
+  // Reuse the official calendar. Do not project participants into undecided ties.
+  const phases=document.querySelectorAll('#championsCalendarPanel .champions-calendar-phase:not(.is-groups)');
+  $('bracket').innerHTML=DATA.champions.knockout.map((round,index)=>{
+    const days=phases[index]?.querySelectorAll('.champions-calendar-dates strong')||[];
+    const schedule=Array.from(days,day=>profileAttr(day.textContent)).join(' · ');
+    return `<article class="round">
+      <h3 class="group-title">${uiIcon('trophy')}<span>${profileAttr(round.round)}</span></h3>
+      <strong>${schedule}</strong>
+      <div class="empty-match">Pendiente de clasificación</div>
+    </article>`;
+  }).join('');
   highlightCompetitionCalendarChampions();
 }
 

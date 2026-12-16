@@ -1,8 +1,8 @@
-const CACHE_NAME = 'cuban-league-v306-jornadas';
+const CACHE_NAME = 'cuban-league-v307-archivo';
 const APP_SHELL = [
   './',
   './index.html',
-  './stadium.css?v=305-20261216-arranque',
+  './stadium.css?v=307-20261216-archivo',
   './stadium.js?v=305-20261216-arranque',
   './news-admin.js?v=210-20261112',
   './styles.css?v=195-20261102-fast-navigation',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=306-20261216-jornadas',
+  './app.js?v=307-20261216-archivo',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -122,7 +122,7 @@ self.addEventListener('install', event => {
             : asset
         ));
         // The public shell remains usable with system fonts and a plain backdrop.
-        await Promise.all(['./estadio.webp','./liga-400.woff','./liga-700.woff']
+        await Promise.all(['./estadio.webp','./probabilities-cup.webp','./liga-400.woff','./liga-700.woff']
           .map(file => cache.addAll([file]).catch(() => {})));
       })
       .then(() => self.skipWaiting())
