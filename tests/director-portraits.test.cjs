@@ -5,6 +5,13 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {JSDOM}=require('jsdom');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const coaches=new Map([
+  ['Ernesto','pochettino'],
+  ['Victor Manuel','spalletti'],['Juventus','spalletti'],
+  ['Arian Mirandez Li','mourinho'],['GNT D ZONA','mourinho'],['ANDOBA THE BEST','mourinho'],
+  ['Julio','flick'],['Yovany R9','flick'],['Rivaldo','flick'],['Viva Libre','flick'],
+  ['Bayer Munich','kompany']
+]);
 
 test('Inicio sigue al perfil seleccionado y cada ficha conserva su propio entrenador',t=>{
   const dom=new JSDOM(read('index.html'),{
@@ -25,15 +32,17 @@ test('Inicio sigue al perfil seleccionado y cada ficha conserva su propio entren
     w.CubanLeagueViewer={getChoice:()=>participantId?{participantId}:{kind:'guest'}};
     w.dispatchEvent(new w.Event('cuban-viewer-change'));
   };
-  for(const [name,coach] of [['Ernesto','pochettino'],['GNT D ZONA','mourinho'],['Victor Manuel','deportivo']]){
-    choose(w.people.find(p=>p.name===name).id);
-    assert.equal(photo.getAttribute('src'),'director-'+coach+'.webp');
+  for(const name of coaches.keys())assert.ok(w.people.some(p=>p.name===name),name);
+  for(const player of w.people){
+    choose(player.id);
+    const coach=coaches.get(player.name)||'deportivo';
+    assert.equal(photo.getAttribute('src'),'director-'+coach+'.webp',player.name);
   }
   choose(null);
   assert.equal(photo.getAttribute('src'),'director-deportivo.webp');
   choose(1);
   for(const player of w.people){
-    const coach=player.name==='Ernesto'?'pochettino':player.name==='GNT D ZONA'?'mourinho':'deportivo';
+    const coach=coaches.get(player.name)||'deportivo';
     w.visitProfile(player.name);
     const panel=d.getElementById('profileSummaryPanel');
     assert.equal(panel.style.getPropertyValue('--dd-portrait'),`url("https://league.test/Cuban-league/director-${coach}.webp")`);
@@ -44,7 +53,7 @@ test('Inicio sigue al perfil seleccionado y cada ficha conserva su propio entren
 
 test('los retratos se incluyen en la aplicación instalada y se comparten en todas las vistas',()=>{
   const shell=read('sw.js').split('self.addEventListener')[0];
-  for(const name of ['pochettino','mourinho','deportivo']){
+  for(const name of new Set(['deportivo',...coaches.values()])){
     const file='director-'+name+'.webp';
     assert.ok(shell.includes("'./"+file+"'"));
     assert.equal(fs.readFileSync(path.join(__dirname,'..',file)).toString('ascii',8,12),'WEBP');

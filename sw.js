@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v309-retratos';
+const CACHE_NAME = 'cuban-league-v310-tecnicos';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=309-20261216-retratos',
+  './app.js?v=310-20261216-tecnicos',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -22,6 +22,9 @@ const APP_SHELL = [
   './director-deportivo.webp',
   './director-pochettino.webp',
   './director-mourinho.webp',
+  './director-spalletti.webp',
+  './director-flick.webp',
+  './director-kompany.webp',
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
