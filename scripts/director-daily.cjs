@@ -39,13 +39,14 @@ function compose({teams,...timing},entries){
   check(Array.isArray(entries)&&entries.length===19&&teams.length===19,'require_19');
   const reports=teams.map(({result:r,participant:{id}})=>{
     const e=entries.find(x=>x?.id===id);
-    check(e&&Object.keys(e).sort().join(',')==='captain,exclude,id,reason,risk,sources','fields_'+id);
-    const {reason,risk,sources,exclude,captain}=e;
+    check(e&&['captain,exclude,id,reason,risk,sources','captain,exclude,id,include,reason,risk,sources']
+      .includes(Object.keys(e).sort().join(',')),'fields_'+id);
+    const {reason,risk,sources,exclude,captain,include}=e;
     check([reason,risk].every(t=>typeof t==='string'&&t.trim().length>=12&&t.length<=420&&!/[<>]/.test(t)),'text_'+id);
     check(Array.isArray(sources)&&sources.length<=3&&sources.every(validSource),'sources_'+id);
     check(sources.length||(!exclude?.length&&captain===null),'evidence_'+id);
     decision(r,e);
-    return {id,reason,risk,sources,exclude,captain,signature:signature(r)};
+    return {id,reason,risk,sources,exclude,captain,...(include?{include}:{}),signature:signature(r)};
   });
   check(new Set(reports.map(e=>e.reason)).size===19,'duplicate_analysis');
   return {...timing,reports};
@@ -93,7 +94,19 @@ async function main([action,file,editor,output,researchFile]){
     const snapshot=read(file);
     const group=league(snapshot,Date.now());
     const reviewed=review(group,snapshot);
-    const entries=resolve(reviewed,read(editor),researchFile?read(researchFile):null);
+    const research=researchFile?read(researchFile):null;
+    const entries=resolve(reviewed,read(editor),research);
+    const named=entries.filter(e=>e.include);
+    if(named.length||research?.focus?.clubs?.length){
+      const focus=research?.focus;
+      check(focus?.summary&&Array.isArray(focus.clubs)&&read(focus.summary).token===reviewed.token,'require_focus');
+      const {contrast}=require('./director-focus.cjs');
+      const compared=contrast(snapshot,focus.summary,focus.clubs,named);
+      for(const e of named){
+        const affected=compared.changes.some(x=>x.id===e.id&&[...e.include,...e.exclude].includes(x.player));
+        check(affected&&compared.plans.find(x=>x.id===e.id)?.choice,'unverified_swap_'+e.id);
+      }
+    }
     const batch=publication(group,entries,snapshot.data);
     const json=Buffer.from(JSON.stringify(batch)).toString('base64');
     const sql="select private.save_director_daily(convert_from(decode('"+json+"','base64'),'UTF8')::jsonb) as published;";

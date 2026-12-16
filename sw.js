@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v307-archivo';
+const CACHE_NAME = 'cuban-league-v308-director';
 const APP_SHELL = [
   './',
   './index.html',
@@ -215,6 +215,7 @@ self.addEventListener('fetch', event => {
     url.pathname.endsWith('/mobile-navigation.css') ||
     url.pathname.endsWith('/editorial-ui.js') ||
     url.pathname.endsWith('/app.js') ||
+    /\/director\/(?:entry|panel|daily)\.mjs$/.test(url.pathname) ||
     /\/news(?:-admin)?\.(?:js|css)$/.test(url.pathname) ||
     url.pathname.endsWith('/admin.css') ||
     url.pathname.endsWith('/admin.js') ||
