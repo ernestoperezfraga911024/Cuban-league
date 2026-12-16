@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v301-suplentes';
+const CACHE_NAME = 'cuban-league-v302-escudos';
 const APP_SHELL = [
   './',
   './index.html',
@@ -47,7 +47,7 @@ const APP_SHELL = [
   './forecast-history-core.js?v=209-20261112',
   './forecast-history.js?v=301-20261216-suplentes',
   './forecast-history-admin.js?v=209-20261112',
-  './forecast-history.css?v=301-20261216-suplentes',
+  './forecast-history.css?v=302-20261216-escudos',
   './club-stats.js?v=200-20261104-club-contributions',
   './club-stats.css?v=200-20261104-club-contributions',
   './matchday-general.js?v=240-20261117-summary-charts',

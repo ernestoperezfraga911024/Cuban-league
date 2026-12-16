@@ -65,9 +65,8 @@ test('manual history publication retries the same request and clears private res
 });
 test('responsive rules, keyboard controls and service worker include all history assets',()=>{
  const css=read('forecast-history.css'),index=read('index.html'),sw=read('sw.js');assert.match(css,/@media\(max-width:360px\)/);assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/focus-visible/);assert.match(index,/id="forecastHistoryRound" aria-label=/);assert.match(index,/id="forecastViewHistory"[^>]*aria-pressed="false"/);
- for(const asset of ['forecast-history.js','forecast-history.css']){
-  for(const file of [index,sw])assert.ok(file.includes(asset+'?v=301-20261216-suplentes'));
- }
+ for(const file of [index,sw])assert.ok(file.includes('forecast-history.js?v=301-20261216-suplentes'));
+ for(const file of [index,read('admin.html'),sw])assert.ok(file.includes('forecast-history.css?v=302-20261216-escudos'));
  for(const asset of ['forecast-history-core.js','forecast-history-admin.js'])assert.ok(sw.includes(asset+'?v=209-20261112'));assert.ok(Number(sw.match(/cuban-league-v(\d+)/)?.[1])>=231);assert.match(index,/forecast-history-core\.js\?v=209/);
 });
 
@@ -103,5 +102,29 @@ test('history follows forecast publication time, including advanced fixtures, an
   select.value='23';select.dispatchEvent(new w.Event('change'));await tick();
   assert.equal(d.querySelectorAll('.fh-player.fh-hit').length,11);
   select.value='';select.dispatchEvent(new w.Event('change'));await tick();assert.equal(select.value,'17');
+ }finally{w.close();}
+});
+
+test('each club keeps its accuracy centered above its own crest in both history modes',async()=>{
+ const dom=browser(),w=dom.window,d=w.document,rows=[record('real-madrid',11),record('fc-barcelona',8)];
+ try{
+  for(const file of ['brand-f05.css','forecast-publish.css','forecast-history.css']){
+   const style=d.createElement('style');style.textContent=read(file);d.head.append(style);
+  }
+  w.fetch=async url=>({ok:true,json:async()=>new URL(url).searchParams.has('matchday')?rows:rows.map(summary)});
+  w.eval(read('forecast-history.js'));d.body.dataset.section='forecasts';
+  d.getElementById('forecastViewHistory').click();await tick();await tick();
+  for(const id of ['forecastHistoryThisRound','forecastHistoryAccumulated']){
+   d.getElementById(id).click();
+   const items=d.querySelectorAll('[data-history-team]');
+   assert.equal(items.length,20);
+   for(const button of items){
+    const style=w.getComputedStyle(button),score=button.firstElementChild;
+    assert.equal(style.display,'flex');assert.equal(style.flexDirection,'column');
+    assert.equal(style.alignItems,'center');assert.equal(score.className,'fh-club-score');
+    assert.equal(score.nextElementSibling.tagName,'IMG');assert.equal(w.getComputedStyle(score).whiteSpace,'nowrap');
+   }
+   assert.equal(d.querySelector('[data-history-team="real-madrid"] .fh-club-score').textContent,'100,0%');
+  }
  }finally{w.close();}
 });
