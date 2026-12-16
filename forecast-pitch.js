@@ -16,6 +16,115 @@
     }
     return frame;
   }
+  const positions={PT:'Portero',DF:'Defensa',MC:'Centrocampista',DL:'Delantero'};
+  const symbols={
+    pitch:'M4 3h16v18H4zM4 12h16 M12 9a3 3 0 1 0 .01 0M9 3v2.5h6V3M9 21v-2.5h6V21',
+    swap:'M3 8h17l-4-4 M21 16H4l4 4',
+    squad:'M9 4a3.6 3.6 0 1 0 .01 0 M2.5 20v-1.3c0-3 2.5-4.4 6.5-4.4s6.5 1.4 6.5 4.4V20M16 4c4.2.3 4.4 6.8.1 7.1M18 14q4 1.2 3.6 6',
+    next:'M9 5l7 7-7 7',
+    info:'M12 2a10 10 0 1 0 .01 0M12 11v5M12 7.5v.2',
+    clock:'M12 2a10 10 0 1 0 .01 0M12 6v6l4 2'
+  };
+  function icon(key){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','fp-icon');svg.setAttribute('aria-hidden','true');
+    path.setAttribute('d',symbols[key]);svg.append(path);return svg;
+  }
+  function matchHeader(p,clubs,preview){
+    const header=el('header',null,'fp-match');
+    if(preview)header.append(el('span','VISTA PREVIA · SIN PUBLICAR','fp-eyebrow'));
+    const title=el('h2',null,'fp-match-title'),date=new Date(p.kickoff_at);
+    const madrid=options=>new Intl.DateTimeFormat('es-ES',{...options,timeZone:'Europe/Madrid'}).format(date);
+    for(const club of clubs){
+      if(title.children.length){
+        const center=el('span',null,'fp-fixture'),kickoff=el('time',madrid({day:'numeric',month:'short'})+' · '+madrid({hour:'2-digit',minute:'2-digit'}),'fp-kickoff');
+        kickoff.dateTime=p.kickoff_at;
+        center.append(el('span','LaLiga · Jornada '+(p.matchday||13),'fp-meta'),kickoff,el('span','Hora de Madrid'));
+        title.append(center);
+      }
+      const team=el('span',null,'fp-match-team'),image=el('img');
+      image.src=club.crest;image.alt='';image.width=64;image.height=64;image.decoding='async';
+      image.addEventListener('error',()=>image.style.visibility='hidden',{once:true});
+      if(club.id===(p.team||'real-madrid'))team.classList.add('fp-selected-club');
+      team.append(image,el('span',club.name));title.append(team);
+    }
+    title.setAttribute('aria-label',clubs[0].name+' vs '+clubs[1].name+', Jornada '+(p.matchday||13)+', '+madrid({day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Madrid');
+    header.append(title);return header;
+  }
+
+  // A split view is based on the space actually available, including in admin previews.
+  function arrange(layout,panels,key){
+    if(panels.length===1){layout.append(panels[0].node);return;}
+    const nav=el('div',null,'fp-views');
+    nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Detalle de la alineación');
+    let active=0,split=false;
+    function select(i,focus=false){
+      active=i;
+      const selected=split&&i===0?1:i;
+      panels.forEach(({button,node},index)=>{
+        const pinned=split&&index===0,chosen=index===selected;
+        button.hidden=pinned;button.tabIndex=chosen?0:-1;button.setAttribute('aria-selected',String(chosen));
+        node.hidden=!(pinned||chosen);
+        node.setAttribute('role',pinned?'region':'tabpanel');
+        node.setAttribute('aria-labelledby',button.id);
+      });
+      if(focus)panels[selected].button.focus({preventScroll:true});
+    }
+    panels.forEach((panel,i)=>{
+      const {name,label,node}=panel,button=el('button');
+      button.id='fp-tab-'+key+'-'+name;node.id='fp-panel-'+key+'-'+name;
+      button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-controls',node.id);
+      button.append(icon(name),el('span',label));button.addEventListener('click',()=>select(i));
+      button.addEventListener('keydown',event=>{
+        const first=split?1:0,last=panels.length-1;
+        const to={ArrowRight:i===last?first:i+1,ArrowLeft:i===first?last:i-1,Home:first,End:last}[event.key];
+        if(Number.isInteger(to)){event.preventDefault();select(to,true);}
+      });
+      panel.button=button;nav.append(button);
+    });
+    layout.append(nav,...panels.map(panel=>panel.node));select(0);
+    if(window.ResizeObserver){
+      const observer=new ResizeObserver(([entry])=>{
+        const width=entry.contentRect.width;
+        if(!width||split===(width>=880))return;
+        split=width>=880;layout.classList.toggle('fp-split',split);
+        const onTab=nav.contains(document.activeElement);
+        if(!split&&panels[0].node.contains(document.activeElement))active=0;
+        select(active,onTab);
+      });
+      // The compact layout itself is capped at 610px. Measure the uncapped card.
+      observer.observe(layout.parentElement);
+    }
+  }
+
+  // Individual estimates are not necessarily complements. Never normalize or invent a score.
+  function comparison(first,second,catalog,bind){
+    const block=el('div',null,'fp-comparison'),pair=el('div',null,'fp-alternative-pair');
+    for(const person of [first,second]){
+      const side=el(bind?'button':'div',null,'fp-alternative-player'),copy=el('span',null,'fp-alternative-copy');
+      copy.append(el('b',person.name));
+      if(Number.isInteger(person.probability))copy.append(el('strong',person.probability+'%'));
+      else copy.append(el('small','Sin estimación'));
+      if(pair.children.length)pair.append(icon('swap'));
+      side.append(portrait(person,catalog),copy);
+      if(bind)bind(side,person);
+      pair.append(side);
+    }
+    block.append(pair);
+    const left=first.probability,right=second.probability;
+    if(Number.isInteger(left)&&Number.isInteger(right)){
+      const bar=el('div',null,'fp-meter');bar.setAttribute('aria-hidden','true');
+      const shared=left+right===100;
+      if(shared)bar.style.gridTemplateColumns=left+'fr '+right+'fr';
+      for(const value of [left,right]){
+        const track=el('span'),fill=el('i');fill.style.width=(shared?100:value)+'%';track.append(fill);bar.append(track);
+      }
+      block.append(bar);
+    }
+    if(second.slot)block.append(el('small',second.name+' también figura en el once en otro puesto.','fp-meta'));
+    return block;
+  }
+
   function clubWeightLabel(p) {
     const labels={futbolfantasy:'FutbolFantasy',comuniate:'Comuniate',jornadaperfecta:'Jornada Perfecta',predicted11:'Predicted11'};
     const ballot=p.sources.some(s=>s.id==='predicted11' && s.ballots===1);
@@ -46,7 +155,7 @@
         hint=s.probability===null?(s.prediction==='not_listed'?'En esta propuesta':'Sin porcentaje publicado'):short;
       }
       const item=el('li'),mark=el('span',({futbolfantasy:'FF',comuniate:'C',jornadaperfecta:'JP',predicted11:'P11'})[id],'fp-source-mark');
-      item.setAttribute('aria-label',names[id]+': '+message);mark.setAttribute('aria-hidden','true');
+      item.dataset.signal=s.prediction;item.setAttribute('aria-label',names[id]+': '+message);mark.setAttribute('aria-hidden','true');
       const reading=el('span',null,'fp-source-reading');reading.append(el('b',value),el('small',hint));
       item.append(mark,el('strong',names[id]),reading);list.append(item);
     }
@@ -60,18 +169,16 @@
     const estimates=new Map([...(p.method_version==='editorial-v6'?p.players:[]),...(p.candidates||[])].map(c=>[c.id,c]));
     const teamInfo=id=>round.config.teams.find(t=>t.id===id);
     const slotLabel=slot=>extended?round.label(p.formation,slot):core.SLOTS[slot-1];
-    const shell=el('article',null,'fp-card');
-    const header=el('header',null,'fp-match');
-    if(preview)header.append(el('span','VISTA PREVIA · SIN PUBLICAR','fp-eyebrow'));
-    header.append(el('p','LaLiga · Jornada '+(extended?p.matchday:13),'fp-meta'));
-    const match=el('span',null,'fp-match-title');
-    for(const [name,crest] of (extended?[p.home,p.away].map(id=>[teamInfo(id).name,id]):[['Real Madrid','real-madrid'],['Celta','celta-vigo']])){
-      const team=el('span',null,'fp-match-team'),image=el('img');image.src='catalog/crests/'+crest+'.webp';image.alt='';image.width=72;image.height=84;image.decoding='async';image.addEventListener('error',()=>image.style.visibility='hidden',{once:true});team.append(image,el('span',name));
-      if(match.children.length)match.append(el('span','vs','fp-versus'));match.append(team);
-    }
-    const title=el('h2');title.append(match);header.append(title);
-    header.append(el('p',new Intl.DateTimeFormat('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}).format(new Date(p.kickoff_at))+' · Madrid','fp-kickoff'));
-    shell.append(header);
+    const roster=playerContext?.roster||catalog?.players?.filter(x=>x.active&&x.clubId===p.team).map(x=>({id:x.id,name:x.displayName,position:x.position}))||[];
+    const rosterById=new Map(roster.map(player=>[player.id,player]));
+    const withPosition=player=>({...rosterById.get(player.id),...player});
+    const rival=player=>withPosition(estimates.get(player.alternative.id)||player.alternative);
+    const shell=el('article',null,'fp-card fp-live');
+    const clubs=extended?[teamInfo(p.home),teamInfo(p.away)]:[
+      {name:'Real Madrid',id:'real-madrid',crest:'catalog/crests/real-madrid.webp'},
+      {name:'Celta',id:'celta-vigo',crest:'catalog/crests/celta-vigo.webp'}
+    ];
+    shell.append(matchHeader(p,clubs,preview));
     const layout=el('div',null,'fp-layout'),pitch=el('div',null,'fp-pitch'),field=el('div',null,'fp-field');
     const pitchHeading=el('div',null,'fp-pitch-heading');
     pitchHeading.append(el('h3',extended?teamInfo(p.team).name:'Real Madrid'),el('span',p.formation,'fp-formation'));pitch.append(pitchHeading);
@@ -127,68 +234,118 @@
       toolbar.append(grip,dismiss);
       const hero=el('header',null,'fp-detail-hero'),identity=el('div',null,'fp-detail-identity'),name=el('h3',player.name);
       name.id=titleId;
-      identity.append(el('span','EL JUGADOR','fp-eyebrow'),name,el('p',player.slot?slotLabel(player.slot):({PT:'Portero',DF:'Defensa',MC:'Centrocampista',DL:'Delantero'}[player.position]||''),'fp-detail-position'));
+      identity.append(name,el('p',player.slot?slotLabel(player.slot):(positions[player.position]||''),'fp-detail-position'));
       const club=extended?teamInfo(p.team):{name:'Real Madrid',crest:'catalog/crests/real-madrid.webp'},clubLine=el('p',null,'fp-detail-club'),crest=el('img');
-      crest.src=club.crest;crest.alt='';crest.width=18;crest.height=22;crest.addEventListener('error',()=>crest.remove(),{once:true});clubLine.append(crest,el('span',club.name));identity.append(clubLine);
+      crest.src=club.crest;crest.alt='';crest.width=18;crest.height=22;crest.addEventListener('error',()=>crest.remove(),{once:true});clubLine.append(crest,el('span',club.name));identity.prepend(clubLine);
       if(Number.isInteger(player.probability)){
         const metric=el('div',null,'fp-detail-prob');metric.append(el('b',player.probability+'%'),el('span',' de titularidad estimada'));identity.append(metric);
       }
       hero.append(identity,portrait(player,catalog));detail.replaceChildren(toolbar,hero);
+      if(player.alternative){
+        const section=el('section',null,'fp-alternative');
+        section.append(el('h4','Alternativa'),comparison(player,rival(player),catalog));
+        detail.append(section);
+      }
       if(Number.isInteger(player.probability)){
         const summary=sourceSummary(player,p.sources);
         if(summary)detail.append(summary);
-        if(!summary||player.reason!=='Estimación de titularidad según las fuentes y votos observados.')detail.append(el('p',player.reason,'fp-detail-reason'));
+        if(!summary||!['Estimación de titularidad según las fuentes y votos observados.','Cálculo de titularidad según las fuentes y votos observados.'].includes(player.reason))detail.append(el('p',player.reason,'fp-detail-reason'));
       }
       const situation=playerContext?.detail(player);
       if(situation)detail.append(situation);
-      if(player.alternative){
-        const a=el('section',null,'fp-alternative');a.append(el('h4','Alternativa'));
-        const pair=el('div',null,'fp-alternative-pair');
-        for(const person of [player,{...player.alternative,...estimates.get(player.alternative.id)}]){
-          const side=el('div',null,'fp-alternative-player'),copy=el('div',null,'fp-alternative-copy');
-          copy.append(el('b',person.name));if(Number.isInteger(person.probability))copy.append(el('strong',person.probability+'%'));
-          else copy.append(el('small','Sin estimación'));
-          side.append(portrait(person,catalog),copy);if(pair.children.length){const swap=el('span','↔','fp-alternative-arrow');swap.setAttribute('aria-hidden','true');pair.append(swap);}pair.append(side);
-        }
-        a.append(pair,el('small','Estimaciones individuales de titularidad.','fp-meta'));detail.append(a);
-      }
       if(Number.isInteger(player.probability)){
-        const method=el('details',null,'fp-detail-method');method.append(el('summary','Cómo se calcula'));
+        const method=el('details',null,'fp-detail-method'),summary=el('summary');
+        summary.append(icon('info'),'Cómo se calcula',icon('next'));method.append(summary);
         method.append(el('p','Peso en el cálculo: '+(p.weight_policy==='club-weights-v1'?clubWeightLabel(p):['editorial-v3','editorial-v4','editorial-v5','editorial-v6'].includes(player.method)?(p.sources.find(s=>s.id==='predicted11')?.ballots>0?'Predicted11 30% · FutbolFantasy 30% · Jornada Perfecta 20% · Comuniate 20%.':'Sin onces completos de Predicted11: FutbolFantasy 42,86% · Jornada Perfecta 28,57% · Comuniate 28,57%.'):player.method==='editorial-v2'?'Fuentes 80% · Rol 20% · Ajustes por contexto.':player.method==='editorial-v1'?'Método editorial v1.':'Revisión editorial manual.'),'fp-meta'));
         if(player.method==='editorial-v6')method.append(el('p','Calculado solo con las fuentes. El estado físico de FutbolFantasy se muestra como aviso y no modifica el porcentaje ni el once.','fp-meta'));
         method.append(el('p','Lectura más antigua: '+date(p.evidence_at),'fp-meta'));detail.append(method,el('small','Estimación editorial provisional.','fp-detail-note'));
       }
-      const footer=el('div',null,'fp-sheet-footer'),back=el('button',player.slot?'Volver al campo':'Volver a la plantilla','fp-link');back.type='button';back.addEventListener('click',close);footer.append(back);detail.append(footer);
+      const footer=el('div',null,'fp-sheet-footer'),back=el('button',null,'fp-link');
+      const fromDuel=button.closest('.fp-duels');
+      back.append(icon(fromDuel?'swap':player.slot?'pitch':'squad'),fromDuel?'Volver a alternativas':player.slot?'Volver al campo':'Volver a la plantilla');
+      back.type='button';back.addEventListener('click',close);footer.append(back);detail.append(footer);
       if(!detail.open){if(typeof detail.showModal==='function')detail.showModal();else{detail.setAttribute('open','');detail.setAttribute('role','dialog');detail.setAttribute('aria-modal','true');}}
       detail.scrollTop=0;detail.focus({preventScroll:true});
     }
-    for(const slots of (extended?round.lines(p.formation).reverse():[[11],[8,9,10],[6,7],[2,3,4,5],[1]])){
-      const row=el('div',null,'fp-line');
-      for(const slot of slots){
-        const player=p.players.find(x=>x.slot===slot),button=el('button',null,'fp-player'+(player.probability<70?' fp-uncertain':''));
-        button.type='button';button.setAttribute('data-player-id',player.id);button.setAttribute('aria-pressed','false');
-        button.setAttribute('aria-label',player.name+', '+slotLabel(slot)+', '+player.probability+' por ciento. Ver explicación.');
-        button.append(portrait(player,catalog),el('span',player.name,'fp-name'),el('b',player.probability+'%','fp-prob'));
-        const badge=playerContext?.badge(player);if(badge){button.append(badge);button.setAttribute('aria-label',button.getAttribute('aria-label')+' '+badge.getAttribute('aria-label')+'.');}
-        if(player.alternative)button.append(el('small',player.alternative.name,'fp-alt-name'));
-        button.addEventListener('click',()=>show(player,button));row.append(button);
+    const lines=extended?round.lines(p.formation).reverse():[[11],[8,9,10],[6,7],[2,3,4,5],[1]];
+    const ordered=lines.map(slots=>slots.map(slot=>p.players.find(x=>x.slot===slot)));
+    const disputes=ordered.flat().filter(x=>x.alternative);
+    const paired=new Set(disputes.map(x=>x.alternative.id));
+    const candidates=(p.candidates||[]).filter(x=>!paired.has(x.id)).sort((a,b)=>b.probability-a.probability);
+    function bind(button,player){
+      button.type='button';button.dataset.playerId=player.id;button.setAttribute('aria-pressed','false');button.setAttribute('aria-haspopup','dialog');
+      const role=player.slot?slotLabel(player.slot):positions[player.position];
+      let label=[player.name,role,Number.isInteger(player.probability)?player.probability+' por ciento de titularidad':''].filter(Boolean).join(', ');
+      if(player.alternative)label+='. Alternativa: '+player.alternative.name;
+      const badge=playerContext?.badge(player);
+      if(badge){button.append(badge);label+='. '+badge.getAttribute('aria-label');}
+      button.setAttribute('aria-label',label+'. Ver ficha.');
+      button.addEventListener('click',()=>show(player,button));
+    }
+    for(const line of ordered){
+      const row=el('div',null,'fp-line');row.dataset.size=line.length;
+      for(const player of line){
+        const button=el('button',null,'fp-player'+(player.alternative?' fp-contested':''));
+        button.append(portrait(player,catalog),el('b',player.probability+'%','fp-prob'),el('span',player.name,'fp-name'));
+        if(player.alternative){
+          const alt=el('small',null,'fp-alt-name');alt.append(icon('swap'),el('span',player.alternative.name));button.append(alt);
+        }
+        bind(button,player);row.append(button);
       }
       field.append(row);
     }
-    pitch.append(field);layout.append(pitch,detail);shell.append(layout);
+    pitch.append(field);
+    const caption=el('div',null,'fp-caption');
+    if(publishedAt&&Number.isFinite(Date.parse(publishedAt))){
+      const time=el('time');time.dateTime=publishedAt;
+      time.append(icon('clock'),'Publicado el '+new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'America/New_York'}).format(new Date(publishedAt))+' Miami');
+      caption.append(time);
+    }
+    if(disputes.length){const hint=el('span');hint.append(icon('swap'),'Alternativa');caption.append(hint);}
+    if(caption.children.length)pitch.append(caption);
+
+    const panels=[{name:'pitch',label:'Once',node:pitch}];
+    function listPlayer(player,other=false){
+      const button=el('button',null,other?'fp-other':'fp-reserve'),name=el('span',player.name,'fp-name');
+      if(other&&positions[player.position])name.append(el('small',positions[player.position]));
+      button.append(portrait(player,catalog),name);
+      if(Number.isInteger(player.probability))button.append(el('b',player.probability+'%','fp-prob'));
+      button.append(icon('next'));bind(button,player);return button;
+    }
+    if(playerContext||estimates.size||disputes.length){
+      const duels=el('section',null,'fp-duels');
+      duels.append(el('h3','Puestos en disputa'));
+      if(disputes.length){
+        const legend=el('p',null,'fp-legend');legend.append(el('span','En el once'),el('span','Alternativa'));duels.append(legend);
+        for(const player of disputes){
+          duels.append(el('h4',slotLabel(player.slot)),comparison(player,rival(player),catalog,bind));
+        }
+      }else duels.append(el('p','No hay alternativas asignadas a un puesto en este once.','fp-meta'));
+      if(candidates.length){
+        duels.append(el('h3','Otros candidatos','fp-candidates-title'));
+        for(const person of candidates)duels.append(listPlayer(withPosition(person),true));
+      }
+      const info=el('p',null,'fp-disclaimer');info.append(icon('info'),'Los porcentajes estiman la titularidad de cada jugador.');duels.append(info);
+      panels.push({name:'swap',label:'Alternativas',node:duels});
+    }
     if(playerContext||estimates.size){
-      const squad=el('section',null,'fp-squad');squad.append(el('h3','Resto de la plantilla'),el('p','Fuera del once previsto. Toca un jugador para ver su ficha.'));
-      const roster=playerContext?.roster||catalog?.players?.filter(x=>x.active&&x.clubId===p.team).map(x=>({id:x.id,name:x.displayName,position:x.position}))||[];
+      const squad=el('section',null,'fp-squad'),title=el('h3','Resto de la plantilla');
+      squad.append(title);
       const others=roster.filter(x=>!p.players.some(y=>y.id===x.id)).map(x=>({...x,...estimates.get(x.id)}));
       if(!(playerContext?playerContext.rosterAvailable:Array.isArray(catalog?.players)))squad.append(el('p','No se pudo cargar la plantilla. Pulsa Actualizar.'));
       else if(!others.length)squad.append(el('p','No hay más jugadores en la plantilla.'));
+      else title.append(el('small',others.length+(others.length===1?' jugador':' jugadores')));
       for(const [position,label] of [['PT','Porteros'],['DF','Defensas'],['MC','Centrocampistas'],['DL','Delanteros']]){
         const group=others.filter(x=>x.position===position);if(!group.length)continue;
-        squad.append(el('h4',label+' · '+group.length));const line=el('div',null,'fp-reserves');
-        for(const player of group){const b=el('button',null,'fp-reserve');b.type='button';b.setAttribute('data-player-id',player.id);b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',player.name+'. Ver ficha');b.append(portrait(player,catalog),el('span',player.name,'fp-name'));if(Number.isInteger(player.probability)){b.classList.toggle('fp-uncertain',player.probability<70);b.append(el('b',player.probability+'%','fp-prob'));b.setAttribute('aria-label',player.name+', '+player.probability+' por ciento de titularidad. Ver explicación');}const badge=playerContext?.badge(player);if(badge){b.append(badge);b.setAttribute('aria-label',b.getAttribute('aria-label')+'. '+badge.getAttribute('aria-label')+'.');}b.addEventListener('click',()=>show(player,b));line.append(b);}squad.append(line);
+        group.sort((a,b)=>(b.probability||0)-(a.probability||0)||a.name.localeCompare(b.name,'es'));
+        const disclosure=el('details'),summary=el('summary',label),line=el('div',null,'fp-reserves');
+        summary.append(el('span',String(group.length)),icon('next'));
+        for(const player of group)line.append(listPlayer(player));
+        disclosure.append(summary,line);squad.append(disclosure);
       }
-      shell.append(squad);
+      panels.push({name:'squad',label:'Plantilla',node:squad});
     }
+    shell.append(layout);arrange(layout,panels,sheetSequence);layout.append(detail);
     const footer=el('div',null,'fp-evidence');const context=el('details',null,'fp-context');context.append(el('summary','Criterio y contexto del once'),el('p',p.note));footer.append(context);
     context.append(el('p',core.freshness(p),'fp-meta'));
     context.append(el('p','Porcentajes editoriales provisionales, aún no calibrados. Se refieren a salir de titular.','fp-meta'));
