@@ -272,7 +272,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const options=archive;
     challenge.innerHTML='<small role="status">Cargando el desafío…</small>';
     try{
-      const ui=await import('./challenge.mjs?v=294');
+      const ui=await import('./challenge.mjs?v=309');
       if(!task.signal.aborted)await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,readTrial,escape,portrait,...options});
     }catch{
       if(!task.signal.aborted){

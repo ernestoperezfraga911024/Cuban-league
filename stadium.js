@@ -38,6 +38,10 @@
     if(label)label.innerHTML=team?badge(team)+profileAttr(team.name):'Elegir perfil';
     const sub=byId('stadiumDirectorLabel');
     if(sub)sub.textContent=team?`Mi equipo · ${team.name}`:'Elige tu equipo';
+    // Wait for the saved profile before painting the first portrait.
+    if(typeof DATA!=='undefined'&&DATA){
+      byId('stadiumDirector').querySelector('img').src=directorPortrait(team?.id);
+    }
     const previous=byId('stadiumBadge');
     previous?.remove();
     if(team)byId('viewerStandingsNote').insertAdjacentHTML('afterbegin',`<span id="stadiumBadge">${badge(team)}</span>`);

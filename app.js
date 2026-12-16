@@ -1,4 +1,4 @@
-const APP_VERSION='307-20261216-archivo';
+const APP_VERSION='309-20261216-retratos';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5534,6 +5534,13 @@ function syncModalLock(){
   const anyOpen=['playerModal','lineupModal','achievementDetailModal','installModal'].some(id=>$(id)&&!$(id).hidden);
   document.body.classList.toggle('modal-open',anyOpen);
 }
+
+function directorPortrait(participantId){
+  if(participantId===1)return 'director-pochettino.webp';
+  if(participantId===5)return 'director-mourinho.webp';
+  return 'director-deportivo.webp';
+}
+
 // The profile picker selects a team, never a credential. Only the owner
 // route can enter the authenticated pilot. Everyone else gets public sports.
 function profileDirectorAccess(participantId,mode){
@@ -5561,6 +5568,9 @@ function profileDirectorAccess(participantId,mode){
 function showProfileDirector(participantId){
   const gate=$('profileDirectorAccess');
   if(!gate||!activeParticipants().some(p=>p.id===participantId))return;
+  // Shared by the access prompt and the lazy-loaded Director styles in director/.
+  const portrait=new URL(directorPortrait(participantId),document.baseURI);
+  $('profileSummaryPanel').style.setProperty('--dd-portrait',`url("${portrait.href}")`);
   gate.hidden=false;
   connectDirector(participantId,mode=>{
     if(gate.isConnected&&PROFILE_SEASON_STATE?.participantId===participantId)profileDirectorAccess(participantId,mode);
