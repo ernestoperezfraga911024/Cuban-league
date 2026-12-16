@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v305-arranque';
+const CACHE_NAME = 'cuban-league-v306-jornadas';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=305-20261216-arranque',
+  './app.js?v=306-20261216-jornadas',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -50,9 +50,9 @@ const APP_SHELL = [
   './forecast-history.js?v=301-20261216-suplentes',
   './forecast-history-admin.js?v=209-20261112',
   './forecast-history.css?v=302-20261216-escudos',
-  './club-stats.js?v=200-20261104-club-contributions',
+  './club-stats.js?v=306-20261216-jornadas',
   './club-stats.css?v=200-20261104-club-contributions',
-  './matchday-general.js?v=240-20261117-summary-charts',
+  './matchday-general.js?v=306-20261216-jornadas',
   './matchday-general.css?v=251-20261119-official-pitch',
   './second-division.js?v=190-20261022',
   './second-division.css?v=190-20261022',

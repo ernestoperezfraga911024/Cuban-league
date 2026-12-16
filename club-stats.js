@@ -126,7 +126,7 @@
   function paint(host,model,focusId){
     const view=select(model,state),s=view.scope;
     state.participant=view.selected;
-    const warnings=[view.partial?'Parcial: faltan datos para completar el desglose.':'',s.postponed.size?`Provisional · Aplazados en ${[...s.postponed].sort((a,b)=>a-b).map(d=>'J'+d).join(', ')}.`:''].filter(Boolean);
+    const warnings=[view.partial?'Parcial: faltan datos para completar el desglose.':'',s.postponed.size?`Provisional · Falta cerrar ${[...s.postponed].sort((a,b)=>a-b).map(d=>'J'+d).join(', ')}.`:''].filter(Boolean);
     host.innerHTML=`<header class="cs-heading"><div><span>TEMPORADA ${escape(model.season)}</span><h3>De dónde vienen tus puntos</h3></div><small>${s.analyzed} XI analizados</small></header>
       <div class="cs-controls"><label>Participante<select id="clubParticipant" aria-label="Participante"><option value="">Toda la liga</option>${model.people.map(p=>`<option value="${escape(p.name)}"${p.name===view.selected?' selected':''}>${escape(p.name)}</option>`).join('')}</select></label><label>Ordenar por<select id="clubSort" aria-label="Ordenar por"><option value="points"${state.sort==='points'?' selected':''}>Puntos aportados</option><option value="average"${state.sort==='average'?' selected':''}>Puntos por aparición</option></select></label><label class="cs-switch"><input id="clubNoBonus" type="checkbox"${state.withoutBonus?' checked':''}><span>Sin bonus de capitán</span></label></div>
       <p class="cs-context" role="status">${escape(view.selected||'Toda la liga')} · ${state.withoutBonus?'Sin bonus':'Bonus incluido'}${warnings.length?`<span class="cs-warning">${escape(warnings.join(' '))}</span>`:''}</p>

@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const roster=[{id:1,name:'Uno'},{id:2,name:'Dos'},{id:3,name:'Tres'}];
 function setup(participants=roster){
   const dom=new JSDOM(read('index.html'),{url:'https://example.test',runScripts:'outside-only'});
-  dom.window.eval(read('app.js').replace('init();',`window.testNoBonus={
+  dom.window.eval(read('app.js').replace(/init\(\);\s*$/,`window.testNoBonus={
     set(data){DATA=data;},buildLeagueStats,leagueNoBonusCaptainAdjustment,
     fetchPublishedLeagueStatsRows,setLeagueStatsSection,setLeagueCaptainMode,
     render(data){LEAGUE_STATS_STATE.data=data;LEAGUE_STATS_STATE.status='ready';setLeagueStatsSection('noBonus');}
@@ -278,6 +278,7 @@ test('real captain buttons switch between both new views and retained views with
       assert.match(String(url),/^data\.json\?/);assert.equal(options.method||'GET','GET');requests++;
       return {ok:true,json:async()=>JSON.parse(read('data.json'))};
     };
+    w.eval(read('league-roster.js'));
     await w.init();
     api.set({currentSeason:'2026/27',participants:roster});
     api.render(api.buildLeagueStats(roster.map(p=>row(p.name))));api.setLeagueStatsSection('captains');

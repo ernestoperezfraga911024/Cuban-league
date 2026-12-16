@@ -221,6 +221,6 @@ test('UI escapes names, rejects unsafe images, resets preferences for a new seas
     const check=rules=>{for(const rule of rules){if(rule.cssRules)check(rule.cssRules);else assert.match(rule.selectorText,/^#league(?:ClubsRoot|StatsContent)/);}};check(cssom.parse(css).cssRules);
     assert.match(css,/min-height:44px/);assert.match(css,/@media\(max-width:380px\)/);assert.doesNotMatch(css,/backdrop-filter|animation:|position:fixed/);
     assert.doesNotMatch(read('club-stats.js'),/\bfetch\(|localStorage|setInterval|requestAnimationFrame/);
-    for(const file of ['club-stats.js','club-stats.css']){assert.ok(read('index.html').includes(file+'?v=200-20261104-club-contributions'));assert.ok(read('sw.js').includes(file+'?v=200-20261104-club-contributions'));}
+    for(const file of ['club-stats.js?v=306-20261216-jornadas','club-stats.css?v=200-20261104-club-contributions']){assert.ok(read('index.html').includes(file));assert.ok(read('sw.js').includes(file));}
   });
 });

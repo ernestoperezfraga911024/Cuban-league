@@ -17,6 +17,7 @@ function rowsFor(day,{pending=false,negative=null}={}){
 async function setup({init=false}={}){
   const dom=new JSDOM(read('index.html'),{url:'https://example.test/Cuban-league/',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,doc=w.document;
+  w.eval(read('league-roster.js'));
   w.scrollTo=()=>{};w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});
   w.HTMLElement.prototype.scrollIntoView=()=>{};w.HTMLCanvasElement.prototype.getContext=()=>null;
   let requests=0;
@@ -122,7 +123,7 @@ test('real tabs, six-day paging and links open the exact competition and return 
     assert.equal(doc.body.dataset.section,'champions');assert.equal(doc.getElementById('championsCalendarToggle').getAttribute('aria-expanded'),'true');
     assert.equal(doc.querySelector('.champions-calendar-dates li.is-calendar-day strong').textContent,'Liga J9');
     assert.equal(doc.querySelectorAll('.champions-day-head.is-calendar-day').length,4);
-    assert.equal(doc.querySelectorAll('.champions-points-cell.is-calendar-day').length,20);
+    assert.equal(doc.querySelectorAll('.champions-points-cell.is-calendar-day').length,19);
     doc.querySelector('#championsCalendarReturn button').click();await frame();assert.equal(doc.activeElement.id,'competitionCalendarDay9');
     doc.querySelector('[data-calendar-page="13"]').click();assert.equal(doc.querySelector('.competition-calendar-day').id,'competitionCalendarDay13');
     const select=doc.getElementById('competitionCalendarRange');select.value='37';select.dispatchEvent(new w.Event('change',{bubbles:true}));
