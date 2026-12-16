@@ -182,21 +182,21 @@
 </style><link rel="stylesheet" href="mobile-navigation.css?v=178-20261015">
 <link rel="stylesheet" href="brand-f05.css?v=182-20261018-f05-2">
 <link rel="stylesheet" href="second-division.css?v=190-20261022">
-<link rel="stylesheet" href="forecast-publish.css?v=299-20261215-dorado">
-<link rel="stylesheet" href="forecast-history.css?v=209-20261112">
+<link rel="stylesheet" href="forecast-publish.css?v=301-20261216-suplentes">
+<link rel="stylesheet" href="forecast-history.css?v=301-20261216-suplentes">
 <script src="forecast-publish-core.js?v=282-20261215-alternative" defer></script>
 <script src="forecast-round-config.js?v=206-20261111" defer></script>
 <script src="forecast-round-core.js?v=282-20261215-alternative" defer></script>
 <script src="forecast-layout-repair.js?v=225-20261114" defer></script>
-<script src="forecast-pitch.js?v=298-20261215-once" defer></script>
+<script src="forecast-pitch.js?v=301-20261216-suplentes" defer></script>
 <link rel="stylesheet" href="forecast-context.css?v=298-20261215-once">
 <script src="forecast-context.js?v=298-20261215-once" defer></script>
 <link rel="stylesheet" href="set-pieces.css?v=226-20261114">
 <script src="set-pieces-core.js?v=226-20261114" defer></script>
 <script src="set-pieces.js?v=226-20261114" defer></script>
-<script src="forecast-season-public.js?v=298-20261215-once" defer></script>
+<script src="forecast-season-public.js?v=301-20261216-suplentes" defer></script>
 <script src="forecast-history-core.js?v=209-20261112" defer></script>
-<script src="forecast-history.js?v=209-20261112" defer></script>
+<script src="forecast-history.js?v=301-20261216-suplentes" defer></script>
 <link rel="stylesheet" href="league-motion.css?v=197-20261102-smooth-tabs">
 <link rel="stylesheet" href="viewer-profile.css?v=219-20261113">
 <link rel="stylesheet" href="month-award.css?v=262-20261202-award-floating">
@@ -574,10 +574,12 @@
   <div id="forecastPublicBody"></div>
   </div>
   <div id="forecastHistoryPanel" aria-busy="false" hidden>
-    <div class="fh-toolbar"><label>Historial <select id="forecastHistoryRound" aria-label="Jornada del historial"></select></label><div class="fh-metric" role="group" aria-label="Porcentaje sobre cada escudo"><button id="forecastHistoryThisRound" type="button" aria-pressed="true">Esta jornada</button><button id="forecastHistoryAccumulated" type="button" aria-pressed="false">Acumulado</button></div></div>
-    <nav id="forecastHistoryClubs" class="fh-clubs" aria-label="Equipo del historial"></nav>
-    <p id="forecastHistoryMetricNote" class="fh-note"></p>
-    <p id="forecastHistoryStatus" role="status" aria-live="polite">Selecciona Historial para consultar los resultados publicados.</p>
+    <div class="fh-toolbar"><label><select id="forecastHistoryRound" aria-label="Jornada del historial"></select></label><div class="fh-metric" role="group" aria-label="Porcentaje sobre cada escudo"><button id="forecastHistoryThisRound" type="button" aria-pressed="true">Esta jornada</button><button id="forecastHistoryAccumulated" type="button" aria-pressed="false">Acumulado</button></div></div>
+    <nav id="forecastHistoryClubs" class="forecast-clubs" aria-label="Equipo del historial"></nav>
+    <div class="fh-info">
+      <p id="forecastHistoryMetricNote" class="fh-note"></p>
+      <p id="forecastHistoryStatus" role="status" aria-live="polite">Selecciona Historial para consultar los resultados publicados.</p>
+    </div>
     <div id="forecastHistoryBody"></div>
   </div>
 </section>

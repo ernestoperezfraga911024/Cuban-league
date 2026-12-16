@@ -44,6 +44,36 @@ test('manual publishes in one click; uncertain responses retry exactly the same 
  }finally{dom.window.close();}
 });
 test('season wiring keeps the old pilot read-only and precaches the new forecast assets',()=>{
- const index=read('index.html'),admin=read('admin.html'),sw=read('sw.js');assert.match(index,/forecast-season-public\.js\?v=298/);assert.doesNotMatch(index,/src="forecast-public\.js/);assert.match(admin,/forecast-season-admin\.js\?v=212/);assert.match(admin,/id="forecastManage"[^>]*hidden/);assert.match(admin,/Historial del piloto anterior/);assert.ok(Number(sw.match(/cuban-league-v(\d+)-/)?.[1])>=231,'cache version must retain or advance the season assets');assert.match(sw,/forecast-season-public\.js\?v=298/);
+ const index=read('index.html'),admin=read('admin.html'),sw=read('sw.js');assert.match(index,/forecast-season-public\.js\?v=301/);assert.doesNotMatch(index,/src="forecast-public\.js/);assert.match(admin,/forecast-season-admin\.js\?v=212/);assert.match(admin,/id="forecastManage"[^>]*hidden/);assert.match(admin,/Historial del piloto anterior/);assert.ok(Number(sw.match(/cuban-league-v(\d+)-/)?.[1])>=231,'cache version must retain or advance the season assets');assert.match(sw,/forecast-season-public\.js\?v=301/);
 });
 
+
+test('set pieces are read on first tab selection, without a second disclosure or a request per club',async()=>{
+ const dom=new JSDOM(read('index.html'),{url:'https://preview.test/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,d=w.document,host=d.getElementById('forecastPublicBody');
+ try{
+  let queries=0,feed=rows();
+  w.CUBAN_LEAGUE_SUPABASE={url:'https://example.supabase.co',publishableKey:'test'};
+  w.CubanLeaguePlayerCatalog={load:async()=>({playersById:new Map()})};
+  w.fetch=async url=>{
+   if(String(url).includes('forecast_season_public'))return {ok:true,json:async()=>feed};
+   assert.ok(String(url).endsWith('set-pieces.json'));queries++;
+   return {ok:true,text:async()=>read('data/set-pieces.json')};
+  };
+  for(const f of [...runtime,'set-pieces-core.js','set-pieces.js','forecast-season-public.js'])w.eval(read(f));
+  d.body.dataset.section='forecasts';await tick();await tick();
+  for(const id of ['real-madrid','fc-barcelona']){
+   d.querySelector('[data-forecast-team="'+id+'"]').click();
+   const tabs=host.querySelectorAll('[role=tab]'),section=host.querySelector('.fp-set-pieces');
+   assert.equal(host.querySelectorAll('.sp-panel').length,1);assert.ok(section.hidden);
+   const box=section.querySelector('.sp-panel');assert.ok(!box.open);
+   assert.equal(tabs[2].textContent,'Balón parado');
+   tabs[1].click();assert.equal(queries,id==='real-madrid'?0:1);
+   tabs[2].click();await tick();await tick();
+   assert.ok(!section.hidden&&box.open);assert.equal(section.querySelectorAll('.sp-role').length,3);assert.equal(queries,1);
+   tabs[0].click();assert.equal(section.hidden,true);
+  }
+  feed=feed.map(row=>({...row,status:'withdrawn',payload:null}));
+  d.getElementById('forecastPublicReload').click();await tick();await tick();
+  assert.equal(host.querySelector('.fp-player'),null);assert.ok(host.querySelector(':scope > .sp-panel:not([open])'));assert.equal(queries,1);
+ }finally{w.close();}
+});
