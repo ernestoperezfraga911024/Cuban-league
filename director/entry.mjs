@@ -7,7 +7,7 @@ export function entry(options){
     const link=document.createElement('link');
     link.id='director-css';
     link.rel='stylesheet';
-    link.href=new URL('./director.css?v=286',import.meta.url).href;
+    link.href=new URL('./director.css?v=294',import.meta.url).href;
     document.head.append(link);
   }
   const box=document.createElement('section');
@@ -43,8 +43,8 @@ export function entry(options){
     const current=session=new AbortController();
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=293'),
-        participant?null:import('./brief.mjs?v=293')]);
+      const [ok,ui,reportTools]=await Promise.all([verify(),import('./panel.mjs?v=294'),
+        participant?null:import('./brief.mjs?v=294')]);
       if(current.signal.aborted)return;
       if(!ok||signal.aborted)return visit.abort();
       ui.start(panel,{...options,visit:current,reportTools,readUpdates:ui.readUpdates,onWeek:week=>{

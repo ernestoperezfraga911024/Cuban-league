@@ -78,20 +78,21 @@ test('agenda privada, bloqueo de escritura, margen de saldo, ventana de cierre e
 const {currentReports,selectXI,reconcile,assess,brief,snapshot}=require('../director/brief.mjs');
 const {captainAdjustment,windowOpen,compose}=require('../scripts/director-report.cjs');
 const {JSDOM}=require('jsdom');
-const round=upcoming([],Date.parse('2026-12-14')),time=round.start-30*60000;
+const round=upcoming([],Date.parse('2026-12-14')),time=round.start-46*hour;
 const iso=t=>new Date(t).toISOString();
-const packet={day:17,stage:1,kickoff:iso(round.start),marketAt:iso(time-hour)};
+const packet={day:17,stage:48,kickoff:iso(round.start),marketAt:iso(time-hour)};
 const live=()=>{
  const own=xi.map(p=>({...p,person:{id:p.player},eligible:true,supported:true,price:3e6,value:3e6,chance:.8,probability:80}));
  const result={round,own,shapes:new Map([['4-4-2',[1,4,4,2]]]),capturedAt:time-hour};
  result.xi=selectXI(result);return result;
 };
 const buildReport=(result=live())=>({...compose({result,deals:[]},packet,{...sample,captain:'2'},sample.sha,time),createdAt:iso(time)});
-test('las tres fases respetan el límite exacto de cada ventana y los cambios de hora',()=>{
- for(const [stage,end] of [[48,25],[25,24],[1,0]]){
+test('las dos fases respetan el límite exacto de cada ventana y los cambios de hora',()=>{
+ for(const [stage,end] of [[48,25],[25,24]]){
    const start=round.start-stage*hour,last=round.start-end*hour;
    assert.deepEqual([start-1,start,last-1,last].map(t=>windowOpen({...packet,stage},t)),[false,true,true,false]);
  }
+ assert.equal(windowOpen({...packet,stage:1},round.start-1800000),false);
  assert.equal(windowOpen({kickoff:'2027-03-14T17:00:00Z',stage:48},Date.parse('2027-03-12T17:00:00Z')),true);
 });
 test('ningún informe se presenta fuera de temporada, adelantado, duplicado por otro horario o cerrado',()=>{
@@ -133,7 +134,7 @@ test('la interfaz no ejecuta texto externo, separa fechas, historial y barras en
    escape:v=>String(v).replace(/</g,'&lt;').replace(/"/g,'&quot;')}));
  const doc=dom.window.document;
  assert.equal(doc.querySelectorAll('img').length,0);assert.equal(doc.querySelectorAll('a').length,1);
- assert.equal(doc.querySelectorAll('meter').length,2);assert.equal(doc.querySelectorAll('.dd-step').length,3);
+ assert.equal(doc.querySelectorAll('meter').length,2);assert.equal(doc.querySelectorAll('.dd-step').length,2);
  assert.match(doc.body.textContent,/Aplicado al once/);dom.window.close();
 });
 test('el cálculo de puntos de la tarea y la aplicación coincide en redondeos y valores dudosos',()=>{
@@ -161,6 +162,6 @@ test('un jugador en el tramo de 10 M conserva ×2 y solo la previa incluye la le
  const report=compose({result,deals:[]},{...packet,stage:48},{...sample,lesson:'Revisar dudas al cierre'},sample.sha,round.start-47*hour);
  assert.equal(report.lesson,'Revisar dudas al cierre');
  assert.equal(report.stage,48);
- assert.equal(compose({result,deals:[]},packet,{...sample,lesson:'invisible'},sample.sha,time).lesson,undefined);
+ assert.equal(compose({result,deals:[]},{...packet,stage:25},{...sample,lesson:'invisible'},sample.sha,round.start-25*hour).lesson,undefined);
  assert.equal(require('../director/core.mjs').factor(10000000),2);
 });

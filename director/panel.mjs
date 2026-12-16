@@ -109,6 +109,9 @@ const markup=participant=>`
   <div data-area="output"></div>
   <div data-area="tools">
   ${participant?'':'<details class="dd-fold" data-area="brief" hidden><summary>'+icon('report')+'Informes<small data-text="report"></small></summary><div data-area="report"></div></details>'}
+  <details class="dd-fold" data-area="record"><summary>${icon('chart')}Aciertos y errores<small>Últimas 5 jornadas</small></summary>
+    <div data-area="results" aria-live="polite"></div>
+  </details>
   <div data-area="price">
     <details class="dd-sim dd-fold"><summary>${icon("sim")}Simular un cambio de valor</summary>
       <div class="dd-fields"><label>Futbolista<select data-field="player"></select></label>
@@ -135,7 +138,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const tools=participant?null:reportTools;
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
   let daily=null,bans=null;
-  let reading=null,venues=null,manual=false,original,reports=[],history=[];
+  let reading=null,venues=null,manual=false,original,reports=[];
   let duel=false,duelIds=[];
   let style='balanced',styleDay;
   const styleKey='cuban-league:coach:2026-27:'+(participant?.id??1);
@@ -157,6 +160,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   async function openTransfers(){
     if(!transfers||signal.aborted||!result)return;
+    if(record.parentElement!==extras)area('price').before(record);
     panel.dataset.mode=mode;
     for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===mode));
     area('funds').hidden=challenge.hidden=coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
@@ -177,8 +181,30 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       }
     }
   }
-  let session,archive;
+  let session,archive,historyRequest;
+  const record=area('record'),results=area('results');
+  record.addEventListener('toggle',async()=>{
+    if(!record.open||!archive||historyRequest)return;
+    const request=historyRequest=new AbortController();
+    results.textContent='Comprobando resultados…';
+    try{
+      const {loadHistory,historyView}=await import('./history.mjs?v=294');
+      if(request.signal.aborted)return;
+      const items=await loadHistory({participant,readChallenge,config,signal:request.signal,archive});
+      if(request.signal.aborted)return;
+      if(!await verify())return visit.abort();
+      if(signal.aborted||request.signal.aborted)return;
+      results.innerHTML=historyView(items,archive.catalog,escape);
+    }catch{
+      if(request.signal.aborted)return;
+      results.textContent='No se pudo comprobar el historial. Cierra y vuelve a abrir este apartado.';
+      historyRequest=null;
+    }
+  },{signal});
   function resetChallenge(){
+    historyRequest?.abort();historyRequest=null;
+    results.replaceChildren();record.open=false;
+    area('price').before(record);
     session?.abort();
     session=null;archive=null;
     challenge.replaceChildren();
@@ -193,12 +219,13 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
     area('funds').hidden=coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
     challenge.hidden=false;
+    challenge.after(record);
     if(session)return;
     const task=session=new AbortController();
     const options=archive;
     challenge.innerHTML='<small role="status">Cargando el desafío…</small>';
     try{
-      const ui=await import('./challenge.mjs?v=288');
+      const ui=await import('./challenge.mjs?v=294');
       if(!task.signal.aborted)await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,readTrial,escape,portrait,...options});
     }catch{
       if(!task.signal.aborted){
@@ -262,6 +289,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       return;
     }
     if(transfers)transfers.hidden=true;
+    if(record.parentElement!==extras)area('price').before(record);
     output.hidden=extras.hidden=find('text="scenario"').hidden=false;
     const {round,own}=original;
     const now=Date.now();
@@ -303,7 +331,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const pending=round.start-48*hour;
       message('report',simulated.length?'Simulación activa':result.style&&focus?'Solo consulta':reviewed?'Aplicado al once':
         focus?'Disponible':now<pending?'Previa · '+time(pending):current.length?'Ver estado':'Pendiente');
-      area('report').innerHTML=tools.brief({round,reports,now,applied:!!reviewed,simulation:simulated.length>0||!!result.style,history,escape,mode,dealReady});
+      area('report').innerHTML=tools.brief({round,reports,now,applied:!!reviewed,simulation:simulated.length>0||!!result.style,escape,mode,dealReady});
     }
     if(captains.length<2)duel=false;
     panel.dataset.mode=duel?'duel':mode;
@@ -431,7 +459,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   function arm(){
     clearTimeout(timer);
     const start=result.round.start;
-    const now=Date.now(),next=[start-48*hour,start-47*hour,start-25*hour,start-hour,result.round.cutoff,result.round.start,result.scoredAt+7*86400000,result.capturedAt+86400000,reading?.at+12*hour,venues?.at+7*24*hour].filter(t=>t>now);
+    const now=Date.now(),next=[start-48*hour,start-47*hour,start-25*hour,result.round.cutoff,result.round.start,result.scoredAt+7*86400000,result.capturedAt+86400000,reading?.at+12*hour,venues?.at+7*24*hour].filter(t=>t>now);
     if(next.length)timer=setTimeout(()=>{render();if(result)arm();},Math.min(2147483647,Math.min(...next)-now+50));
   }
   async function load(force=false){
@@ -439,7 +467,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     loading=true;
     resetChallenge();resetTransfers();
     result=original=null;
-    reports=[];history=[];
+    reports=[];
     delete panel.dataset.mode;
     onWeek?.('');
     area('sources').replaceChildren();
@@ -491,8 +519,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         }catch{} // A blocked storage API still allows in-memory switching.
       }
       reports=tools&&Array.isArray(facts?.reports)?facts.reports:[];
-      history=reports.filter(r=>r?.version==='director-v1'&&r.stage===1&&Date.parse(r.kickoff)<=now&&Number.isInteger(r.day))
-        .slice(0,5).map(r=>tools.assess(r,points.snapshot().model,context.past,facts?.scoring,facts?.calendar)).filter(Boolean);
       const previous=reading;
       reading=participant?null:balanceReading(facts,result.capturedAt,now);
       venues=venueContext(facts,now);
@@ -608,6 +634,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     render();
   },{signal});
-  signal.addEventListener('abort',()=>{clearTimeout(timer);resetChallenge();resetTransfers();reports=history=[];original=result=base=reading=venues=funds=null;prices.clear();panel.replaceChildren();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);resetChallenge();resetTransfers();reports=[];original=result=base=reading=venues=funds=null;prices.clear();panel.replaceChildren();},{once:true});
   void load();
 }

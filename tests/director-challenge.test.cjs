@@ -124,3 +124,12 @@ test('la vista pública nunca renderiza la IA y omite el modo a ciegas. No revel
   assert.match(html,/Impacto de la IA/);
   assert.doesNotMatch(html,/a ciegas/);
 });
+
+test('el desafío admite el pronóstico diario anterior y sigue bloqueando una captura tardía',()=>{
+  const a=input();
+  a.records[0].daily={};
+  a.records[0].frozen_at='2026-12-18T16:05Z';
+  assert.equal(season(a)[0].teams.review.total,41);
+  a.records[0].frozen_at=kickoff;
+  assert.equal(season(a)[0].excluded,true);
+});

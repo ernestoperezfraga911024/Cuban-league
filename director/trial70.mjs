@@ -42,7 +42,7 @@ export function compare({records,calendar,rows,scoring,model,past,now=Date.now()
     const c=calendar.find(c=>c.day===day),kickoff=Date.parse(c?.kickoff);
     if(!(kickoff<=now))continue;
     const locks=records.filter(r=>r.day===day&&Date.parse(r.kickoff)===kickoff&&
-      Date.parse(r.frozen_at)>=kickoff-hour&&Date.parse(r.frozen_at)<kickoff&&
+      (r.from_daily===true||Date.parse(r.frozen_at)>=kickoff-hour)&&Date.parse(r.frozen_at)<kickoff&&
       Number.isInteger(r.participant_id)&&r.participant_id>=1&&r.participant_id<=19);
     const round={day,...counters(),locked:locks.length};
     rounds.push(round);
