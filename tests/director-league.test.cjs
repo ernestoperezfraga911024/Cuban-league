@@ -38,7 +38,8 @@ test('el dueño se resuelve por ID y nombre, sin asumir la plantilla del adminis
   assert.deepEqual(new Set(result.deals.map(p=>p.ownerId)),new Set(['4776132','other',null]));
   assert.ok(!result.players.some(p=>p.ownerId==='gone'));
   const own=prepare({...a,participant:undefined});
-  assert.equal(own.players.find(p=>p.own).ownerId,'4776132');assert.equal(own.shapes.size,0);
+  assert.equal(own.players.find(p=>p.own).ownerId,'4776132');assert.deepEqual([...own.shapes],[...result.shapes]);
+  assert.ok(own.shapes.has('3-5-2'));
   for(const peer of [null,{id:1,name:'Ernesto'},{id:20,name:'Retirado'},{id:2,name:'Otro'},
     {id:3,name:'Verde',active:false},{id:'2',name:'Azul'}]){
     assert.throws(()=>prepare({...a,participant:peer}),/participant|owner/);

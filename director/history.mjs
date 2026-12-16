@@ -64,9 +64,17 @@ export function recordsFor({id,records,model,past,scoring,calendar,now=Date.now(
     const kickoff=Date.parse(c.kickoff);
     const matches=records.filter(r=>r.participant_id===id&&r.day===c.day&&Date.parse(r.kickoff)===kickoff&&
       Date.parse(r.frozen_at)<kickoff&&r.daily);
-    if(matches.length!==1)continue;
-    const h=assess({...matches[0].daily,day:c.day},model,past,scoring,calendar,now);
-    if(h)result.push({...h,at:matches[0].frozen_at,recent:index<5});
+    function snapshot(list){
+      if(list.length!==1)return null;
+      const r=list[0],h=assess({...r.daily,day:c.day},model,past,scoring,calendar,now);
+      return h?{...h,at:r.frozen_at,players:r.daily.pick.xi.map(p=>p.player)}:null;
+    }
+    const original=snapshot(matches.filter(r=>!r.closing));
+    const last=snapshot(matches.filter(r=>r.closing));
+    // Never count two predictions in one matchday or predate a newer daily report.
+    const closing=!!last&&(!original||Date.parse(last.at)>=Date.parse(original.at));
+    const h=closing?last:original;
+    if(h)result.push({...h,closing,original:closing?original:null,recent:index<5});
   }
   return result;
 }
@@ -89,12 +97,14 @@ export function readPublished(config,signal,calendar){
 export async function loadHistory({participant,readChallenge,config,signal,archive,now=Date.now()}){
   const played=closed(archive.calendar||[],now);
   if(!played.length)return [];
-  const [records,past]=await Promise.all([
-    participant?readPublished(config,signal,played):readChallenge(signal),
+  const [records,past,last]=await Promise.all([
+    participant?readPublished(config,signal,played):readChallenge(signal,true),
     played.length>5?rows(config,'forecast_history_public',{select:'matchday,team,home,away,kickoff_at,status,official_starters',
-      matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>archive.past):archive.past
+      matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>archive.past):archive.past,
+    participant?rows(config,'director_last_xi',{select:'participant_id,day,kickoff,frozen_at,daily',
+      day:'in.('+played.map(c=>c.day).join(',')+')'},signal).catch(()=>[]):[]
   ]);
-  return recordsFor({...archive,id:participant?.id??1,records,past,now});
+  return recordsFor({...archive,id:participant?.id??1,records:[...records,...last.map(r=>({...r,closing:true}))],past,now});
 }
 
 export function evaluation(records){
@@ -109,20 +119,24 @@ const signed=n=>n===null?'pendiente':(n>0?'+':'')+n;
 const date=t=>new Date(t).toLocaleString('es-ES',{timeZone:'America/New_York',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const games=n=>n+(n===1?' jornada':' jornadas');
 export function historyView(records,catalog,escape){
-  if(!records.length)return '<p class="dd-note">Desde la J17, aquí verás los aciertos y errores del Director cuando empiece cada jornada. Se guardará el último pronóstico diario anterior al primer partido.</p>';
+  if(!records.length)return '<p class="dd-note">Desde la J17, aquí verás los aciertos y errores del Director cuando empiece cada jornada. Podrás comparar el informe diario con el último once guardado antes del primer partido.</p>';
   const h=evaluation(records);
   const name=id=>escape(catalog.playersById.get(id)?.displayName||id||'Sin identificar');
   const group=(text,ids)=>ids.length?'<p><b>'+text+'</b> · '+ids.map(name).join(', ')+'</p>':'';
   const line=r=>'<details class="dd-history-row"><summary><b>J'+r.day+'</b><span>'+
     (r.seen?r.starts+' de '+r.seen+' titulares':'Titulares pendientes')+'</span><strong>'+
     (r.total===null?r.scored+'/11 notas':r.total+' pts')+'</strong></summary>'+
-    '<small>Pronóstico del '+date(r.at)+' · Miami</small>'+
+    '<small>'+(r.closing?'Último once guardado':'Informe diario · Sin cierre disponible')+' · '+date(r.at)+' · Miami</small>'+
     (r.size<11?'<p>Once incompleto · '+r.size+' de 11 plazas cubiertas.</p>':'')+
     group('Aciertos',r.hits)+group('No fueron titulares',r.misses)+group('Por verificar',r.pending)+
     group('No jugaron',r.unused||[])+group('Entraron desde el banco',r.subs||[])+group('Titulares con cero o menos',r.low||[])+
     (Number.isFinite(r.captainDelta)&&(r.captainDelta||r.lineupDelta)?'<p>Frente a la fórmula · Once sin bono '+signed(r.lineupDelta)+' pts · Bono de capitán '+signed(r.captainDelta)+' pts</p>':'')+
     '<p><b>Capitán</b> · '+(r.captain?name(r.captain)+' · Bono '+signed(r.extra):'Sin elección')+'</p>'+
-    (r.delta===null?'<p>Faltan datos para comparar los dos onces.</p>':'<p>Director '+r.total+' pts · Fórmula '+(r.total-r.delta)+' pts · Diferencia '+signed(r.delta)+'</p>')+'</details>';
+    (r.delta===null?'<p>Faltan datos para comparar los dos onces.</p>':'<p>Director '+r.total+' pts · Fórmula '+(r.total-r.delta)+' pts · Diferencia '+signed(r.delta)+'</p>')+
+    (r.original?'<details><summary>Informe diario · '+date(r.original.at)+' · Miami</summary>'+
+      group('Once original',r.original.players)+'<p>Capitán · '+(r.original.captain?name(r.original.captain):'Sin elección')+
+      '</p><p>'+r.original.starts+' de '+r.original.seen+' titulares verificados · '+
+      (r.original.total===null?'Puntos pendientes':r.original.total+' pts')+'</p></details>':'')+'</details>';
   const old=records.filter(r=>!r.recent);
   return '<div class="dd-results"><small>Últimas 5 jornadas · '+games(h.count)+' con pronóstico</small>'+
     '<div class="dd-tally"><div><b>'+(h.seen?Math.round(100*h.starts/h.seen)+' %':'—')+'</b>Acierto</div>'+
@@ -131,5 +145,5 @@ export function historyView(records,catalog,escape){
     (h.comparable?'<p><b>'+signed(h.net)+' pts</b> frente a la fórmula en '+games(h.comparable)+' con ambos onces completos.</p>':'')+
     records.filter(r=>r.recent).map(line).join('')+
     (old.length?'<details><summary>Jornadas anteriores</summary>'+old.map(line).join('')+'</details>':'')+
-    '<small>Se evalúa el último once diario recomendado antes del primer partido. Solo cuentan titularidades verificadas. Los puntos incluyen el bono del capitán.</small></div>';
+    '<small>Se evalúa el último once equilibrado guardado antes del primer partido. Si falta el cierre, se usa el informe diario. Solo cuentan titularidades verificadas. Los puntos incluyen el bono del capitán.</small></div>';
 }
