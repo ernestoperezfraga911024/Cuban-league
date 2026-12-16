@@ -5643,7 +5643,7 @@ function connectDirector(participantId,access=()=>{}){
       }
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
-    const route=privatePilot?import('./director/access.mjs?v=300'):import('./director/league.mjs?v=300');
+    const route=privatePilot?import('./director/access.mjs?v=303'):import('./director/league.mjs?v=303');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
         host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,

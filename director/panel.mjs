@@ -235,7 +235,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const request=historyRequest=new AbortController();
     results.textContent='Comprobando resultados…';
     try{
-      const {loadHistory,historyView}=await import('./history.mjs?v=294');
+      const {loadHistory,historyView}=await import('./history.mjs?v=303');
       if(request.signal.aborted)return;
       const items=await loadHistory({participant,readChallenge,config,signal:request.signal,archive});
       if(request.signal.aborted)return;
@@ -473,6 +473,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(plan){
         html+='<div class="dd-layout">'+pitch(result,{escape,portrait,state})+'<div class="dd-side">'+
           pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),reviewed||useDaily,escape,result.style)+
+          disclosure('chart','Análisis del once','<div class="dd-staff" role="status">Calculando escenarios…</div>')+
           (bench.length?disclosure('shirt','Banquillo',benchRows,bench.length===1?'1 jugador':bench.length+' jugadores'):'')+
           compareLink(captains.length)+'</div></div>';
       }else html+='<p class="dd-alert">Faltan datos para completar un once en tus esquemas habituales.</p><h4>Plantilla</h4>'+benchRows;
@@ -506,6 +507,22 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(leader)html+='</div></div>';
     }
     showOutput(html);
+    const box=output.querySelector('.dd-staff');
+    if(box){
+      const current=result,forecasts=archive.forecasts;
+      const dropped=reference!==original&&original.xi?
+        original.xi.lineup.filter(p=>!reference.xi?.lineup.some(q=>q.id===p.id)).map(p=>p.id):[];
+      const fold=box.closest('details');
+      const open=async()=>{
+        if(!fold.open||!box.isConnected)return;
+        fold.removeEventListener('toggle',open);
+        try{
+          const {renderStaff}=await import('./staff-view.mjs?v=303');
+          await renderStaff(box,current,forecasts,dropped,escape);
+        }catch{box.textContent='No se pudo comparar. Pulsa Actualizar para reintentar.';}
+      };
+      fold.addEventListener('toggle',open);
+    }
     area('sources').innerHTML=source;
   }
   function arm(){
@@ -549,7 +566,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       ]);
       if(signal.aborted)return;
       const now=Date.now(),round=upcoming(context.forecasts,now,facts?.calendar);
-      archive={rows,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
+      archive={rows,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
       for(const button of tabs.children)button.disabled=!round&&button.dataset.view!=='challenge';
       reviewData=updates||{};
       if(!round){
