@@ -9,7 +9,7 @@ const {activeBans}=require('../director/suspensions.mjs');
 const {review,brief,details,resolve}=require('./director-review.cjs');
 const {readFeed}=require('../director/evidence.mjs');
 const {refresh}=require('./director-evidence.cjs');
-const {signature,decision,validSource}=require('../director/daily.mjs');
+const {signature,decision,validSource,decisionBasis}=require('../director/daily.mjs');
 const {freeze}=require('./director-challenge.cjs');
 const {recordsFor,readPublished}=require('../director/history.mjs');
 const {participants}=require('../data.json');
@@ -64,7 +64,8 @@ function publication({teams,...timing},entries,data){
     const model=pack(r),pick=pack(decision(r,batch.reports.find(e=>e.id===id)));
     check(frozen&&(!r.xi||JSON.stringify(model)===JSON.stringify(frozen.plans.balanced)),'inconsistent_team_'+id);
     const info=Object.fromEntries(r.own.filter(p=>p.person).map(p=>[p.id,[p.person.id,p.probability]]));
-    return {...frozen,info,model,pick};
+    const entry=batch.reports.find(e=>e.id===id);
+    return {...frozen,info,model,pick,basis:decisionBasis(r,entry)};
   });
   return batch;
 }

@@ -450,3 +450,37 @@ test('el indicador permanece al cambiar de pestaña y se actualiza a las 11 sin 
   assert.match(el.textContent,/Perfil 2/);
   assert.doesNotMatch(el.textContent,/Perfil 9/);
 });
+
+test('el panel diferencia el informe original del once vigente y del capitán revisado',async t=>{
+  const {signature,decisionBasis}=require('../director/daily.mjs');
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
+  const visit=new w.AbortController(),original=global.document;
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  a.market.players[11].ownerId='owner';
+  a.market.players[12].ownerId='owner';
+  for(const id of ['12','13'])a.scoring.cards[id]='1:3s:1490,2:2b:2,3:1s:48,4:x:6';
+  const row={team:'villarreal',home:'osasuna',away:'villarreal',season:'2026-27',matchday:17,
+    kickoff_at:'2026-12-19T17:30Z',status:'published',players:a.catalog.players.slice(0,11).map(p=>({id:p.id,probability:90})),
+    candidates:[{id:'p12',probability:35},{id:'p13',probability:29}]};
+  const r=analyze(prepare({...a,round:upcoming([row],now)}));
+  const e={exclude:['2'],include:['12'],captain:'1',sources:['https://example.org/'],signature:signature(r),
+    reason:'Prueba de relevo del defensa',risk:'Riesgo de rotación'};
+  const daily={day:17,kickoff:new Date(r.round.start).toISOString(),market_at:a.market.capturedAt,created_at:a.market.capturedAt,
+    reports:Array.from({length:19},(_,i)=>({...e,id:i+1})),decision_basis:{2:{...decisionBasis(r,e),signature:e.signature}}};
+  row.candidates[1].probability=30;
+  t.mock.method(global,'fetch',async url=>({ok:true,json:async()=>url.pathname.endsWith('/forecast_season_public')?[row]:[]}));
+  const el=w.document.querySelector('#panel');
+  start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+    points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+    readSports:async()=>({scoring:a.scoring,calendar:[]}),readUpdates:async()=>({daily,bans:null})});
+  await new Promise(resolve=>setImmediate(resolve));
+  el.querySelector('[data-view=team]').click();
+  const text=el.querySelector('[data-area=output]').textContent;
+  assert.match(text,/IA mantenida/);
+  assert.match(text,/Se mantiene a Jugador 12 por Jugador 2/);
+  assert.match(text,/Informe original/);
+  assert.equal(el.querySelectorAll('.dd-starter').length,11);
+  assert.doesNotMatch(text,/[Ss]olo consulta|undefined|NaN/);
+});

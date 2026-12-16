@@ -3,6 +3,16 @@
   "updated_on": "2026-12-16",
   "incidents": [
     {
+      "code": "director-unrelated-bench-change",
+      "status": "regression-tested-awaiting-run",
+      "flow": "director",
+      "failure": "Un cambio menor en el banquillo dejaba sin efecto todo el análisis diario.",
+      "cause": "La firma global no distinguía el relevo del capitán ni comparaba alternativas.",
+      "prevention": "Validar cada pareja y el capitán sobre el once actual. Conservar el informe y el historial originales.",
+      "tests": ["tests/director-decisions.test.cjs","tests/director-history-db.test.cjs"],
+      "evidence": "Pruebas locales de cambios de plantilla, disponibilidad, bandas y guardado. Pendiente el siguiente lote diario."
+    },
+    {
       "code": "director-focus-cli-cycle",
       "status": "regression-tested-awaiting-run",
       "flow": "director",
