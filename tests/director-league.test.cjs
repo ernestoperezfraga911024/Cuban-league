@@ -360,3 +360,34 @@ test('cada participante puede abrir Aciertos y errores sin pedir informes privad
   el.querySelector('[data-view=team]').click();
   assert.ok(fold.open&&fold.isConnected);
 });
+
+test('el indicador permanece al cambiar de pestaña y se actualiza a las 11 sin vaciar el saldo manual',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/',pretendToBeVisual:true}),w=dom.window;
+  const visit=new w.AbortController(),original=global.document;
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=original;w.close();});
+  let clock=now;
+  t.mock.method(Date,'now',()=>clock);
+  const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
+  let published=false;
+  const batch={day:17,kickoff:new Date(a.round.start).toISOString(),market_at:a.market.capturedAt,created_at:new Date(now+7200000).toISOString(),
+    reports:Array.from({length:19},(_,i)=>({id:i+1,reason:'Perfil '+(i+1),risk:'Sin novedades',sources:[],exclude:[],captain:null}))};
+  t.mock.method(global,'fetch',async url=>({ok:true,json:async()=>url.pathname.endsWith('director_daily')&&published?[batch]:[]}));
+  const check= start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+    points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+    readSports:async()=>({scoring:a.scoring,calendar:[]}),readUpdates:async()=>({daily:null,bans:null})});
+  await new Promise(resolve=>setImmediate(resolve));
+  const status=find('[data-area=daily]');
+  assert.ok(!status.hidden);assert.match(status.textContent,/IA programada/);
+  assert.match(status.textContent,/16 dic.*11:00/);
+  find('[data-view=deals]').click();
+  const money=find('[data-field=balance]');money.value='8,3';money.dispatchEvent(new w.Event('input',{bubbles:true}));
+  published=true;clock=now+7200000;await check();
+  assert.equal(money.value,'8,3');
+  assert.equal(status.dataset.tone,'ok');
+  assert.match(status.textContent,/Sin cambios/);
+  find('[data-view=team]').click();
+  assert.ok(status.isConnected&&!status.hidden);
+  assert.match(el.textContent,/Perfil 2/);
+  assert.doesNotMatch(el.textContent,/Perfil 9/);
+});

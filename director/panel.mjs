@@ -1,5 +1,6 @@
-import {dailyReview} from './daily.mjs?v=293';
-export {readUpdates} from './daily.mjs?v=293';
+import {dailyReview,readReviews} from './daily.mjs?v=295';
+import {statusFor,changedXI} from './review-status.mjs?v=295';
+export {readUpdates} from './daily.mjs?v=295';
 import {activeBans} from './suspensions.mjs?v=293';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=293';
 import {breakdown,comparison,equation} from './insights.mjs?v=288';
@@ -77,6 +78,14 @@ async function readContext(config,signal){
 const markup=participant=>`
   <div class="dd-head"><b data-text="week" role="status"></b>
     <button type="button" data-act="refresh">${icon('sync')} Actualizar</button></div>
+  <section class="dd-daily" data-area="daily" role="status" aria-atomic="true" hidden>
+    <div class="dd-daily-title"><b data-text="dailyTitle"></b><span>Mar–vie · Miami</span></div>
+    <div class="dd-dates">
+      <div><span>Última revisión</span><b data-text="dailyLast"></b></div>
+      <div><span>Próxima revisión</span><b data-text="dailyNext"></b></div>
+    </div>
+    <small data-text="dailyNote" hidden></small>
+  </section>
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
@@ -137,7 +146,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const {signal}=visit;
   const tools=participant?null:reportTools;
   let result,base,mode='captains',funds,limit=10,loading=false,timer;
-  let daily=null,bans=null;
+  let daily=null,bans=null,reviewData={},reviewTimer,reviewRequest,due=0;
+  const statusEnabled=typeof readUpdates==='function';
   let reading=null,venues=null,manual=false,original,reports=[];
   let duel=false,duelIds=[];
   let style='balanced',styleDay;
@@ -153,6 +163,40 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const extras=area('tools');
   const challenge=area('challenge');
   const transfers=area('transfers');
+  const indicator=area('daily');
+  function showStatus(waiting=false){
+    if(!statusEnabled||signal.aborted)return;
+    const now=Date.now(),review=original?dailyReview(original,daily,now):null;
+    const info=statusFor({...reviewData,original,review,now,loading:waiting,simulation:prices.size>0});
+    indicator.hidden=false;
+    indicator.dataset.tone=info.tone;
+    for(const [key,value] of Object.entries({dailyTitle:info.title,dailyLast:info.lastLabel,dailyNext:info.nextLabel,dailyNote:info.detail})){
+      const label=find('text="'+key+'"');
+      if(label.textContent!==value)label.textContent=value;
+      if(key==='dailyNote')label.hidden=!value;
+    }
+    clearTimeout(reviewTimer);
+    if(waiting)return;
+    due=info.refresh;
+    reviewTimer=setTimeout(()=>void checkReview(),Math.min(2147483647,Math.max(1000,due-now+50)));
+  }
+  // Refresh just the public review while waiting. Keep the user's budget,
+  // simulation, current tab and private data untouched.
+  async function checkReview(){
+    if(!statusEnabled||signal.aborted||loading||reviewRequest||panel.hidden||document.hidden)return;
+    if(result&&Date.now()>=result.round.start){void load(true);return;}
+    if(Date.now()<due)return;
+    const request=reviewRequest=new AbortController();
+    try{
+      const data=await readReviews(config,request.signal);
+      if(signal.aborted||request.signal.aborted)return;
+      const changed=daily?.created_at!==data.daily?.created_at;
+      reviewData=data;
+      if(!data.dailyError)daily=data.daily;
+      if(changed&&!data.dailyError&&result)render();
+      else showStatus();
+    }finally{if(reviewRequest===request)reviewRequest=null;}
+  }
   let planner,refreshPlan;
   function resetTransfers(){
     planner?.abort();planner=refreshPlan=null;
@@ -276,6 +320,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   function render(){
     if(signal.aborted)return;
+    showStatus();
     if(mode==='challenge'){
       if(result&&Date.now()>=result.round.start){void load(true);return;}
       void openChallenge();
@@ -346,8 +391,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       html+='<p class="dd-alert"><b>'+escape(p.name)+' · Sancionado</b> · J'+round.day+(reason?' · '+escape(reason):'')+'</p>';
     }
     if(report){
-      const {reason,risk,sources,exclude,captain}=report.entry;
-      const state=useDaily?(exclude.length||captain?'Aplicado al once':'Sin cambios'):report.applied?'Solo consulta':'Datos actualizados · solo consulta';
+      const {reason,risk,sources}=report.entry;
+      const state=useDaily?(changedXI(original,report.applied)?'Aplicado al once':'Sin cambios'):report.applied?'Solo consulta':'Datos actualizados · solo consulta';
       const links=sources.map(url=>'<a target="_blank" rel="noreferrer" href="'+escape(url)+'">'+escape(new URL(url).hostname.replace(/^www\./,''))+'</a>');
       html+=disclosure('report','Análisis IA · J'+round.day,
         '<p class="dd-note">'+time(report.at)+' Miami</p>'+explain([['Recomendación',reason],['Riesgo',risk]])+
@@ -355,7 +400,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     const suspensions=!readUpdates?'':bans?disclosure('flag','Sancionados · J'+round.day,
       explain(bans.rows.map(b=>[original.players.find(p=>p.person?.id===b.player_id)?.name||
-        catalog().playersById.get(b.player_id)?.name||b.player_id,b.reason]))+
+        catalog().playersById?.get(b.player_id)?.displayName||b.player_id,b.reason]))+
       '<p class="dd-note"><a target="_blank" rel="noreferrer" href="https://www.futbolfantasy.com/laliga/sancionados/'+round.day+'">FútbolFantasy</a> · '+
       time(bans.at)+' Miami'+(bans.unmatched.length?' · Identidades pendientes de confirmar':'')+'</p>',String(bans.rows.length)):
       '<p class="dd-note">Sanciones de J'+round.day+' pendientes de verificar.</p>';
@@ -467,6 +512,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     loading=true;
     resetChallenge();resetTransfers();
     result=original=null;
+    reviewRequest?.abort();reviewRequest=null;
+    reviewData={};daily=null;
+    showStatus(true);
     reports=[];
     delete panel.dataset.mode;
     onWeek?.('');
@@ -496,7 +544,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const now=Date.now(),round=upcoming(context.forecasts,now,facts?.calendar);
       archive={rows,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
       for(const button of tabs.children)button.disabled=!round&&button.dataset.view!=='challenge';
+      reviewData=updates||{};
       if(!round){
+        showStatus();
         tabs.hidden=false;
         message('week','Calendario pendiente');
         if(archive.calendar?.length)void openChallenge();
@@ -533,13 +583,14 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       message('source','Mercado del '+time(result.capturedAt)+' · '+result.own.length+' jugadores'+(result.scoredAt?' · Puntos de Mister del '+time(result.scoredAt):''));
       render();arm();
     }catch{
-      if(!signal.aborted){result=null;message('week','Datos no disponibles');output.textContent='No se pudo verificar la jornada. Pulsa Actualizar para reintentar.';}
+      if(!signal.aborted){result=original=null;reviewData={dailyError:true};showStatus();message('week','Datos no disponibles');output.textContent='No se pudo verificar la jornada. Pulsa Actualizar para reintentar.';}
     }finally{
       clearTimeout(timeout);signal.removeEventListener('abort',stop);loading=false;reload.disabled=false;
     }
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)output.querySelector('.dd-report[open]')?.close();
+    else if(statusEnabled&&Date.now()>=due)void checkReview();
     else if(result)render();
   },{signal});
   panel.addEventListener('input',event=>{
@@ -634,6 +685,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     render();
   },{signal});
-  signal.addEventListener('abort',()=>{clearTimeout(timer);resetChallenge();resetTransfers();reports=[];original=result=base=reading=venues=funds=null;prices.clear();panel.replaceChildren();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(reviewTimer);reviewRequest?.abort();resetChallenge();resetTransfers();reports=[];original=result=base=reading=venues=funds=null;prices.clear();panel.replaceChildren();},{once:true});
   void load();
+  return checkReview;
 }

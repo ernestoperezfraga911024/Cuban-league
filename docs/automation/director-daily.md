@@ -2,6 +2,15 @@
 
 De martes a viernes a las 11 en America/New_York, una tarea de ChatGPT prepara un solo lote para la próxima jornada abierta. La temporada cubierta es 2026-27. El cambio de estación mantiene la hora local. Previa y Mercado conservan sus dos horarios privados. Se retiró el informe de una hora antes. Nunca leer el saldo o los informes privados en esta tarea.
 
+## Estado de la revisión compartida
+
+Al iniciar el turno de las 11 de Miami, ejecutar `select private.director_review_progress('running')`. Al terminar, repetir la llamada con el estado que corresponda.
+
+- Usar `published` tras releer y verificar los 19 informes de hoy, incluso si el lote ya existía. La función calcula los cambios del once y del capitán con las decisiones guardadas.
+- Usar `idle` si no hay jornada abierta, `blocked` si faltan datos y `failed` si un error impide completar el análisis.
+
+Si falla el indicador, registrar la incidencia y continuar el trabajo deportivo. No sustituir la publicación por un cambio de estado ni marcar como realizada una revisión por el mero paso de la hora.
+
 ## Preparación
 
 1. Leer AGENTS.md, README.md, incidents.json y audit-guide.md en la revisión actual de main. Usar Node 22.13 o posterior y un temporal nuevo con permisos privados fuera del repositorio. Si faltan las dependencias, seguir las instrucciones de AGENTS.md. Registrar en ops-v2 la hora de inicio real, el SHA de main y los controles de director-daily en checks, con flows vacío. Usar el inicio real para evitar colisiones con otras tareas. Usar únicamente el conector SQL del proyecto Cuban League pyahosamoisqcbpvzwka.
