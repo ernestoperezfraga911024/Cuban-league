@@ -3,6 +3,16 @@
   "updated_on": "2026-12-16",
   "incidents": [
     {
+      "code": "director-specific-replacement",
+      "status": "regression-tested-awaiting-run",
+      "flow": "director",
+      "failure": "Al excluir al titular, el optimizador podía elegir otro suplente en lugar del recuperado con evidencia reciente.",
+      "cause": "La decisión admitía exclusiones y capitán sin una entrada explícita ni una relectura puntual del club.",
+      "prevention": "Contrastar las cuatro fuentes, simular el relevo concreto y comprobar el mismo once en validación, panel e historial sin cambiar la referencia.",
+      "tests": ["tests/automation-director-research.test.cjs", "tests/director-history-db.test.cjs"],
+      "evidence": "Pruebas locales de inclusión, jugadores no válidos, reversión atómica y lectura del panel. Pendiente de ejecución real."
+    },
+    {
       "code": "director-bench-recovery-missed",
       "status": "regression-tested-awaiting-run",
       "flow": "director",
@@ -10,7 +20,7 @@
       "cause": "La búsqueda general por club no exigía comprobar a cada jugador y el cierre solo validaba la revisión por perfil.",
       "prevention": "Derivar la lista obligatoria de toda la plantilla, contrastar salud y entrenamientos por jugador con el pronóstico y comparar los escenarios de regreso y ausencia antes de publicar.",
       "tests": ["tests/automation-director-research.test.cjs"],
-      "evidence": "Pruebas locales de cobertura, evidencia y escenarios. En una lectura pública de la J17 se detectaron 49 casos, 25 suplentes y las tres señales de Lejeune. Pendiente de verificación en una publicación programada."
+      "evidence": "La revisión extraordinaria del 16 de diciembre cubrió 49 casos, 25 suplentes y el regreso de Lejeune. Pendiente de verificación en una publicación programada."
     },
     {
       "code": "forecast-first-formation-bias",

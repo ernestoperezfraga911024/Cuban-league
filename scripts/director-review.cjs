@@ -119,6 +119,8 @@ function resolve(batch,input,research){
     if(edited!==t.result){
       const a=analyzeTeam(edited,batch.shared,t.recent,entry.exclude);
       if(!a.plans.length||!entry.reason?.includes(edited.xi.captain.name))throw Error('verify_changed_xi_'+entry.id);
+      if(entry.include&&[...entry.include,...entry.exclude].some(id=>
+        !(entry.reason+' '+entry.risk).includes(t.result.own.find(p=>p.id===id).name)))throw Error('name_swap_'+entry.id);
     }
     return entry;
   });

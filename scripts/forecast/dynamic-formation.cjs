@@ -115,4 +115,4 @@ function chooseFormation(packet,review,resolve,raw,sources,ordered,fail) {
   const comparison={policy:'dynamic-formation-v1',winner:best.stats.source,considered,omitted};
   return {...best,comparison};
 }
-module.exports={chooseFormation,SHAPES};
+module.exports={chooseFormation,SHAPES,observedShape};

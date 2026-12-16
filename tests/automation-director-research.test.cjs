@@ -4,6 +4,8 @@ const {review,brief,resolve}=require('../scripts/director-review.cjs');
 const {validateResearch}=require('../scripts/director-research.cjs');
 const {project}=require('../director/projection.mjs');
 const {bestXI,reprice}=require('../director/core.mjs');
+const {decision,signature,dailyReview}=require('../director/daily.mjs');
+const {plan,movement,summarize}=require('../scripts/director-focus.cjs');
 const team='rayo-vallecano',season='2026-27',now=Date.parse('2026-12-16T16:00Z');
 const published_at='2026-12-16T11:32:02.716Z',kickoff='2026-12-19T13:00:00Z';
 function sample(){
@@ -31,6 +33,41 @@ const check={key:'1/rayo-vallecano/12',forecast:35,queries:['Lejeune Rayo molest
   finding:'regreso',url:'https://example.org/rayo/lejeune',at:'2026-12-16T15:40:00+01:00',
   contrast:'Volvió al grupo después del pronóstico del 35 %.',decision:'Revisar el relevo si se confirma que sale de inicio.'};
 const change={id:1,sources:[check.url],reason:'Mantengo el once y el capitán.',risk:'F. Lejeune vuelve al grupo, sin titularidad confirmada.',exclude:[],captain:null};
+test('relevo explícito con otro defensa mejor puntuado en el banco, simulación y lectura del mismo once',()=>{
+  const {run,result:r}=sample();
+  const extra={...r.own[1],name:'Alternativa',id:'13',eligible:false,base:r.own[1].base-.01};
+  r.own.push(extra);
+  const out=r.xi.lineup.find(p=>p.position==='DF'&&p.id!==r.xi.captain.id);
+  const e={...change,exclude:[out.id],include:['12'],signature:signature(r)};
+  const expected=decision(r,e);
+  assert.ok(decision(r,{...e,include:undefined}).xi.lineup.some(p=>p.id==='13'));
+  assert.ok(expected.xi.lineup.some(p=>p.id==='12'));
+  assert.ok(!expected.xi.lineup.some(p=>p.id==='13'||p.id===out.id));
+  assert.ok(summarize(r,run().shared.pool,e).xi.includes('F. Lejeune'));
+  const batch={day:17,kickoff,market_at:new Date(now).toISOString(),created_at:new Date(now).toISOString(),
+    reports:Array.from({length:19},(_,i)=>({...e,id:i+1}))};
+  r.participantId=1;r.capturedAt=now;
+  assert.deepEqual(dailyReview(r,batch,now).applied.xi,expected.xi);
+  for(const bad of [{exclude:[]},{include:['13','13']},{include:[out.id]},{include:['999']},
+    {sources:[]},{captain:'12'},{exclude:[r.own[0].id]}])assert.throws(()=>decision(r,{...e,...bad}));
+  for(const status of ['injured','suspended']){
+    r.own[11].status=status;
+    assert.throws(()=>decision(r,e),/invalid_inclusion/);
+    assert.equal(dailyReview(r,batch,now).applied,null);
+  }
+  assert.throws(()=>decision({...r,xi:null},e));
+});
+test('relectura solo de clubes afectados, calendario abierto, sin duplicados y sin inventar ceros',t=>{
+  t.mock.method(Date,'now',()=>now);
+  const summary={day:17,kickoff,clubs:{[team]:[]}};
+  const sql=plan(summary,[team,team]);
+  assert.equal(sql.split(team).length,2);
+  assert.match(sql,/not d.paused/);assert.doesNotMatch(sql,/insert|update|delete|save_draft/i);
+  assert.throws(()=>plan(summary,['other']));
+  assert.throws(()=>plan({...summary,kickoff:published_at},[team]));
+  assert.deepEqual([null,0,35,65].map(n=>movement(35,n)),['sin comparación','baja','igual','sube']);
+  assert.equal(movement(null,90),'sin comparación');
+});
 test('J17 · Lejeune en el banco, 35 % y un voto. Su regreso permite evaluar un once alternativo sin tocar el publicado',()=>{
   const {run,result}=sample(),before=structuredClone(result),b=run();
   const summary=brief(b);

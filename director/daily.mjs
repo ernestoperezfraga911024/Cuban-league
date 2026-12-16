@@ -44,12 +44,26 @@ export function validSource(value){
   }catch{return false;}
 }
 export function decision(r,entry){
-  const {exclude,captain}=entry;
+  const {exclude,captain,include}=entry;
   if(!Array.isArray(exclude)||exclude.length>3||new Set(exclude).size!==exclude.length||
     exclude.some(id=>!r.xi?.lineup.some(p=>p.id===id)))throw Error('invalid_exclusion');
+  let pool=r;
+  if(include!==undefined){
+    if(!Array.isArray(include)||!include.length||include.length!==exclude.length||
+      new Set(include).size!==include.length||!entry.sources?.length||!entry.sources.every(validSource)||
+      include.some(id=>typeof id!=='string'||r.xi.lineup.some(p=>p.id===id)||
+        !r.own.some(p=>p.id===id&&p.supported&&p.chance>0&&!['injured','suspended'].includes(p.status))))
+      throw Error('invalid_inclusion');
+    // Lock all untouched starters. The normal optimizer still has to find a
+    // legal shape and eligible captain among exactly these eleven players.
+    const ids=new Set([...r.xi.lineup.map(p=>p.id),...include]);
+    pool={...r,own:r.own.filter(p=>ids.has(p.id))};
+    if(pool.own.length!==11+include.length)throw Error('invalid_squad');
+  }
   if(!exclude.length&&captain===null)return r;
   if(!r.xi||captain!==null&&!r.own.some(p=>p.id===captain&&p.eligible))throw Error('invalid_choice');
-  const xi=selectXI(r,exclude,captain);
+  const xi=selectXI(pool,exclude,captain);
+  if(include&&(xi.lineup.length!==11||include.some(id=>!xi.lineup.some(p=>p.id===id))))throw Error('invalid_swap');
   return {...r,xi,captains:xi.lineup.filter(p=>p.eligible).sort((a,b)=>b.extra-a.extra||b.chance-a.chance)};
 }
 export function dailyReview(r,batch,now){
