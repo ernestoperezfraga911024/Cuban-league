@@ -31,7 +31,7 @@ async function runMatchday({request,mode,dispatchId,fixtures=readFixtures,read=r
   const matchJob=dispatchId.slice(9);
   const state=await request('begin',{matchJob,mode});
   if(state.skipped)return {skipped:true};
-  let browser;
+  let browser,day=null;
   try{
     if(!state.targets?.length||state.targets.length>22||state.test!==(mode==='test')||!Number.isFinite(Date.parse(state.at)))
       fail('matchday_plan_rejected');
@@ -47,6 +47,7 @@ async function runMatchday({request,mode,dispatchId,fixtures=readFixtures,read=r
     if(state.test&&!task)fail('matchday_pilot_unavailable');
     let capture=null;
     if(task){
+      day=task.day;
       const launcher=launch||(()=>require('playwright').chromium.launch({headless:true}));
       browser=await launcher();
       const context=await browser.newContext({storageState:state.storageState,locale:'es-ES',timezoneId:'America/New_York',viewport:{width:1280,height:900}});
@@ -64,7 +65,7 @@ async function runMatchday({request,mode,dispatchId,fixtures=readFixtures,read=r
     return result;
   }catch(e){
     const code=e instanceof MarketError?e.code:'matchday_worker_failed';
-    try{await request('fail',{matchJob,code});}catch{}
+    try{await request('fail',{matchJob,code,day});}catch{}
     fail(code);
   }finally{if(browser)await browser.close().catch(()=>{});}
 }
