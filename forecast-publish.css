@@ -135,7 +135,10 @@ body[data-forecast-view=history] #forecastPublicStatus{display:none}
 .fp-split :is(.fp-squad,.fp-duels){grid-area:2/2/3/3}
 .fp-views{display:flex;border-bottom:1px solid var(--fp-rule);gap:6px;margin:0 3px}
 .fp-views button{position:relative;min-height:48px;flex:1 0 auto;color:#b2c4b9;font-size:14px;font-weight:750;letter-spacing:-.02em;border-radius:4px}
-.fp-views button[aria-selected=true]{color:var(--fp-gold)}
+/* Only the forecast tab bar uses the gold underline instead of the global filled tab. */
+.fp-live .fp-views button[role=tab][aria-selected=true]{
+  color:var(--fp-gold)!important;background:transparent!important;border-color:transparent!important;
+}
 .fp-views button[aria-selected=true]:after{content:'';position:absolute;inset:auto 0 -1px;height:2.5px;border-radius:4px;background:currentColor}
 .fp-live .fp-pitch{position:relative;min-width:0;width:100%;margin:13px auto 0;container-type:inline-size}
 .fp-split .fp-pitch{margin-top:0}
