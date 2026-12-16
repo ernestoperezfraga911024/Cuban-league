@@ -3,6 +3,7 @@ const {createHash}=require('node:crypto');
 const {context,analyzeTeam}=require('../director/staff.mjs');
 const {signature,decision,validSource}=require('../director/daily.mjs');
 const {evaluation}=require('../director/history.mjs');
+const {individual,validateResearch}=require('./director-research.cjs');
 const pct=n=>Math.round(100*n);
 const number=n=>String(Math.round(10*n)/10).replace('.',',');
 const score=n=>Math.round(10*n)/10;
@@ -31,7 +32,7 @@ function review(group,snapshot){
   const teams=group.teams.map(t=>({...t,audit:analyzeTeam(t.result,shared,t.recent),results:history(t.recent)}));
   const token=createHash('sha256').update(JSON.stringify([group.day,group.kickoff,group.market_at,data.at,
     feed?.at,teams.map(t=>signature(t.result))])).digest('hex').slice(0,16);
-  return {teams,token,shared,day:group.day,kickoff:group.kickoff,market_at:group.market_at,
+  return {teams,token,shared,individual:individual(teams,shared,snapshot),day:group.day,kickoff:group.kickoff,market_at:group.market_at,
     coverage:{games:feed?.games.length||0,bands:Object.keys(feed?.groups||{}).length,pieces:!!feed?.pieces}};
 }
 function details(batch,id){
@@ -68,7 +69,7 @@ function brief(batch){
       plans:a.plans.length,alternative:planInfo(next),
       exposure:a.exposure.map(t=>t.players),safer:planInfo(a.safer),recent:results};
   });
-  return {token,day,kickoff,market_at,coverage,profiles,clubs};
+  return {token,day,kickoff,market_at,coverage,profiles,clubs,individual:batch.individual};
 }
 // Generate fact-based prose only. Never infer a press quote, a medical update or
 // an automatic substitution. The editor must acknowledge every reviewed profile.
@@ -102,11 +103,12 @@ function draft(t){
   const fit=list=>list.reduce((s,v)=>s.length+v.length+1<=420?(s+' '+v).trim():s,'');
   return {id,reason:fit(reason),risk:fit(risk),sources:[],exclude:[],captain:null};
 }
-function resolve(batch,input){
+function resolve(batch,input,research){
   if(!input||input.token!==batch.token||!Array.isArray(input.reviewed)||input.reviewed.length!==19||
      !batch.teams.every(t=>input.reviewed.includes(t.participant.id))||!Array.isArray(input.changes)||
      new Set(input.changes.map(x=>x.id)).size!==input.changes.length||
      !input.changes.every(x=>input.reviewed.includes(x.id)))throw Error('require_reviewed_19');
+  validateResearch(batch,research,input.changes);
   return batch.teams.map(t=>{
     const original=draft(t);
     const entry=input.changes.find(x=>x.id===original.id);

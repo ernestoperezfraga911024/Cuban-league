@@ -42,7 +42,7 @@ async function readSources(){
     get('matchday_stats','participant_name,matchday,points,negative_balance_no_score,has_postponed_matches,lineup,updated_at',
       {season:'eq.2026/27',published:'eq.true',order:'matchday.asc,participant_name.asc'}),
     get('mister_market_public','payload',{league_id:'eq.649733',season:'eq.2026-27',limit:1}),
-    get('forecast_season_public','team,status,matchday:payload->matchday,home:payload->>home,away:payload->>away,season:payload->>season,kickoff_at:payload->>kickoff_at,players:payload->players,candidates:payload->candidates',{limit:20}),
+    get('forecast_season_public','team,status,published_at,matchday:payload->matchday,home:payload->>home,away:payload->>away,season:payload->>season,kickoff_at:payload->>kickoff_at,players:payload->players,candidates:payload->candidates',{limit:20}),
     get('forecast_health_public','team,player_id,matchday:payload->matchday,season:payload->>season,status:payload->>status'),
     get('forecast_history_public','matchday,team,home,away,kickoff_at,status,official_starters',
       {season:'eq.2026-27',status:'eq.evaluated',order:'kickoff_at.desc',limit:120}),readBans()

@@ -67,7 +67,7 @@ function publication({teams,...timing},entries,data){
   });
   return batch;
 }
-async function main([action,file,editor,output]){
+async function main([action,file,editor,output,researchFile]){
   if(action==='prepare'&&file){
     const data=await readSources();
     const packet=await sports(window.CUBAN_LEAGUE_SUPABASE,AbortSignal.timeout(30000));
@@ -92,13 +92,15 @@ async function main([action,file,editor,output]){
     const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
     const snapshot=read(file);
     const group=league(snapshot,Date.now());
-    const entries=resolve(review(group,snapshot),read(editor));
+    const reviewed=review(group,snapshot);
+    const entries=resolve(reviewed,read(editor),researchFile?read(researchFile):null);
     const batch=publication(group,entries,snapshot.data);
     const json=Buffer.from(JSON.stringify(batch)).toString('base64');
     const sql="select private.save_director_daily(convert_from(decode('"+json+"','base64'),'UTF8')::jsonb) as published;";
     fs.writeFileSync(output,sql,{mode:0o600,flag:'wx'});
-    console.log(JSON.stringify({day:batch.day,coverage:batch.reports.length,history:batch.history.length,changes:batch.reports.filter(e=>e.captain||e.exclude.length).map(e=>e.id)}));
-  }else throw Error('prepare SNAPSHOT | detail SNAPSHOT 1,2 | finish SNAPSHOT DECISIONS OUTPUT_SQL');
+    console.log(JSON.stringify({day:batch.day,coverage:batch.reports.length,history:batch.history.length,
+      individual:reviewed.individual.length,changes:batch.reports.filter(e=>e.captain||e.exclude.length).map(e=>e.id)}));
+  }else throw Error('prepare SNAPSHOT | detail SNAPSHOT 1,2 | finish SNAPSHOT DECISIONS OUTPUT_SQL RESEARCH');
 }
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1;});
 module.exports={league,compose,publication};
