@@ -14,9 +14,10 @@
   background:transparent;color:var(--fp-muted);border:0;border-bottom:2px solid transparent;box-shadow:none;border-radius:0;
 }
 .fh-metric button[aria-pressed=true]{color:var(--fp-gold);border-color:currentColor}
-.fh-clubs button{flex-basis:49px;min-height:72px;justify-content:flex-start;gap:7px;padding-top:1px}
+/* Keep each accuracy directly above its own crest in the shared, horizontal rail. */
+.fh-clubs button{flex-direction:column;align-items:center;flex-basis:49px;min-height:72px;justify-content:flex-start;gap:9px;padding-top:1px}
 .fh-clubs button::before{top:auto;bottom:2px}
-.fh-club-score{position:relative;font:700 11.5px/18px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#c0d4c7}
+.fh-club-score{position:relative;flex:none;white-space:nowrap;font:700 11.5px/18px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#c0d4c7}
 .fh-clubs button[aria-pressed=true] .fh-club-score{color:var(--fp-gold)}
 .fh-note,#forecastHistoryStatus{color:var(--fp-muted);font:500 12px/1.5 Manrope,Inter,sans-serif;margin:10px 3px 0}
 .fh-info{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 16px}
@@ -70,7 +71,7 @@
   .fh-toolbar select{font-size:13px;padding:6px}
   .fh-metric{gap:12px}
   .fh-metric button{font-size:12.5px;padding-inline:1px}
-  .fh-clubs button{flex-basis:46px;min-height:66px;gap:5px}
+  .fh-clubs button{flex-basis:46px;min-height:66px;gap:8px}
   .fh-clubs button::before{bottom:1px}
   .fh-club-score{font-size:11px}
   .fh-info{justify-content:center;text-align:center;margin:6px 0 2px}
