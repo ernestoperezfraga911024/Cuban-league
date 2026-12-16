@@ -104,3 +104,99 @@ test('J17 shows the promoted player and the original, higher alternative probabi
   node.click();assert.ok(b.host.querySelector('.fp-alternative').textContent.includes('52%'));
  }finally{b.dom.window.close();}
 });
+
+test('responsive tabs pin the pitch only when the card fits, preserve disclosure and restore the originating control',()=>{
+ const b=browser(),p=fixture(),reserve=p.candidates[0],before=JSON.stringify(p);
+ const context={rosterAvailable:true,roster:[{...reserve,position:'DF'}],badge:()=>null,detail:()=>null};
+ try{
+  let resize,observed;
+  b.w.ResizeObserver=class{
+   constructor(cb){resize=width=>cb([{contentRect:{width}}]);}
+   observe(target){observed=target;}
+  };
+  b.w.CubanForecastPitch.render(b.host,p,null,{playerContext:context});
+  const tabs=[...b.host.querySelectorAll('[role=tab]')];
+  const [pitch,duels,squad]=tabs.map(t=>b.w.document.getElementById(t.getAttribute('aria-controls')));
+  const check=(visible,index)=>{
+   assert.deepEqual([pitch,duels,squad].map(n=>!n.hidden),visible);
+   assert.deepEqual(tabs.filter(t=>t.tabIndex===0),[tabs[index]]);
+   assert.equal(tabs[index].getAttribute('aria-selected'),'true');
+  };
+  assert.equal(observed,b.host.querySelector('.fp-live'));
+  assert.deepEqual(tabs.map(t=>t.textContent),['Once','Alternativas','Plantilla']);
+  for(const width of [320,390,430,768]){resize(width);check([true,false,false],0);}
+  tabs[0].dispatchEvent(new b.w.KeyboardEvent('keydown',{key:'ArrowRight',cancelable:true}));
+  check([false,true,false],1);assert.equal(b.w.document.activeElement,tabs[1]);
+  const pair=duels.querySelectorAll('.fp-alternative-player');
+  assert.equal(pair.length,2);assert.equal(pair[1].dataset.playerId,reserve.id);
+  assert.equal(duels.querySelector('.fp-meter').style.gridTemplateColumns,'60fr 40fr');
+  assert.equal(duels.querySelector('.fp-other'),null);
+  pair[1].click();const sheet=b.host.querySelector('dialog');
+  assert.equal(sheet.querySelector('h3').textContent,reserve.name);
+  assert.match(sheet.querySelector('.fp-detail-prob').textContent,/40%/);
+  assert.match(sheet.querySelector('.fp-link').textContent,/alternativas/);
+  sheet.querySelector('.fp-link').click();assert.equal(b.w.document.activeElement,pair[1]);
+  tabs[2].click();check([false,false,true],2);
+  const group=squad.querySelector('details');assert.match(group.querySelector('summary').textContent,/Defensas.*1/);
+  group.querySelector('summary').click();assert.ok(group.open);
+  resize(1110);check([true,false,true],2);assert.equal(tabs[0].hidden,true);
+  tabs[2].dispatchEvent(new b.w.KeyboardEvent('keydown',{key:'ArrowRight',cancelable:true}));
+  check([true,true,false],1);assert.ok(group.open);
+  resize(390);check([false,true,false],1);tabs[0].click();resize(1024);check([true,true,false],1);
+  resize(390);check([true,false,false],0);
+  assert.equal(JSON.stringify(p),before);
+ }finally{b.dom.window.close();}
+});
+
+test('independent percentages, additional candidates, repeated alternatives and empty states stay faithful to the publication',()=>{
+ const b=browser(),p=fixture(),starter=p.players[2],rival=p.candidates[0];
+ const extra={...rival,id:'extra',name:'Sin pareja',probability:27};
+ p.candidates.push(extra);rival.probability=52;
+ p.players[5].probability=62;p.players[5].alternative={...starter.alternative};
+ const context={rosterAvailable:true,roster:[{...extra,position:'MC'},{...rival,position:'MC'}],detail:()=>null,badge:()=>null};
+ try{
+  const render=()=>b.w.CubanForecastPitch.render(b.host,p,null,{playerContext:context});
+  render();
+  assert.equal(b.host.querySelectorAll('.fp-comparison').length,2);
+  assert.equal(b.host.querySelectorAll('.fp-other').length,1);
+  assert.equal(b.host.querySelector('.fp-other').dataset.playerId,extra.id);
+  assert.equal(b.host.querySelector('.fp-reserve').dataset.playerId,rival.id);
+  const b1=b.host.querySelector('.fp-player[data-player-id="'+starter.id+'"]');b1.click();
+  const sheet=b.host.querySelector('.fp-detail');
+  assert.deepEqual([...sheet.querySelectorAll('.fp-meter i')].map(x=>x.style.width),['60%','52%']);
+  assert.deepEqual([...sheet.querySelectorAll('.fp-alternative-copy strong')].map(x=>x.textContent),['60%','52%']);
+  assert.equal(sheet.querySelector('.fp-meter').style.gridTemplateColumns,'');
+  for(const x of p.players){x.alternative=null;x.probability=85;}
+  render();assert.equal(b.host.querySelectorAll('.fp-other').length,2);assert.equal(b.host.querySelector('.fp-meter'),null);
+  assert.match(b.host.querySelector('.fp-duels').textContent,/No hay alternativas/);
+  p.candidates=[];render();assert.equal(b.host.querySelector('.fp-candidates-title'),null);
+  assert.equal(b.host.querySelectorAll('.fp-player').length,11);
+ }finally{b.dom.window.close();}
+});
+
+test('compared starters retain their own slot, missing odds stay blank and the player sheet puts the pairing before sources',()=>{
+ const b=browser(),p=fixture(),target=p.players[0],other=p.players[3];
+ target.probability=66;target.alternative={name:other.name,id:other.id};
+ try{
+  b.w.CubanForecastPitch.render(b.host,p,null);
+  const pair=b.host.querySelector('.fp-alternative-player[data-player-id="'+target.id+'"]').closest('.fp-comparison');
+  assert.ok(pair.textContent.includes(other.name+'80%'));assert.match(pair.textContent,/también figura/);
+  b.host.querySelector('.fp-player[data-player-id="'+target.id+'"]').click();
+  assert.ok(b.host.querySelector('.fp-detail .fp-alternative + .fp-source-summary'));
+  const old=publication('alaves','5-3-2');
+  b.w.CubanForecastPitch.render(b.host,old,null);
+  assert.match(b.host.querySelector('.fp-duels').textContent,/Sin estimación/);
+  assert.equal(b.host.querySelector('.fp-meter'),null);
+  assert.equal(b.host.querySelectorAll('[data-size="5"] .fp-player').length,5);
+ }finally{b.dom.window.close();}
+});
+
+test('live layout CSS and the shared public, admin and offline assets stay in sync',()=>{
+ const read=file=>fs.readFileSync(file,'utf8'),css=read('forecast-publish.css');
+ const rules=Array.from(require('rrweb-cssom').parse(css).cssRules);
+ assert.ok(rules.some(r=>r.selectorText==='.fp-live .fp-layout.fp-split'&&r.style.display==='grid'));
+ for(const name of ['forecast-pitch.js','forecast-context.css','forecast-publish.css']){
+  const asset=read('index.html').match(new RegExp(name+'[?]v=[^"]+'))[0];
+  for(const file of ['admin.html','sw.js'])assert.ok(read(file).includes(asset),file+' · '+asset);
+ }
+});

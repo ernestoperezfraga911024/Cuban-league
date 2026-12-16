@@ -158,7 +158,7 @@
   function badge(player){const h=state(player.id);if(!h||h.status==='available')return null;const b=el('span',h.status==='injured'?'+':'?','fc-health '+h.status);b.title=labels[h.status]+' · Información del '+(h.direct?date(h.fetched_at):h.event_date.split('-').reverse().join('/'));b.setAttribute('role','img');b.setAttribute('aria-label',labels[h.status]);return b;}
   function refreshBadges(){
    if(life.aborted||!host?.isConnected)return;
-   for(const button of host.querySelectorAll('.fp-player[data-player-id],.fp-reserve[data-player-id]')){
+   for(const button of host.querySelectorAll('.fp-player[data-player-id],.fp-reserve[data-player-id],.fp-other[data-player-id],.fp-alternative-player[data-player-id]')){
     if(!baseLabels.has(button))baseLabels.set(button,button.getAttribute('aria-label')||'');
     button.querySelectorAll('.fc-health').forEach(n=>n.remove());button.setAttribute('aria-label',baseLabels.get(button));
     const b=badge({id:button.dataset.playerId});if(b){button.append(b);button.setAttribute('aria-label',baseLabels.get(button)+' '+b.getAttribute('aria-label')+'.');}

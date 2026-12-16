@@ -7,10 +7,17 @@
  let selected='real-madrid',sequence=0,active=false,controller,rows=[],catalog=null,context=null,loading=false;
  const requested=new URL(location.href).searchParams.get('forecast_team');if(teams.some(t=>t.id===requested))selected=requested;
  const date=value=>value?new Intl.DateTimeFormat('es',{dateStyle:'short',timeStyle:'short',timeZone:'America/New_York'}).format(new Date(value))+' Miami':'pendiente';
- function buttonState(){for(const b of section.querySelectorAll('[data-forecast-team]'))b.setAttribute('aria-pressed',String(b.dataset.forecastTeam===selected));}
+ function buttonState(){
+  for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.forecastTeam===selected));
+  const b=list.querySelector('[aria-pressed=true]');
+  if(!b||!list.clientWidth)return;
+  // Reveal a deep-linked club without scrolling the page or moving a visible selection.
+  const left=b.offsetLeft-list.scrollLeft;
+  if(left<0||left+b.offsetWidth>list.clientWidth)list.scrollLeft=b.offsetLeft-(list.clientWidth-b.offsetWidth)/2;
+ }
  function stopContext(){context?.stop?.();context=null;}
  function show(){
-  stopContext();host.replaceChildren();status.removeAttribute('title');buttonState();
+  stopContext();host.replaceChildren();status.removeAttribute('title');status.classList.remove('fp-published');buttonState();
   if(loading){status.textContent='Consultando las publicaciones vigentes.';return;}
   context=window.CubanForecastContext?.createLazy(selected,catalog,{signal:controller?.signal});
   try{
@@ -22,6 +29,7 @@
    if(!row.payload||row.status==='withdrawn')return;
    if(row.payload.schema_version===1){if(row.team!=='real-madrid')throw Error();legacy.validate(row.payload);}else{round.validate(row.payload);if(row.payload.team!==row.team)throw Error();}
    window.CubanForecastPitch.render(host,row.payload,catalog,{publishedAt:row.published_at,playerContext:context});
+   status.classList.toggle('fp-published',Boolean(catalog&&row.status==='published'&&row.published_at));
    if(!catalog)status.textContent+=' · Fotos no disponibles; se conservan nombres y explicaciones.';
   }catch{host.replaceChildren();status.textContent='No se pudo verificar la publicación actual. Reintenta para consultar el once vigente.';}
   finally{
@@ -32,13 +40,27 @@
  const nav=section.querySelector('.forecast-clubs'),list=document.createElement('div');list.className='forecast-club-list';
  for(const team of [...teams].sort((a,b)=>a.name.localeCompare(b.name,'es'))){
   const b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('span');b.type='button';b.dataset.forecastTeam=team.id;b.setAttribute('aria-controls','forecastPublicBody');b.title=team.name;b.setAttribute('aria-label',team.name);
-  if(team.id==='real-madrid')b.id='forecastTeamMadrid';img.src=team.crest;img.alt='';img.width=28;img.height=32;img.decoding='async';img.addEventListener('error',()=>img.remove(),{once:true});name.textContent=team.name;
+  if(team.id==='real-madrid')b.id='forecastTeamMadrid';img.src=team.crest;img.alt='';img.width=28;img.height=32;img.decoding='async';img.addEventListener('error',()=>{img.remove();b.classList.add('fp-no-crest');},{once:true});
+  name.textContent=team.name;
   b.append(img,name);b.addEventListener('click',()=>{if(selected!==team.id){selected=team.id;show();}document.dispatchEvent(new CustomEvent('forecast:team-selected',{detail:{team:selected}}));});list.append(b);
  }
- const caption=document.createElement('span');caption.className='forecast-clubs-caption';caption.textContent='LaLiga · Próximo partido de cada equipo · 20 clubes';nav.replaceChildren(list,caption);buttonState();
+ function scrollControl(direction,label){
+  const b=document.createElement('button');b.type='button';b.className='fp-scroll-clubs';
+  b.setAttribute('aria-label',label);b.dataset.direction=direction;
+  b.addEventListener('click',()=>list.scrollBy({left:direction*list.clientWidth*.8}));
+  return b;
+ }
+ const prev=scrollControl(-1,'Clubes anteriores'),next=scrollControl(1,'Clubes siguientes');
+ function arrows(){
+  const end=list.scrollWidth-list.clientWidth;
+  prev.disabled=list.scrollLeft<=1;next.disabled=list.scrollLeft>=end-1;
+ }
+ nav.replaceChildren(prev,list,next);buttonState();arrows();
+ list.addEventListener('scroll',arrows,{passive:true});
+ if(window.ResizeObserver)new ResizeObserver(()=>{buttonState();arrows();}).observe(list);
  async function load(){
   stopContext();controller?.abort();controller=new AbortController();const current=++sequence,currentController=controller,signal=controller.signal;
-  host.replaceChildren();rows=[];loading=true;status.textContent='Consultando las publicaciones vigentes.';retry.disabled=true;section.setAttribute('aria-busy','true');
+  host.replaceChildren();rows=[];loading=true;status.classList.remove('fp-published');status.textContent='Consultando las publicaciones vigentes.';retry.disabled=true;section.setAttribute('aria-busy','true');
   const timeout=setTimeout(()=>currentController.abort(),15000);
   try{
    const config=window.CUBAN_LEAGUE_SUPABASE;if(!config?.url||!config.publishableKey)throw Error();

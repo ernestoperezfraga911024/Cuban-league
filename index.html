@@ -182,19 +182,19 @@
 </style><link rel="stylesheet" href="mobile-navigation.css?v=178-20261015">
 <link rel="stylesheet" href="brand-f05.css?v=182-20261018-f05-2">
 <link rel="stylesheet" href="second-division.css?v=190-20261022">
-<link rel="stylesheet" href="forecast-publish.css?v=228-20261114">
+<link rel="stylesheet" href="forecast-publish.css?v=298-20261215-once">
 <link rel="stylesheet" href="forecast-history.css?v=209-20261112">
 <script src="forecast-publish-core.js?v=282-20261215-alternative" defer></script>
 <script src="forecast-round-config.js?v=206-20261111" defer></script>
 <script src="forecast-round-core.js?v=282-20261215-alternative" defer></script>
 <script src="forecast-layout-repair.js?v=225-20261114" defer></script>
-<script src="forecast-pitch.js?v=296-20261215-ficha" defer></script>
-<link rel="stylesheet" href="forecast-context.css?v=267-20261212-health-badges">
-<script src="forecast-context.js?v=296-20261215-ficha" defer></script>
+<script src="forecast-pitch.js?v=298-20261215-once" defer></script>
+<link rel="stylesheet" href="forecast-context.css?v=298-20261215-once">
+<script src="forecast-context.js?v=298-20261215-once" defer></script>
 <link rel="stylesheet" href="set-pieces.css?v=226-20261114">
 <script src="set-pieces-core.js?v=226-20261114" defer></script>
 <script src="set-pieces.js?v=226-20261114" defer></script>
-<script src="forecast-season-public.js?v=226-20261114" defer></script>
+<script src="forecast-season-public.js?v=298-20261215-once" defer></script>
 <script src="forecast-history-core.js?v=209-20261112" defer></script>
 <script src="forecast-history.js?v=209-20261112" defer></script>
 <link rel="stylesheet" href="league-motion.css?v=197-20261102-smooth-tabs">
@@ -553,11 +553,24 @@
 </section>
 
 <section id="forecasts" class="page" aria-labelledby="forecastPublicTitle" aria-busy="false">
-  <header class="forecast-public-heading"><div><span class="eyebrow">CUBAN LEAGUE · LA PREVIA</span><h1 id="forecastPublicTitle">Alineaciones probables</h1><p id="forecastPublicSubtitle">El once previsto, jugador a jugador.</p></div><button id="forecastPublicReload" type="button">Actualizar</button></header>
-  <nav class="fh-tabs" aria-label="Vista de alineaciones"><button id="forecastViewCurrent" type="button" aria-pressed="true" aria-controls="forecastCurrentPanel">Próximo partido</button><button id="forecastViewHistory" type="button" aria-pressed="false" aria-controls="forecastHistoryPanel">Historial</button></nav>
+  <header class="forecast-public-heading">
+    <h1 id="forecastPublicTitle">Alineaciones probables</h1>
+    <p id="forecastPublicSubtitle" class="fp-visually-hidden">El once previsto, jugador a jugador.</p>
+    <p id="forecastPublicStatus" role="status" aria-live="polite">Entra para consultar la previsión publicada.</p>
+    <button id="forecastPublicReload" type="button" title="Actualizar" aria-label="Actualizar">
+      <svg class="fp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 10A8.6 8.6 0 1 0 20 16M20.5 4v6H15"/></svg>
+    </button>
+    <nav class="fh-tabs" aria-label="Vista de alineaciones">
+      <button id="forecastViewCurrent" type="button" aria-pressed="true" aria-controls="forecastCurrentPanel" aria-label="Volver al próximo partido">
+        <svg class="fp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M11 5l-7 7 7 7"/></svg>Volver
+      </button>
+      <button id="forecastViewHistory" type="button" aria-pressed="false" aria-controls="forecastHistoryPanel">
+        <svg class="fp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 11a9 9 0 1 1 1.8 6M3.2 5.5V11h5.6M12 7v5l3.4 2"/></svg>Historial
+      </button>
+    </nav>
+  </header>
   <div id="forecastCurrentPanel">
-  <nav class="forecast-clubs" aria-label="Equipo de la alineación probable"><button id="forecastTeamMadrid" type="button" aria-pressed="true" aria-controls="forecastPublicBody"><img src="catalog/crests/real-madrid.webp" alt="" width="34" height="40"><span>Real Madrid<small>J13 · vs Celta</small></span><span class="forecast-team-check" aria-hidden="true">✓</span></button><span class="forecast-clubs-caption">Equipos disponibles</span></nav>
-  <p id="forecastPublicStatus" role="status" aria-live="polite">Entra para consultar la previsión publicada.</p>
+  <nav class="forecast-clubs" aria-label="Equipo de la alineación probable"><button id="forecastTeamMadrid" type="button" aria-pressed="true" aria-controls="forecastPublicBody"><img src="catalog/crests/real-madrid.webp" alt="" width="34" height="40"><span>Real Madrid</span></button></nav>
   <div id="forecastPublicBody"></div>
   </div>
   <div id="forecastHistoryPanel" aria-busy="false" hidden>
