@@ -244,7 +244,7 @@
   font-size:clamp(14px,5.28cqi,23px);min-height:calc(var(--portrait) + 9px);
   padding-left:calc(var(--portrait) + var(--inset) + 9px);
   background:
-    url("../director-deportivo.webp") var(--inset) bottom / var(--portrait) auto no-repeat,
+    var(--dd-portrait,url("../director-deportivo.webp")) var(--inset) bottom / var(--portrait) auto no-repeat,
     radial-gradient(circle closest-side,#e6c57925 0%,#d1bd7812 95%,#edcc8475 96% 97%,transparent 99%)
       var(--inset) calc(100% + var(--portrait)*.12) / var(--portrait) var(--portrait) no-repeat,
     linear-gradient(90deg,#163d31,#0b2b21 max(40%,100% - 360px),#092218b8 max(68%,100% - 175px),#051c1480),

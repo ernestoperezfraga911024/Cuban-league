@@ -11,7 +11,8 @@ const rounds=n=>n===1?'1 jornada':n+' jornadas';
 const cup='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5m-5 3v5m-5 1h10"/></svg>';
 function emblem(key,id){
   if(key==='balanced')return '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="16" height="16" rx="4"/><path d="M10 2v4m8-4v4M10 22v4m8-4v4M2 10h4m-4 8h4m16-8h4m-4 8h4M10 15l3 3 5-8"/></svg>';
-  return '<img alt="" src="'+(key==='review'?'director-deportivo.webp':'team-'+String(id).padStart(2,'0')+'.png')+'">';
+  if(key==='review')return '<span class="dc-director" aria-hidden="true"></span>';
+  return '<img alt="" src="team-'+String(id).padStart(2,'0')+'.png">';
 }
 function graph(ranking,count){
   if(count<2)return '';
@@ -124,7 +125,7 @@ async function publicRows(config,table,params,signal){
 export async function mount(host,{signal,config,participant,readChallenge,readTrial,verify,rows,model,catalog,scoring,calendar,past,escape,portrait}){
   if(!document.getElementById('dc-css')){
     const css=document.createElement('link');
-    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=284',import.meta.url).href;
+    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=309',import.meta.url).href;
     document.head.append(css);
   }
   if(!Array.isArray(calendar)||!await verify()||signal.aborted)throw Error('challenge_unavailable');

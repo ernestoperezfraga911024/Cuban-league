@@ -113,6 +113,7 @@ test('la vista pública nunca renderiza la IA y omite el modo a ciegas. No revel
   await mount(host,options);
   assert.doesNotMatch(host.textContent,/\bIA\b|ciegas/i);
   assert.equal(host.querySelectorAll('.dc-medal').length,2);
+  assert.equal(host.querySelector('.dc-director'),null);
   assert.equal(host.querySelectorAll('.dd-starter').length,11);
   assert.ok(!host.querySelector('[onerror]'));
   host.querySelector('[data-metric=bonus]').click();
@@ -121,6 +122,9 @@ test('la vista pública nunca renderiza la IA y omite el modo a ciegas. No revel
   assert.match(host.textContent,/Agresivo frente a tu once/);
   assert.equal(calls,1);
   const html=view({id:1,days:season(input()),metric:'total',choice:'review',portrait:()=>'',escape:esc});
+  const podium=JSDOM.fragment(html).querySelector('.dc-podium');
+  assert.ok(podium.querySelector('.dc-medal .dc-director'));
+  assert.equal(podium.querySelector('.dc-medal img').getAttribute('src'),'team-01.png');
   assert.match(html,/Impacto de la IA/);
   assert.doesNotMatch(html,/a ciegas/);
 });

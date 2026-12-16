@@ -67,7 +67,7 @@
   width:100%;min-height:calc(var(--portrait) + 6px);
   padding:9px var(--inset) 9px calc(var(--inset) + var(--portrait) + 16px);
   background:
-    url("./director-deportivo.webp") var(--inset) bottom / var(--portrait) auto no-repeat,
+    var(--dd-portrait,url("./director-deportivo.webp")) var(--inset) bottom / var(--portrait) auto no-repeat,
     radial-gradient(circle closest-side,#e6c57952 0%,#d1bd783d 87%,transparent 88% 95%,#edcc8496 96% 97%,transparent 99%)
       var(--inset) calc(100% + var(--portrait)*.16) / var(--portrait) var(--portrait) no-repeat,
     var(--play) right 12% center / auto 100% no-repeat,
