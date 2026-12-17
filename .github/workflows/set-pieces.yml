@@ -1,9 +1,16 @@
 name: Cuban League · Balón parado
 
+run-name: ${{ inputs.panel_slot && format('CL · ball · {0}', inputs.panel_slot) || github.workflow }}
 on:
   schedule:
     - cron: '37 12 * * *'
   workflow_dispatch:
+    inputs:
+      panel_slot:
+        description: 'UTC epoch of a saved dashboard run. Leave blank for manual runs.'
+        type: string
+        required: false
+        default: ''
   pull_request:
     paths:
       - 'set-pieces*'
@@ -31,6 +38,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  panel:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      native: ${{ steps.check.outputs.native }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/panel-native.cjs
+            supabase-config.js
+          sparse-checkout-cone-mode: false
+      - id: check
+        run: node scripts/panel-native.cjs ball
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -45,8 +70,8 @@ jobs:
       - run: node --test tests/set-pieces*.test.cjs tests/forecast-context.test.cjs
 
   refresh:
-    needs: verify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'ernestoperezfraga911024/Cuban-league'
+    needs: [verify, panel]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && (github.event_name != 'schedule' || needs.panel.outputs.native == 'true') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'ernestoperezfraga911024/Cuban-league' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
