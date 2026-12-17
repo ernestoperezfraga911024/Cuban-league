@@ -89,7 +89,7 @@ function metrics(plan,draws,stats){
   }
   return {plan,mean,low:low/trials,high:high/trials,missing:missing/trials,exposure:exposures(plan)};
 }
-export function compare(r,pool,excluded=[]){
+export function compare(r,pool,excluded=[],exploreSwaps=false){
   const xi=r.xi;
   const empty={plans:[],limits:new Map(),exposure:exposures(xi||r.draft||{lineup:[]})};
   if(!xi?.captain||xi.lineup.length!==11||!r.scoredAt)return empty;
@@ -126,6 +126,25 @@ export function compare(r,pool,excluded=[]){
     const threshold=s.dist.first.games.length>=2&&observed>=2&&
       (!s.dist.sub||s.dist.later.games.length)?crossing(rest+v.starter,v.reserve===null?null:rest+v.reserve,alternative.mean):null;
     limits.set(p.id,{alternative,threshold,delta:current.mean-alternative.mean});
+  }
+  // Only requested by the daily opponent report. Reuse the very same draws,
+  // including the captain bonus, and leave the default optimizer untouched.
+  if(exploreSwaps){
+    const ids=new Set(xi.lineup.map(p=>p.id));
+    for(const sub of players.filter(p=>!ids.has(p.id))){
+      let asCaptain=null;
+      for(const out of xi.lineup){
+        const chosen=xi.lineup.map(p=>p.id===out.id?sub:p);
+        const plan=bestXI(chosen,r.shapes);
+        if(plan?.lineup.length!==11)continue;
+        run(plan);
+        if(sub.eligible&&plan.captain){
+          const total=plan.total-plan.captain.extra+sub.extra;
+          if(!asCaptain||total>asCaptain.total)asCaptain={...plan,total,captain:sub};
+        }
+      }
+      if(asCaptain)run(asCaptain);
+    }
   }
   // Compare low-score risk against a less concentrated, legal team.
   const safer=plans.filter(x=>x!==current&&x.low<current.low&&x.exposure.length<current.exposure.length)

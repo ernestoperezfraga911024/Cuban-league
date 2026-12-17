@@ -91,6 +91,10 @@ async function main([action,file,editor,output,researchFile]){
     const report=brief(review(group,payload));
     fs.writeFileSync(file,JSON.stringify(payload),{mode:0o600,flag:'wx'});
     console.log(JSON.stringify(report));
+  }else if(action==='matchups'&&file){
+    const snapshot=JSON.parse(fs.readFileSync(file,'utf8'));
+    const {matchups}=require('./director-matchups.cjs');
+    console.log(JSON.stringify(matchups(league(snapshot,Date.now()),snapshot)));
   }else if(action==='detail'&&file&&editor){
     const snapshot=JSON.parse(fs.readFileSync(file,'utf8'));
     const batch=review(league(snapshot,Date.now()),snapshot);
@@ -101,7 +105,9 @@ async function main([action,file,editor,output,researchFile]){
     const group=league(snapshot,Date.now());
     const reviewed=review(group,snapshot);
     const research=researchFile?read(researchFile):null;
-    const entries=resolve(reviewed,read(editor),research);
+    const decisions=read(editor);
+    require('./director-matchups.cjs').checkCoverage(group,decisions);
+    const entries=resolve(reviewed,decisions,research);
     const named=entries.filter(e=>e.include);
     if(named.length||research?.focus?.clubs?.length){
       const focus=research?.focus;
@@ -119,7 +125,7 @@ async function main([action,file,editor,output,researchFile]){
     fs.writeFileSync(output,sql,{mode:0o600,flag:'wx'});
     console.log(JSON.stringify({day:batch.day,coverage:batch.reports.length,history:batch.history.length,
       individual:reviewed.individual.length,changes:batch.reports.filter(e=>e.captain||e.exclude.length).map(e=>e.id)}));
-  }else throw Error('prepare SNAPSHOT | detail SNAPSHOT 1,2 | finish SNAPSHOT DECISIONS OUTPUT_SQL RESEARCH');
+  }else throw Error('prepare SNAPSHOT | matchups SNAPSHOT | detail SNAPSHOT 1,2 | finish SNAPSHOT DECISIONS OUTPUT_SQL RESEARCH');
 }
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1;});
 module.exports={league,compose,publication};
