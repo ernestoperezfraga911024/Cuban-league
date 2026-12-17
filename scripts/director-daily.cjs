@@ -9,7 +9,7 @@ const {activeBans}=require('../director/suspensions.mjs');
 const {review,brief,details,resolve}=require('./director-review.cjs');
 const {readFeed}=require('../director/evidence.mjs');
 const {refresh}=require('./director-evidence.cjs');
-const {signature,decision,validSource,decisionBasis}=require('../director/daily.mjs');
+const {signature,decision,validSource,decisionBasis,readReviews}=require('../director/daily.mjs');
 const {freeze}=require('./director-challenge.cjs');
 const {recordsFor,readPublished}=require('../director/history.mjs');
 const {participants}=require('../data.json');
@@ -77,6 +77,11 @@ async function main([action,file,editor,output,researchFile]){
     const records=past.length?await readPublished(window.CUBAN_LEAGUE_SUPABASE,AbortSignal.timeout(30000),past.sort((a,b)=>Date.parse(b.kickoff)-Date.parse(a.kickoff)).slice(0,5)):[];
     const payload={data,packet,records};
     const group=league(payload,Date.now());
+    // Context only. A prior review never becomes an input to the points model.
+    const prior=await readReviews(window.CUBAN_LEAGUE_SUPABASE,AbortSignal.timeout(10000));
+    if(prior.dailyError)payload.previousUnavailable=true;
+    else if(prior.daily?.day===group.day&&Date.parse(prior.daily.kickoff)===Date.parse(group.kickoff)&&
+      Date.parse(prior.daily.created_at)<=data.at)payload.previous=prior.daily;
     let feed=await readFeed(undefined,data.at);
     if(!feed||data.at-feed.at>24*3600000||data.past.some(g=>Date.parse(g.kickoff_at)>feed.at)){
       // Repair a missed refresh once, never once per roster.

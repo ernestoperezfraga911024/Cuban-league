@@ -455,6 +455,63 @@
 #playerModal .director .dd-history-row>summary strong{margin-left:auto;white-space:nowrap}
 #playerModal .director .dd-history-row>summary:after{margin-left:0;flex:none}
 
+/* The common decision stays accessible while moving between tabs. */
+#playerModal .director .dd-decisions{
+  margin:10px 0 0;border:1px solid #37574a;border-radius:14px;min-width:0;
+  background:linear-gradient(120deg,#17382f,#0e2b23);overflow:hidden;
+  font-size:14px;text-align:left;color:var(--dd-ink)
+}
+#playerModal .director .dd-decisions>summary{
+  display:grid;grid-template-columns:20px 1fr auto 14px;gap:9px;align-items:center;
+  padding:12px 14px;min-height:50px;font-size:15px;color:var(--dd-ink)
+}
+#playerModal .director .dd-decisions>summary span{font-size:12px;font-weight:600;color:var(--dd-mint)}
+#playerModal .director .dd-decisions summary:after{color:var(--dd-forest)}
+#playerModal .director .dd-decisions summary:focus-visible{outline:2px solid var(--dd-forest);outline-offset:-3px}
+#playerModal .director .dd-reading{
+  display:grid;gap:14px;background:#0b241e;border-top:1px solid var(--dd-line);padding:clamp(12px,3cqi,20px);line-height:1.57
+}
+#playerModal .director .dd-reading :is(section,p,h4,dd,dl){padding:0;margin:0;min-width:0;text-align:left}
+#playerModal .director .dd-reading :is(.dd-stamp,.dd-contrast,small,.dd-opponents>p){
+  display:block;font-size:12.5px;font-weight:500;line-height:1.5;color:var(--dd-muted);margin:0
+}
+#playerModal .director .dd-reading :is(.dd-contrast,.dd-choice,.dd-figures){display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px}
+#playerModal .director .dd-reading .dd-choice{color:var(--dd-mint);font-weight:750;font-size:15px}
+#playerModal .director .dd-reading .dd-contrast{margin-top:-10px}
+#playerModal .director .dd-reading .dd-latest{border-left:2px solid var(--dd-forest);padding-left:10px}
+#playerModal .director .dd-reading :is(h4,.dd-context-title){color:var(--dd-forest);font-size:14px;font-weight:750;margin:0 0 5px;letter-spacing:0}
+#playerModal .director .dd-reason-grid{display:grid;gap:16px 24px}
+#playerModal .director .dd-reason-grid p{font-size:14.5px;line-height:1.6;color:var(--dd-ink);text-wrap:pretty}
+#playerModal .director .dd-references a{
+  display:block;color:var(--dd-mint);padding:9px 0;border-top:1px solid var(--dd-line);
+  text-decoration:none;font-size:13px;line-height:1.45
+}
+#playerModal .director .dd-references a:hover b{text-decoration:underline}
+#playerModal .director .dd-references a span{display:block;color:var(--dd-muted)}
+#playerModal .director .dd-references a span:first-letter{text-transform:uppercase}
+#playerModal .director .dd-opponents>p{margin-bottom:10px}
+#playerModal .director .dd-opponents>small{margin-top:10px}
+#playerModal .director .dd-match{border-top:1px solid var(--dd-line)}
+#playerModal .director .dd-match>summary{
+  display:grid;grid-template-columns:1fr auto 14px;gap:10px;padding:12px 0;font-size:14px;color:var(--dd-ink)
+}
+#playerModal .director .dd-match>summary span+span{text-align:right;color:var(--dd-mint);font-size:16px}
+#playerModal .director .dd-match-info{display:grid;gap:10px;padding:5px 0 16px}
+#playerModal .director .dd-match-info :is(dl,.dd-split){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#playerModal .director .dd-match-info :is(dl>div,.dd-split p){padding:10px;background:#16362c;border-radius:9px;font-size:13px}
+#playerModal .director .dd-match-info :is(dd,.dd-split b){display:block;font-size:19px;font-weight:750;color:var(--dd-mint)}
+#playerModal .director .dd-match-info .dd-figures{font-size:13px}
+#playerModal .director .dd-figures b{color:var(--dd-forest);white-space:nowrap}
+@container (max-width:480px){
+  #playerModal .director .dd-decisions>summary{grid-template-columns:19px 1fr 14px;gap:1px 9px}
+  #playerModal .director .dd-decisions>summary span{grid-area:2/2}
+  #playerModal .director .dd-decisions>summary:after{grid-area:1/3/3/4}
+}
+@container (min-width:650px){
+  #playerModal .director .dd-reason-grid{grid-template-columns:1fr 1fr}
+  #playerModal .director .dd-match-info dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
 /* The shared 11 a.m. review stays above every tab. */
 #playerModal .director .dd-daily{
   --state:var(--dd-forest);display:grid;gap:9px;padding:13px 0 12px;

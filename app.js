@@ -1,4 +1,4 @@
-const APP_VERSION='315-20261216-ia-comun';
+const APP_VERSION='316-20261217-decisiones';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5613,7 +5613,7 @@ function connectDirector(participantId,access=()=>{}){
       }
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
-    const route=privatePilot?import('./director/access.mjs?v=315'):import('./director/league.mjs?v=315');
+    const route=privatePilot?import('./director/access.mjs?v=316'):import('./director/league.mjs?v=316');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
         host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,

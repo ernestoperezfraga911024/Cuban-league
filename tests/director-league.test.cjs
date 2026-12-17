@@ -491,10 +491,16 @@ test('el panel diferencia el informe original del once vigente y del capitán re
     readSports:async()=>({scoring:a.scoring,calendar:[]}),readUpdates:async()=>({daily,bans:null})});
   await new Promise(resolve=>setImmediate(resolve));
   el.querySelector('[data-view=team]').click();
-  const text=el.querySelector('[data-area=output]').textContent;
+  const decisions=el.querySelector('[data-area=decisions]');
+  assert.ok(!decisions.hidden);
+  decisions.querySelector('summary').click();
+  const text=decisions.textContent;
   assert.match(text,/IA mantenida/);
   assert.match(text,/Se mantiene a Jugador 12 por Jugador 2/);
   assert.match(text,/Informe original/);
+  el.querySelector('[data-view=captains]').click();
+  assert.ok(decisions.open);
+  el.querySelector('[data-view=team]').click();
   assert.equal(el.querySelectorAll('.dd-starter').length,11);
   assert.doesNotMatch(text,/[Ss]olo consulta|undefined|NaN/);
 });

@@ -2,6 +2,7 @@ import {purchases} from './purchases.mjs?v=300';
 import {outlook} from './market-view.mjs?v=300';
 import {dailyReview,readReviews} from './daily.mjs?v=311';
 import {statusFor,changedXI} from './review-status.mjs?v=311';
+import {decisionContent} from './decision-view.mjs?v=316';
 export {readUpdates} from './daily.mjs?v=311';
 import {activeBans} from './suspensions.mjs?v=293';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=293';
@@ -89,6 +90,10 @@ const markup=participant=>`
     </div>
     <small data-text="dailyNote" hidden></small>
   </section>
+  <details class="dd-decisions" data-area="decisions" hidden>
+    <summary>${icon('report')}<b data-text="decisionTitle"></b><span data-text="decisionState"></span></summary>
+    <div data-area="decisionBody"></div>
+  </details>
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
@@ -166,9 +171,34 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const challenge=area('challenge');
   const transfers=area('transfers');
   const indicator=area('daily');
+  const decisions=area('decisions'),body=area('decisionBody');
+  let shownReview,shownOriginal;
+  function showDecisions(review){
+    decisions.hidden=!review;
+    message('decisionTitle',review?'Decisiones de la IA':'');
+    if(!review){
+      shownReview=shownOriginal=null;
+      message('decisionState','');
+      body.replaceChildren();
+      return;
+    }
+    const viewing=prices.size>0||style!=='balanced'||!review.applied;
+    const label=viewing?'Solo consulta':review.adjusted?review.label:
+      changedXI(original,review.applied)?'Once ajustado':'Coincide con el cálculo';
+    message('decisionState',label);
+    if(shownOriginal===original&&shownReview?.entry===review.entry&&shownReview.at===review.at&&
+      !!shownReview.applied===!!review.applied&&shownReview.label===review.label)return;
+    const sourcesOpen=body.querySelector('.dd-references')?.open;
+    const open=[...body.querySelectorAll('[data-defender][open]')].map(b=>b.dataset.defender);
+    body.innerHTML=decisionContent(original,review,{escape,time});
+    if(sourcesOpen)body.querySelector('.dd-references')?.setAttribute('open','');
+    for(const item of body.querySelectorAll('[data-defender]'))item.open=open.includes(item.dataset.defender);
+    shownReview=review;shownOriginal=original;
+  }
   function showStatus(waiting=false){
     if(!statusEnabled||signal.aborted)return;
     const now=Date.now(),review=original?dailyReview(original,daily,now):null;
+    showDecisions(review);
     const info=statusFor({...reviewData,original,review,now,loading:waiting,simulation:prices.size>0});
     indicator.hidden=false;
     indicator.dataset.tone=info.tone;
@@ -374,16 +404,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     for(const p of own.filter(p=>p.status==='suspended')){
       const reason=bans?.rows.find(x=>x.team===p.team&&x.player_id===p.person?.id)?.reason;
       html+='<p class="dd-alert"><b>'+escape(p.name)+' · Sancionado</b> · J'+round.day+(reason?' · '+escape(reason):'')+'</p>';
-    }
-    if(report){
-      const {reason,risk,sources}=report.entry;
-      const showLive=report.adjusted&&!simulated.length&&style==='balanced';
-      const state=showLive?report.label:useDaily?(changedXI(original,report.applied)?'Aplicado al once':'Sin cambios'):report.applied?'Solo consulta':'Datos actualizados · solo consulta';
-      const links=sources.map(url=>'<a target="_blank" rel="noreferrer" href="'+escape(url)+'">'+escape(new URL(url).hostname.replace(/^www\./,''))+'</a>');
-      html+=disclosure('report','Análisis IA · J'+round.day,
-        (showLive?explain([['Ahora',report.note]]):'')+
-        '<p class="dd-note">'+time(report.at)+' Miami</p>'+explain([[report.adjusted?'Informe original':'Recomendación',reason],['Riesgo',risk]])+
-        (links.length?'<p class="dd-note">'+links.join(' · ')+'</p>':''),state);
     }
     const suspensions=!readUpdates?'':bans?disclosure('flag','Sancionados · J'+round.day,
       explain(bans.rows.map(b=>[original.players.find(p=>p.person?.id===b.player_id)?.name||
