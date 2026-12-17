@@ -4,7 +4,7 @@ const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const day=86400000;
 export function optionsFor(r){
   const players=new Map([...r.own,...r.deals].map(p=>[p.id,p]));
-  for(const p of r.players)if(!players.has(p.id)&&p.premiums)players.set(p.id,reprice(p,p.value));
+  for(const p of r.players)if(!players.has(p.id)&&p.premiums)players.set(p.id,reprice(p,p.price??p.value));
   return players;
 }
 

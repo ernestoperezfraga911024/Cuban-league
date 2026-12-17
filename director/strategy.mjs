@@ -1,5 +1,5 @@
-import {calendarForecast} from './outlook.mjs?v=300';
-import {bestXI} from './core.mjs?v=288';
+import {calendarForecast} from './outlook.mjs?v=319';
+import {bestXI,factor} from './core.mjs?v=318';
 
 const positions=['PT','DF','MC','DL'];
 export const ready=p=>p.supported&&p.chance>=.7&&Number.isFinite(p.probability)&&
@@ -10,7 +10,7 @@ const smooth=(values,prior)=>(values.reduce((sum,x)=>sum+x,0)+3*prior)/(values.l
 
 // One typical later match, independent of this week's venue and opponent.
 // Reuse the exact market multiplier, including rounding on each individual score.
-export function projections(players,byId){
+export function projections(players,byId,day,horizon){
   const priors=new Map(),samples=new Map(),estimates=new Map();
   for(const p of players){
     const played=[],bench=[];
@@ -31,24 +31,40 @@ export function projections(players,byId){
   const means=new Map();
   for(const p of players){
     const r=byId.get(p.id),prior=priors.get(p.position),s=samples.get(p.id);
-    if(!p.supported||r?.estimate==null||s.played.length<2||!prior.bench.length)continue;
-    const key=p.position+'/'+p.mult;
-    const bonus=x=>Math.round(p.mult*x)-x;
-    if(!means.has(key))means.set(key,['played','bench'].map(k=>({
-      base:average(prior[k]),extra:average(prior[k].map(bonus))
-    })));
-    const [played,bench]=['played','bench'].map((k,i)=>{
-      const m=means.get(key)[i];
-      return {base:smooth(s[k],m.base),extra:smooth(s[k].map(bonus),m.extra)};
-    });
-    function price(chance){
-      const base=played.base*chance+bench.base*(1-chance);
-      const extra=played.extra*chance+bench.extra*(1-chance);
-      return {...p,base,chance,extra,eligible:chance>=.6&&extra>0};
+    const {back,price:change}=p.future||{};
+    if((!back&&(!p.supported||r?.estimate==null))||s.played.length<2||!prior.bench.length)continue;
+    const profiles=new Map();
+    function profile(mult){
+      if(profiles.has(mult))return profiles.get(mult);
+      const key=p.position+'/'+mult;
+      const bonus=x=>Math.round(mult*x)-x;
+      if(!means.has(key))means.set(key,['played','bench'].map(k=>({
+        base:average(prior[k]),extra:average(prior[k].map(bonus))
+      })));
+      const [played,bench]=['played','bench'].map((k,i)=>{
+        const m=means.get(key)[i];
+        return {base:smooth(s[k],m.base),extra:smooth(s[k].map(bonus),m.extra)};
+      });
+      function price(chance){
+        const base=played.base*chance+bench.base*(1-chance);
+        const extra=played.extra*chance+bench.extra*(1-chance);
+        const revived=back?{supported:true,unlistedBy:0}:null;
+        return {...p,...revived,price:mult===p.mult?p.price:change.value,mult,base,chance,extra,eligible:chance>=.6&&extra>0};
+      }
+      profiles.set(mult,price);
+      return price;
     }
-    const a=r.alert;
-    const returning=a?price(Math.min(r.estimate,(a.withStarts+3*r.estimate)/(a.withN+3))):null;
-    estimates.set(p.id,{normal:price(r.estimate),starting:price(1),returning});
+    function at(d){
+      if(back&&d<back.day)return {normal:null,starting:null,returning:null};
+      const chance=back?(d===back.day?back.opening:back.rate):r.estimate;
+      const price=profile(change&&d>=change.day?factor(change.value):p.mult);
+      const a=r.alert;
+      const returning=a?price(Math.min(chance,(a.withStarts+3*chance)/(a.withN+3))):null;
+      return {normal:price(chance),starting:price(1),returning};
+    }
+    const entry=at(day+1);
+    if((back||change)&&day&&horizon>1)entry.path=Array.from({length:horizon-1},(_,i)=>at(day+i+1));
+    estimates.set(p.id,entry);
   }
   return estimates;
 }
@@ -56,7 +72,7 @@ export function projections(players,byId){
 // Test the loss of every starter against *all* the available formations.
 // Counting slots gives the same feasibility decision as eleven optimizations.
 export function strategy({players,shapes,byId,horizon,day,cut,method}){
-  const estimates=projections(players,byId);
+  const estimates=projections(players,byId,day,horizon);
   if(method&&day)calendarForecast({players,estimates,day,horizon,cut,method});
   const laterDays=Array.from({length:horizon-1},(_,i)=>i);
   function laterXI(pool,i,kind,targets){
@@ -64,7 +80,7 @@ export function strategy({players,shapes,byId,horizon,day,cut,method}){
     for(const p of pool){
       const entry=estimates.get(p.id);
       if(!entry)continue;
-      const sample=entry.games?.[i]??entry;
+      const sample=entry.games?.[i]??entry.path?.[i]??entry;
       const q=targets?.some(t=>t.id===p.id)?sample[kind]:sample.normal;
       if(q)lineup.push(q);
     }

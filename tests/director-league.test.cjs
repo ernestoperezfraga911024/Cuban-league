@@ -110,7 +110,7 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
   t.after(()=>{visit.abort();global.document=original;w.close();});
   t.mock.method(Date,'now',()=>now);
   let requests=0,privateCalls=0;
-  t.mock.method(global,'fetch',async url=>{requests++;assert.match(url.pathname,/forecast_/);return {ok:true,json:async()=>[]};});
+  t.mock.method(global,'fetch',async url=>{requests++;assert.match(url.pathname,/forecast_|\/director_price_days$/);return {ok:true,json:async()=>[]};});
   const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
   const unexpected=()=>{privateCalls++;throw Error('private');};
   start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
@@ -138,7 +138,7 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
   assert.match(matches()[0],/Jugador 12/);
   find('[data-view=team]').click();
   assert.equal(el.querySelectorAll('.dd-starter').length,11);
-  assert.equal(privateCalls,0);assert.equal(requests,3);
+  assert.equal(privateCalls,0);assert.equal(requests,4);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
 });
@@ -158,7 +158,7 @@ test('Mercado usa la plantilla del participante y un presupuesto temporal sin co
     kickoff_at:'2026-12-19T17:30Z',status:'published',players:starters.map(p=>({id:p.id,probability:90}))}];
   t.mock.method(global,'fetch',async url=>{
     requests++;
-    assert.match(url.pathname,/forecast_/);
+    assert.match(url.pathname,/forecast_|\/director_price_days$/);
     return {ok:true,json:async()=>url.pathname.endsWith('forecast_season_public')?forecasts:[]};
   });
   const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
@@ -201,7 +201,7 @@ test('Mercado usa la plantilla del participante y un presupuesto temporal sin co
   assert.equal(find('[data-mi=source]').value,'free');
   assert.ok(find('[data-keep]').checked);
   assert.equal(find('.mir-feature .mir-sign b').textContent,'Jugador 12');
-  assert.equal(requests,3);
+  assert.equal(requests,4);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
   await open();
@@ -272,7 +272,7 @@ test('el consejo, la pizarra y el duelo reutilizan el mismo once y preservan el 
   assert.equal(find('.dd-contenders strong').textContent,name);
   assert.equal(find('[data-field=value]'),price);
   assert.equal(price.value,'8,25');
-  assert.equal(reads,1);assert.equal(requests,3);
+  assert.equal(reads,1);assert.equal(requests,4);
   assert.ok(!find('[data-area=brief]'));
 });
 
@@ -329,7 +329,7 @@ test('el estilo se comparte entre vistas, se recuerda por jornada y no cambia el
   assert.ok(find('[data-area=coach]').hidden);
   find('[data-view=captains]').click();
   assert.equal(selected(),'bold');
-  assert.equal(requests,3);
+  assert.equal(requests,4);
   assert.equal(w.localStorage.length,1);
   const key=w.localStorage.key(0);
   assert.equal(w.localStorage.getItem(key),'17:bold');
@@ -450,7 +450,7 @@ test('cada participante puede abrir Aciertos y errores sin pedir informes privad
   global.document=w.document;
   t.after(()=>{visit.abort();global.document=original;w.close();});
   t.mock.method(Date,'now',()=>now);
-  t.mock.method(global,'fetch',async url=>{assert.match(url.pathname,/forecast_/);return {ok:true,json:async()=>[]};});
+  t.mock.method(global,'fetch',async url=>{assert.match(url.pathname,/forecast_|\/director_price_days$/);return {ok:true,json:async()=>[]};});
   const el=w.document.querySelector('#panel');
   start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
     points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,

@@ -205,7 +205,7 @@ test('la vista no envía el saldo, se recalcula localmente y se borra al cerrar'
     market:{read:async()=>input.market},points:{readRows:async()=>input.rows,snapshot:()=>({model:input.model})},
     catalog:()=>input.catalog});
   await t.waitFor(()=>assert.equal(el.dataset.mode,'captains'),{timeout:5000});
-  assert.equal(requests.length,3);
+  assert.equal(requests.length,4);
   assert.deepEqual([...el.querySelectorAll('.dd-tabs [data-view]')].map(b=>b.dataset.view),
     ['captains','team','transfers','challenge']);
   assert.equal(el.querySelector('[data-view=deals],[data-view=free]'),null);
@@ -219,7 +219,7 @@ test('la vista no envía el saldo, se recalcula localmente y se borra al cerrar'
   assert.equal(matches(),2);
   fill('reserve','0,500001');
   assert.equal(matches(),0);
-  assert.equal(requests.length,3);
+  assert.equal(requests.length,4);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
 });
@@ -414,7 +414,7 @@ test('Mi once abre y cierra la ficha, mantiene el banquillo aparte y no pide dat
   find('[data-act=apply]').click();
   assert.ok(find('[data-text=scenario]').textContent.includes('Jugador 2'));
   assert.equal(el.querySelectorAll('.dd-armband').length,1);
-  assert.equal(calls,3);
+  assert.equal(calls,4);
   input.market.players[0].ownerId='2';
   find('[data-act=refresh]').click();await settle();
   assert.equal(find('.dd-pitch'),null);

@@ -1,0 +1,18 @@
+#playerModal .director .mi .mf-wrap{display:grid;gap:10px;padding:5px 0 7px;grid-template-columns:minmax(0,1fr)}
+#playerModal .director .mi .mf-form{display:grid;gap:7px;align-content:start;min-width:0;padding:12px;background:#0a221b;border:1px solid var(--dd-line);border-radius:12px}
+#playerModal .director .mi .mf-form>b{color:var(--dd-ink);font-size:14px}
+#playerModal .director .mi .mf-form .mf-pair{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+#playerModal .director .mi .mf-form .mf-pair small{align-self:center;color:var(--accent)}
+#playerModal .director .mi .mf-form .mf-pair button{color:var(--dd-ink);background:#224b39;border-color:#467559;font-size:12px;padding:5px}
+#playerModal .director .mi .mf-form .mf-pair button:disabled{cursor:default}
+#playerModal .director .mi .mf-form .mf-row{display:flex;gap:9px;align-items:center;justify-content:space-between;padding:7px 0 2px;border-top:1px solid var(--dd-line);color:var(--dd-ink)}
+#playerModal .director .mi .mf-row button{border:0;background:none;flex-shrink:0;padding:3px;font-size:12px}
+#playerModal .director .mi .mf-form select{width:100%;font-size:13px}
+@container(min-width:700px){
+  #playerModal .director .mi .mf-wrap:has(.mf-form:nth-of-type(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #playerModal .director .mi .mf-wrap>small{grid-column:1/-1}
+}
+@container(max-width:360px){
+  #playerModal .director .mi .mf-form{padding:8px}
+  #playerModal .director .mi .mf-form .mf-pair select{padding:4px;font-size:12px}
+}

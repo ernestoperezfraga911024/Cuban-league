@@ -1,4 +1,4 @@
-import {impact} from './market-impact.mjs?v=317';
+import {impact} from './market-impact.mjs?v=319';
 import {icon} from './views.mjs?v=293';
 
 const known=Number.isFinite;
@@ -64,6 +64,60 @@ function recovery(p,o,esc){
   return '<div class="mir-recovery">'+text+(o.rewind?'<small>Simulación alternativa sin la compra previa de '+esc(o.gainedNames)+'.</small>':'')+'</div>';
 }
 
+function outlook(p,o,esc){
+  const {notes=[],cases=[]}=p.outlook||{};
+  if(!notes.length)return '';
+  const mult=n=>'×'+fmt(n,Number.isInteger(n)?0:1);
+  const assumptions=[],details=[];
+  const add=(name,summary,explanation,manual)=>{
+    const who='<b>'+esc(name)+'</b>';
+    assumptions.push('<div>'+who+' · '+summary+(manual?' (manual)':'')+'</div>');
+    if(explanation)details.push('<small>'+who+' · '+explanation+'</small>');
+  };
+  for(const {name,back,price,watch,pending} of notes){
+    if(pending)details.push('<small><b>'+esc(name)+'</b> · Sin regreso proyectado. Falta un plazo útil, una fecha de partido o historial suficiente. Puedes probar una jornada si hay historial.</small>');
+    if(back){
+      const day=back.day;
+      const within=day<o.day+o.horizon&&day<=38;
+      const text=within?'Posible regreso en J'+fmt(day,0):'Sin regreso en '+period(o);
+      const weights=within&&known(back.opening)&&known(back.rate)?
+        'Si reaparece, estimamos un '+fmt(back.opening*100,0)+' % de titularidad en ese partido'+
+          (day+1<o.day+o.horizon?' y un '+fmt(back.rate*100,0)+' % después':'')+'.':'';
+      const sample=within&&back.sample?.n>=20&&known(back.sample.starts)?
+        'Tras dos o más ausencias, los titulares habituales salieron de inicio en '+fmt(back.sample.starts,0)+' de '+fmt(back.sample.n,0)+' regresos.':'';
+      add(name,text,[!back.manual&&back.detail?esc(back.detail):'',weights,sample].filter(Boolean).join(' '),back.manual);
+    }
+    if(price){
+      const change=price.from===price.to?mult(price.to):mult(price.from)+' → '+mult(price.to);
+      const margin=!price.manual&&price.gap>0?' · A '+money(price.gap)+' del cambio':'';
+      const value=price.manual?'Valor simulado de '+money(price.value)+'.':
+        (known(price.delta)?'El cálculo usa una variación diaria de '+(price.delta>0?'+':'')+money(price.delta)+'. ':'')+
+        'El multiplicador se fija al comenzar cada jornada.';
+      add(name,change+' desde J'+fmt(price.day,0)+margin,value,price.manual);
+    }else if(watch){
+      add(name,'Mantiene '+mult(watch.from)+' · A '+money(watch.gap)+' del '+mult(watch.to),
+        'Faltan datos para anticipar el cambio de valor.');
+    }
+  }
+  const pending=notes.filter(q=>q.pending);
+  if(pending.length)assumptions.push('<div>Sin fecha de vuelta calculable · '+pending.map(q=>esc(q.name)).join(', ')+'</div>');
+  if(!assumptions.length)return '';
+  const table=(style,label,fields,rows)=>'<div class="'+style+'" role="table" aria-label="'+label+'">'+
+    '<div role="row">'+fields.map(f=>'<span role="columnheader">'+f+'</span>').join('')+'</div>'+
+    rows.map(([title,...values])=>'<div role="row"><span role="rowheader">'+title+'</span>'+
+      values.map(v=>'<b role="cell">'+v+'</b>').join('')+'</div>').join('')+'</div>';
+  const scenarios=cases.length?'<small>Los mismos fichajes en '+period(o)+'. La diferencia se calcula frente al original de cada escenario.</small>'+
+    table('mir-alternatives','Puntos previstos por escenario',['Escenario','Original','Plan','Dif.'],
+      [{label:'Este cálculo',base:o.initial?.sum,sum:p.sum},...cases].map(({label,base,sum})=>
+        [esc(label),fmt(base),fmt(sum),gap(diff(sum,base))])):'';
+  const original=o.initial?full(o.initial):[];
+  const captains=table('mir-captains','Capitanes previstos por jornada',['Capitán','Original','Plan'],
+    full(p).map((xi,i)=>['J'+(o.day+i),captain(original[i],esc),captain(xi,esc)]));
+  return '<section class="mir-outlook"><strong>Supuestos del plan</strong>'+assumptions.join('')+
+    fold('chart',cases.length?'¿Y si cambia el pronóstico?':'Ver detalles y capitanes',
+      scenarios+captains+details.join('')+'<small>Puedes probar otros valores en «Regresos y valor del capitán».</small>')+'</section>';
+}
+
 function lineup(p,o,index,ui){
   const {escape:esc}=ui,xi=full(p)[index],prev=o.actual&&full(o.actual)[index];
   if(!xi)return '<p>Sin once comparable en esta jornada.</p>';
@@ -115,7 +169,7 @@ function renderPlan(p,o,ui){
       (q.replay?'Compra anterior':q.free?'Libre · puja':'Cláusula · '+esc(q.owner||q.club))+'</small></div><strong>'+short(q.cost)+'</strong></div>').join(''):'<h4>Sin nuevas compras</h4>')+
     '<div class="mir-metrics">'+metric(period(o)+' · pts',fmt(p.sum))+metric('vs. original',gap(diff(p.sum,o.initial?.sum)))+
       metric('vs. actual',gap(diff(p.sum,o.actual?.sum)))+'</div>'+
-    recovery(p,o,esc)+'<div class="mir-balance">'+line('Gasto neto',short(p.net))+line('Te queda',short(p.remaining))+'</div>'+
+    recovery(p,o,esc)+outlook(p,o,esc)+'<div class="mir-balance">'+line('Gasto neto',short(p.net))+line('Te queda',short(p.remaining))+'</div>'+
     '<p class="mir-why">'+explain(p,o)+'</p>'+
     '<div class="mir-actions"><button type="button" data-mir-edit>'+icon('sim')+'Editar plan</button>'+
     '<button type="button" data-mir-save title="Descargar archivo para revisar después">'+icon('report')+'Guardar plan</button></div>'+

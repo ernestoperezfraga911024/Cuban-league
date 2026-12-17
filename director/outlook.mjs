@@ -68,10 +68,11 @@ export function calendarForecast({players,estimates,day,horizon,cut,method}){
         // The callback is only used by the offline comparison script.
         const base=typeof method==='function'?method({q,p,entry,factor,dev}):
           q.base+q.chance*factor.adjust*.2;
-        const extra=q.extra+(base-q.base)*(p.mult-1);
+        const extra=q.extra+(base-q.base)*(q.mult-1);
         return {...q,base,extra,eligible:q.chance>=.6&&extra>0};
       };
-      games.push({game,factor,normal:repriced(entry.normal),starting:repriced(entry.starting),returning:repriced(entry.returning)});
+      const sample=entry.path?.[i-1]??entry;
+      games.push({game,factor,normal:repriced(sample.normal),starting:repriced(sample.starting),returning:repriced(sample.returning)});
     }
     Object.assign(entry,{games,metrics,day,currentFactor:info(p,p.fixture)});
   }

@@ -81,6 +81,26 @@
 #playerModal .director .mi .mir-foot{margin:10px 0;font-size:11.5px}
 #playerModal .director .mi .mir-recovery{color:var(--dd-ink);margin:11px 0;padding-left:10px;border-left:2px solid var(--dd-forest);font-weight:750}
 #playerModal .director .mi .mir-recovery small{margin-top:3px;color:#cae0d3;font-weight:540}
+#playerModal .director .mi .mir-outlook{
+  margin:10px 0;padding:10px 11px 0;background:#0b211b99;border-radius:11px;
+  font-size:12px;color:#cae0d3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+}
+#playerModal .director .mi .mir-outlook strong{color:var(--dd-forest);font-size:12.5px}
+#playerModal .director .mi .mir-outlook b{color:var(--dd-ink);font-weight:700}
+#playerModal .director .mi .mir-outlook>div{margin:4px 0;text-wrap:pretty}
+#playerModal .director .mi .mir-outlook .mir-fold{margin-top:7px}
+#playerModal .director .mi .mir-outlook .mir-fold>summary{font-size:12px}
+#playerModal .director .mi .mir-outlook small+small{margin-top:6px}
+#playerModal .director .mi :is(.mir-alternatives,.mir-captains){margin:6px 0 10px}
+#playerModal .director .mi :is(.mir-alternatives,.mir-captains)>div{
+  display:grid;gap:5px;text-align:right;align-items:center;padding:6px 0;
+  border-bottom:1px solid var(--dd-line);grid-template-columns:minmax(0,1fr) 4.1em 3.5em 3.8em
+}
+#playerModal .director .mi .mir-captains>div{grid-template-columns:4.2em repeat(2,minmax(0,1fr))}
+#playerModal .director .mi :is(.mir-alternatives,.mir-captains)>div>span:first-child{text-align:left}
+#playerModal .director .mi :is(.mir-alternatives,.mir-captains)>div:first-child{color:var(--dd-muted);font-weight:650}
+#playerModal .director .mi .mir-alternatives>div:nth-child(2)>span{color:var(--dd-forest);font-weight:700}
+#playerModal .director .mi .mir-outlook :is(.mir-alternatives,.mir-captains) b{font-size:inherit}
 #playerModal .director .mi .mir-weekly{margin-top:13px}
 #playerModal .director .mi .mir-weekly>div:has(:nth-child(4)){grid-template-columns:1fr 1fr .8fr 1.25fr}
 #playerModal .director .mi .mir-actions button:first-child .dd-icon{color:inherit}
@@ -92,6 +112,8 @@
   #playerModal .director .mi .mir-xi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
 }
 @container (max-width:375px){
+  #playerModal .director .mi .mir-outlook{padding-inline:8px}
+  #playerModal .director .mi .mir-alternatives>div{grid-template-columns:minmax(0,1fr) 3.8em 3.25em 3.5em;gap:3px}
   #playerModal .director .mi .mir-actions button{font-size:12px}
   #playerModal .director .mi .mir-actions .dd-icon{display:none}
   #playerModal .director .mi .mir-risk{font-size:11px;padding:3px 6px}
@@ -100,6 +122,10 @@
   #playerModal .director .mi .mir-faces .dd-face{height:27px;width:27px}
 }
 @container (max-width:310px){
+  #playerModal .director .mi .mir-outlook .mir-fold>summary .dd-icon{display:none}
+  #playerModal .director .mi .mir-alternatives>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #playerModal .director .mi .mir-alternatives>div>span:first-child{grid-column:1/-1}
+  #playerModal .director .mi .mir-alternatives>div:first-child>span:first-child{display:none}
   #playerModal .director .mi .mir-heading .dd-icon{display:none}
   #playerModal .director .mi .mir-risk{font-size:10.5px}
   #playerModal .director .mi .mir-balance .mir-line{font-size:11px}

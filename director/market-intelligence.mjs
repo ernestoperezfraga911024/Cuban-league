@@ -1,9 +1,11 @@
-import {movements,optionsFor,scenario} from './market-scenario.mjs?v=317';
+import {projectMarket} from './future.mjs?v=319';
+import {mountFuture} from './future-controls.mjs?v=319';
+import {movements,optionsFor,scenario} from './market-scenario.mjs?v=319';
 import {mountRecord} from './market-record.mjs?v=317';
 import {icon} from './views.mjs?v=293';
 import {euros} from './core.mjs?v=313';
-import {ready} from './strategy.mjs?v=300';
-import {rankedMarket} from './purchases.mjs?v=300';
+import {ready} from './strategy.mjs?v=319';
+import {rankedMarket} from './purchases.mjs?v=319';
 import {euro} from './advice.mjs?v=300';
 
 const amount=n=>String(n/1e6).replace('.',',');
@@ -17,14 +19,14 @@ const goals=[['chart','Mejorar equipo'],['swap','Recuperar bajas'],['shirt','Ven
 function sheet(doc,name){
   if(doc.getElementById(name))return;
   const link=doc.createElement('link');
-  link.id=name;link.rel='stylesheet';link.href=new URL('./'+name+'.css?v=317',import.meta.url).href;
+  link.id=name;link.rel='stylesheet';link.href=new URL('./'+name+'.css?v=319',import.meta.url).href;
   doc.head.append(link);
 }
 
 export function mount(host,r,ui){
   const {signal,escape,portrait,time,market,playerRow}=ui;
   const doc=host.ownerDocument;
-  sheet(doc,'market-intelligence');sheet(doc,'market-results');
+  sheet(doc,'market-intelligence');sheet(doc,'market-results');sheet(doc,'future-controls');
   const players=optionsFor(r),recent=movements(r,market,players);
   const changes=new Map(),fixed=new Map(),blocked=new Set();
   const byName=(a,b)=>a.name.localeCompare(b.name,'es');
@@ -71,6 +73,7 @@ export function mount(host,r,ui){
         ${tag('source','Buscar en','<option value="mixed">Todo el mercado</option><option value="clause">Cláusulas</option><option value="free">Libres</option>')}
         ${tag('horizon','Comparar',periods.map(h=>{const n=Math.min(39-r.round.day,h);return `<option value="${h}">${n===1?'Solo esta jornada':n+' jornadas'}</option>`;}).join(''))}
       </div>
+      <details class="mi-fold"><summary>${icon('chart')} Regresos y valor del capitán</summary><div data-mi="future"></div></details>
       <details class="mi-fold" data-mi="sales"><summary>${icon('shield')} Intocables y ventas opcionales</summary>
         <label class="mi-check"><input type="checkbox" data-mi="sell"> Permitir que el Director sugiera una venta extra</label>
         <small>Marca a quienes quieres conservar. Si permites vender, indica la oferta que recibirías en millones.</small>
@@ -99,12 +102,17 @@ export function mount(host,r,ui){
       <p>Reconstruimos el equipo original con las operaciones que marcas. Volvemos a elegir formación, once y capitán para cada jornada con los mismos pronósticos en todos los escenarios. Una plantilla incompleta no vale cero.</p>
       <p>Buscamos hasta tres compras con al menos dos notas, un 70 % de titularidad publicada y sin dudas médicas ni sanciones. El valor de mercado determina el multiplicador del capitán. La puja y la cláusula afectan solo al presupuesto.</p>
       <p>A un punto o menos del máximo acumulado priorizamos seguridad, evitar ventas y gastar menos. Una diferencia pequeña puede desaparecer con una rotación. Cuanto más lejos esté la jornada, mayor será la incertidumbre.</p>
-      <p>Las jornadas siguientes combinan el pronóstico actual (75 %) y la titularidad observada (25 %), con ajuste por rival y localía. No anticipan fichajes, altas médicas ni cambios de precio. El análisis es local. No hace operaciones en Mister.</p>
+      <p>Las jornadas siguientes combinan el pronóstico actual (75 %) y la titularidad observada (25 %), con ajuste por rival y localía. Con plazo de lesión y partido fechado, simulamos una vuelta gradual según el historial. Dos variaciones diarias seguidas en la misma dirección permiten probar un cambio de multiplicador en las dos próximas actualizaciones. Son supuestos ajustables. El análisis es local. No hace operaciones en Mister.</p>
     </details>`;
   const el=k=>host.querySelector('[data-mi="'+k+'"]');
   const value=k=>el(k).value;
   const check=k=>el(k).checked;
   const save=mountRecord(el('record'),{...ui,r});
+  let projected;
+  const controls=mountFuture(el('future'),r,{escape,signal,onChange:()=>{projected=null;changed();}});
+  function view(){
+    return projected??=projectMarket(r,{...ui.packet,season:market.season,...controls.read()});
+  }
   const action=(attr,label,aria=label)=>`<button type="button" ${attr} aria-label="${escape(aria)}">${label}</button>`;
   const pickName=p=>`<span class="mi-person"><span class="dd-face">${portrait(p)}</span><b>${escape(p.name)}</b></span>`;
   const cashReading=()=>{
@@ -120,7 +128,7 @@ export function mount(host,r,ui){
       else if(check('sell'))offers.set(p.id,euros(host.querySelector('[data-offer="'+n.dataset.keep+'"]').value));
     });
     for(const [id,n] of fixed)if(players.get(id)?.free)bids.set(id,n);
-    const s=scenario(r,{cash:euros(value('cash')||'0'),income:euros(value('income')||'0'),reserve:euros(value('reserve')||'0'),
+    const s=scenario(view(),{cash:euros(value('cash')||'0'),income:euros(value('income')||'0'),reserve:euros(value('reserve')||'0'),
       margin:manual?0:reading?.margin||0,prior:check('prior'),rewind:check('rewind'),moves:[...changes.values()],keep});
     if(s.error)return s;
     const {r:source,...settings}=s;
@@ -164,7 +172,7 @@ export function mount(host,r,ui){
     if(!el('catalog').open)return;
     const {options}=inputs(),budget=options?.budget||0;
     const blockedByTime=Date.now()>=r.round.cutoff,term=clean(value('query'));
-    const optionsList=rankedMarket(r,Date.now()).deals.filter(p=>
+    const optionsList=rankedMarket(view(),Date.now()).deals.filter(p=>
       (!check('within')||p.cost<=budget)&&(!value('pos')||p.position===value('pos'))&&
       (!term||clean(p.name+' '+p.club).includes(term))&&
       (p.free?value('source')!=='clause':value('source')!=='free'&&!blockedByTime)&&
@@ -251,7 +259,7 @@ export function mount(host,r,ui){
     const show=async o=>{
       if(signal.aborted||ticket!==version)return;
       if(o.error){el('status').textContent=o.error;return;}
-      const {showResults}=await import('./market-results.mjs?v=317');
+      const {showResults}=await import('./market-results.mjs?v=319');
       if(signal.aborted||ticket!==version)return;
       if(boundary&&Date.now()>=boundary){refresh();return;}
       el('status').textContent='';
@@ -264,7 +272,7 @@ export function mount(host,r,ui){
       if(move&&!host.hidden)el('out').scrollIntoView?.({block:'start',behavior:'instant'});
     };
     const local=async()=>{
-      const {optimize}=await import('./optimizer.mjs?v=317');
+      const {optimize}=await import('./optimizer.mjs?v=319');
       if(!signal.aborted&&ticket===version)await show(optimize(source,options));
     };
     const done=()=>{
@@ -274,7 +282,7 @@ export function mount(host,r,ui){
     const fail=()=>{if(ticket===version&&!signal.aborted)el('status').textContent='No se pudo comparar. Pulsa Actualizar y vuelve a intentarlo.';};
     try{
       if(typeof Worker==='function'){
-        const job=worker=new Worker(new URL('./market-worker.mjs?v=317',import.meta.url),{type:'module'});
+        const job=worker=new Worker(new URL('./market-worker.mjs?v=319',import.meta.url),{type:'module'});
         job.onmessage=e=>show(e.data).catch(fail).finally(done);
         job.onerror=e=>{e.preventDefault();job.terminate();local().catch(fail).finally(done);};
         job.postMessage({r:source,options});
@@ -295,7 +303,7 @@ export function mount(host,r,ui){
     if(mi==='more'){limit+=10;browse();return;}
     if(target!==undefined){goalView(+target);return;}
     if(mi==='reset'){
-      cancel();rerun=false;fixed.clear();blocked.clear();changes.clear();cashReading();
+      cancel();rerun=false;controls.reset();projected=null;fixed.clear();blocked.clear();changes.clear();cashReading();
       for(const k of ['reserve','income'])el(k).value='0';
       for(const k of ['source','horizon','pos'])el(k).selectedIndex=0;
       host.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=x===el('within'));
