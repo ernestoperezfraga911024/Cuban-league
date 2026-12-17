@@ -10,14 +10,19 @@ function weeklySlot(instant){
  const {weekday,year,month,day,hour}=Object.fromEntries(clock.formatToParts(instant).map(x=>[x.type,x.value]));
  return weekday==='Tue'&&hour==='15'?[year,month,day].join('-'):null;
 }
-async function publish(api,sha,builder=collect,checkedAt=null){
- const slot=weeklySlot(checkedAt);
+function panelSlot(raw,at){
+ if(!/^\d{10}$/.test(raw)||!Number.isFinite(at)||at>=Date.parse('2027-07-01T00:00:00Z'))return null;
+ const due=Number(raw)*1000;
+ return due%60000===0&&at>=due&&at-due<3600000?'panel-'+raw:null;
+}
+async function publish(api,sha,builder=collect,checkedAt=null,due=''){
+ const slot=due?panelSlot(due,checkedAt):weeklySlot(checkedAt);
  if(checkedAt!==null&&!slot)return 'Fuera del turno semanal de Miami';
  if(!/^[a-f0-9]{40}$/.test(sha))throw Error('Revisión no válida');
  let file;
  try{file=await api('GET','contents/'+FILE+'?ref='+BRANCH);}catch(e){if(e.status!==404)throw e;}
  const old=file?JSON.parse(Buffer.from(file.content,'base64').toString()):require('../../data/probabilities.json');
- if(file&&slot&&weeklySlot(Date.parse(old.checkedAt||old.generated))===slot){
+ if(file&&slot&&(due?Date.parse(old.checkedAt||old.generated)>=Number(due)*1000:weeklySlot(Date.parse(old.checkedAt||old.generated))===slot)){
   validate(old);
   return 'Turno ya comprobado · '+slot;
  }
@@ -49,7 +54,7 @@ async function main(){
   if(!response.ok)throw Object.assign(Error('GitHub '+method+' '+path+' HTTP '+response.status),{status:response.status});
   return response.json();
  };
- console.log(await publish(api,process.env.GITHUB_SHA,collect,Date.now()));
+ console.log(await publish(api,process.env.GITHUB_SHA,collect,Date.now(),process.env.GITHUB_EVENT_NAME==='workflow_dispatch'?process.env.CL_PANEL_DUE:''));
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={publish,weeklySlot};
+module.exports={publish,weeklySlot,panelSlot};

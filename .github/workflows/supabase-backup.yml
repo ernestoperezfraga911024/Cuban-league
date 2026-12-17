@@ -1,9 +1,16 @@
 name: Cuban League · Respaldo cifrado
 
+run-name: ${{ inputs.panel_slot && format('CL · crypt · {0}', inputs.panel_slot) || github.workflow }}
 on:
   schedule:
     - cron: '17 9 * * *'
   workflow_dispatch:
+    inputs:
+      panel_slot:
+        description: 'UTC epoch of a saved dashboard run. Leave blank for manual runs.'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -13,7 +20,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  panel:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      native: ${{ steps.check.outputs.native }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/panel-native.cjs
+            supabase-config.js
+          sparse-checkout-cone-mode: false
+      - id: check
+        run: node scripts/panel-native.cjs crypt
   backup:
+    needs: panel
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.panel.outputs.native == 'true') }}
     name: Crear y verificar respaldo
     runs-on: ubuntu-latest
     timeout-minutes: 30

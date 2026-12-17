@@ -1,4 +1,5 @@
 name: Cuban League · Probabilidades de Primera
+run-name: ${{ inputs.panel_slot && format('CL · prob · {0}', inputs.panel_slot) || github.workflow }}
 on:
   pull_request:
     paths:
@@ -12,12 +13,36 @@ on:
     - cron: '0 15 * * 2'
       timezone: 'America/New_York'
   workflow_dispatch:
+    inputs:
+      panel_slot:
+        description: 'UTC epoch of a saved dashboard run. Leave blank for manual runs.'
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
   group: probabilities-${{ github.event_name == 'pull_request' && github.ref || 'publication' }}
   cancel-in-progress: false
 jobs:
+  panel:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      native: ${{ steps.check.outputs.native }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/panel-native.cjs
+            supabase-config.js
+          sparse-checkout-cone-mode: false
+      - id: check
+        run: node scripts/panel-native.cjs prob
   verify:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
@@ -32,9 +57,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node --test tests/probabilities*.test.cjs
   refresh:
-    needs: verify
+    needs: [verify, panel]
     if: >-
-      ${{ !cancelled() && (needs.verify.result == 'success' || github.event_name == 'schedule')
+      ${{ !cancelled() && (github.event_name != 'schedule' || needs.panel.outputs.native == 'true')
+          && (needs.verify.result == 'success' || github.event_name == 'schedule')
       && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
       && github.repository == 'ernestoperezfraga911024/Cuban-league' }}
     runs-on: ubuntu-latest
@@ -50,4 +76,5 @@ jobs:
           node-version: '22'
       - run: node scripts/probabilities/publish.cjs
         env:
+          CL_PANEL_DUE: ${{ inputs.panel_slot }}
           GITHUB_TOKEN: ${{ github.token }}
