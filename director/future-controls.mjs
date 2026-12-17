@@ -103,6 +103,16 @@ export function mountFuture(host,r,{escape,signal,onChange}){
     }else return;
     render();onChange();
   },{signal});
+  function restore(state){
+    reset();
+    for(const [id,day] of state?.returns||[]){
+      if(injured.some(p=>p.id===id)&&(day===39||day>first&&day<=last))returns.set(id,day);
+    }
+    for(const [id,v] of state?.thresholds||[]){
+      if(people.has(id)&&v.day>=first&&v.day<=last&&v.value>0)thresholds.set(id,{...v});
+    }
+    render();
+  }
   reset();
-  return {read:()=>({returns:new Map(returns),thresholds:new Map([...thresholds].map(([id,v])=>[id,{...v}]))}),reset};
+  return {restore,read:()=>({returns:new Map(returns),thresholds:new Map([...thresholds].map(([id,v])=>[id,{...v}]))}),reset};
 }

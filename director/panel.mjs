@@ -1,5 +1,6 @@
 import {pricesFor} from './future.mjs?v=319';
-import {mount as marketPanel} from './market-intelligence.mjs?v=319';
+import {mount as marketPanel} from './market-intelligence.mjs?v=320';
+import {watchMarket} from './market-watch.mjs?v=320';
 import {outlook} from './market-view.mjs?v=300';
 import {dailyReview,readReviews} from './daily.mjs?v=311';
 import {statusFor,changedXI} from './review-status.mjs?v=311';
@@ -219,6 +220,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }finally{if(reviewRequest===request)reviewRequest=null;}
   }
   let planner,refreshPlan;
+  const viewingPlan=()=>mode==='transfers'&&!transfers.hidden&&!panel.closest('[hidden]')&&
+    panel.isConnected&&!document.hidden&&!!refreshPlan?.snapshot?.();
   function resetTransfers(){
     planner?.abort();planner=refreshPlan=null;
     transfers.hidden=true;transfers.replaceChildren();
@@ -238,6 +241,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const originalMarket=prices.size?analyze(base):original;
       refreshPlan=marketPanel(transfers,originalMarket,{signal:task.signal,escape,portrait,time,reading,market:archive.capture,packet:archive,rows:archive.rows,
         playerRow:(p,funds)=>row(p,p.free?'free':'deals',funds,venues)});
+      watchMarket({config,signal:task.signal,capturedAt:originalMarket.capturedAt,
+        active:()=>!loading&&viewingPlan(),update:at=>load(true,at)});
     }catch{
       if(!task.signal.aborted){
         task.abort();planner=null;
@@ -473,9 +478,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const now=Date.now(),next=[result.round.cutoff,result.round.start,result.scoredAt+7*86400000,result.capturedAt+86400000,reading?.at+12*hour,venues?.at+7*24*hour].filter(t=>t>now);
     if(next.length)timer=setTimeout(()=>{render();if(result)arm();},Math.min(2147483647,Math.min(...next)-now+50));
   }
-  async function load(force=false){
-    if(loading||signal.aborted)return;
-    loading=true;
+  function clearForLoad(){
     resetChallenge();resetTransfers();
     result=original=null;
     reviewRequest?.abort();reviewRequest=null;
@@ -489,6 +492,14 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     coachBox.hidden=area('price').hidden=tabs.hidden=true;
     panel.append(extras);
     output.replaceChildren();
+  }
+  async function load(force=false,publishedAt){
+    if(loading||signal.aborted)return;
+    loading=true;
+    // Keep a calculated plan visible until its replacement has passed validation.
+    // An untouched form still resets to the latest verified balance as before.
+    let holding=force&&mode==='transfers'&&!!refreshPlan?.snapshot?.();
+    if(!holding)clearForLoad();
     const reload=find('act="refresh"');
     reload.disabled=true;
     const request=new AbortController();
@@ -505,7 +516,21 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         readUpdates?.(config,request.signal)
       ]);
       if(signal.aborted)return;
+      if(holding&&(mode!=='transfers'||publishedAt&&!viewingPlan()))return;
+      if(publishedAt&&!(Date.parse(capture?.capturedAt)>=publishedAt))throw Error('pending_market');
       const now=Date.now(),round=upcoming(context.forecasts,now,facts?.calendar);
+      if(holding&&!round&&now<result.round.start)throw Error('pending_calendar');
+      const nextBans=updates&&round?activeBans(updates.bans,round.day,now):null;
+      const nextBase=round&&prepare({round,now,market:capture,participant,scoring:facts?.scoring,calendar:facts?.calendar,model:points.snapshot().model,catalog:catalog(),rows,health:[...context.health,...(nextBans?.rows||[])],past:context.past});
+      if(round&&participant&&(!nextBase.scoredAt||!verify()))throw Error('league_input_unavailable');
+      const nextResult=round&&analyze(nextBase);
+      if(round&&!nextResult.own.length)throw Error('no_roster');
+      const savedPlan=holding&&refreshPlan?.snapshot?.();
+      if(holding){
+        if(!savedPlan)return;
+        clearForLoad();
+        holding=false;
+      }
       archive={capture,rows,health:context.health,priceDays:context.priceDays,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
       for(const button of tabs.children)button.disabled=!round&&button.dataset.view!=='challenge';
       reviewData=updates||{};
@@ -517,12 +542,11 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         else output.textContent='Aún no hay una jornada futura completa. Vuelve a consultar cuando se publiquen los partidos.';
         return;
       }
-      bans=updates?activeBans(updates.bans,round.day,now):null;
+      bans=nextBans;
       daily=updates?.daily;
-      base=prepare({round,now,market:capture,participant,scoring:facts?.scoring,calendar:facts?.calendar,model:points.snapshot().model,catalog:catalog(),rows,health:[...context.health,...(bans?.rows||[])],past:context.past});
-      if(participant&&(!base.scoredAt||!verify()))throw Error('league_input_unavailable');
+      base=nextBase;
       prices.clear();
-      original=result=analyze(base);
+      original=result=nextResult;
       if(styleDay!==round.day){
         styleDay=round.day;
         style='balanced';
@@ -534,7 +558,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       }
       reading=participant?null:balanceReading(facts,result.capturedAt,now);
       venues=venueContext(facts,now);
-      if(!result.own.length)throw Error('no_roster');
       field('player').innerHTML=result.own.map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+'</option>').join('');
       priceInput();
       tabs.hidden=false;
@@ -543,7 +566,13 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       message('week',onWeek?participant?.name||'Privado':week);
       message('source','Mercado del '+time(result.capturedAt)+' · '+result.own.length+' jugadores'+(result.scoredAt?' · Puntos de Mister del '+time(result.scoredAt):''));
       render();arm();
+      if(savedPlan)refreshPlan?.restore?.(savedPlan);
     }catch{
+      if(holding){
+        const status=transfers.querySelector('[data-mi=status]');
+        if(!signal.aborted&&status)status.textContent='No se pudo actualizar. Sigues viendo la captura anterior. Comprueba los precios antes de fichar.';
+        return;
+      }
       if(!signal.aborted){result=original=null;reviewData={dailyError:true};showStatus();message('week','Datos no disponibles');output.textContent='No se pudo verificar la jornada. Pulsa Actualizar para reintentar.';}
     }finally{
       clearTimeout(timeout);signal.removeEventListener('abort',stop);loading=false;reload.disabled=false;
