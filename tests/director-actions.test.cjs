@@ -1,0 +1,67 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {actionData}=require('../director/action-data.mjs');
+const {actionProfile,moved}=require('../director/actions.mjs');
+const {predictActions}=require('../director/action-predict.mjs');
+const {project}=require('../director/projection.mjs');
+const {timeline,clubByCode}=require('../director/fixtures.mjs');
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' vs '+b);
+const avg=dist=>dist.reduce((s,[x,p])=>s+x*p,0);
+const season=actionData.season, now=actionData.generatedAt, round={day:actionData.day,start:actionData.cut};
+const all=Object.entries(actionData.players);
+function player([id,a],chance=.8){
+  return {id,team:a.club,position:a.pos,fixture:{home:a.home,opponent:a.opp},chance,probability:100*chance};
+}
+test('cada perfil es agregado, coincide con su predicción de referencia y no incluye propietario o precio',()=>{
+  assert.ok(all.length>0&&actionData.training>=200&&now<round.start);
+  for(const row of all){
+    const [id,a]=row;
+    assert.match(id,/^\d+$/);
+    assert.ok(!('ownerId' in a||'owner' in a||'price' in a||'value' in a||'name' in a));
+    const p=player(row);
+    const v=actionProfile(p,round,now,season,5,a.base);
+    close(v.delta,(a.actions-a.base)*p.chance);
+    close(v.contextDelta+v.actionDelta,v.delta);
+    if(a.cleanN<3)assert.equal(a.cleanAvg,null);
+    if(a.pointsN<6)assert.equal(a.five,null);
+  }
+});
+test('no usa datos futuros, caducados, sin pronóstico por omisión o con identidad incompatible',()=>{
+  const p=player(all[0]),calc=(q={},when=now,fixture=round,s=season)=>actionProfile({...p,...q},fixture,when,s,5,5);
+  for(const q of [{chance:0},{status:'suspended'},{status:'injured'},{unlistedBy:3},{team:'otro'},
+     {fixture:{...p.fixture,home:!p.fixture.home}},{position:'otra'},{id:'no'}])assert.equal(calc(q),null);
+  assert.equal(calc({},now-1),null);
+  assert.equal(calc({},round.start),null);
+  assert.equal(calc({},now,round,'otra'),null);
+  assert.equal(calc({},now,{start:round.start+1,day:round.day+8}),null);
+  const q=calc({},round.start+1,{start:round.start+604800000,day:round.day+1});
+  close(q.delta,calc().delta*7/8);
+  assert.equal(predictActions(actionData,all[0][1],3,'no',true),null);
+});
+test('el reparto en puntuaciones enteras conserva la media y el redondeo con negativos',()=>{
+  const d=[[-2,.1],[0,.4],[5,.5]];
+  for(const delta of [-2.3,-.11,0,1,1.234]){
+    const updated=moved(d,delta);
+    assert.ok(updated.every(([x,p])=>Number.isInteger(x)&&p>0));
+    close(updated.reduce((s,[,p])=>s+p,0),1);close(avg(updated),avg(d)+delta);
+  }
+});
+test('el ajuste va una vez al titular, conserva suplencia y ausencia, y el extra ×1,5 se redondea por resultado',()=>{
+  const [id,a]=all.find(([,x])=>timeline().has(x.club+'/1'));
+  const codes=new Map(Array.from({length:1500},(_,i)=>[clubByCode(i),i]));
+  const card=['3s','-1s','2b','x'].map((x,i)=>[i+1,x,codes.get(timeline().get(a.club+'/'+(i+1)).opponent)].join(':')).join(',');
+  for(const chance of [.61,.7,.9,1]){
+    const p=player([id,a],chance);
+    const options={round,now,scoring:{at:new Date(now).toISOString(),season,cards:{[id]:card}},market:{season},includeReference:true};
+    const get=skipActions=>project([p],{...options,skipActions}).players[0];
+    const old=get(true),fresh=get(false),delta=fresh.actionProfile.delta;
+    close(fresh.base,old.base+delta);
+    close(avg(fresh.outcomes),fresh.base);
+    close(fresh.previousBase,old.previousBase+delta);
+    close(fresh.premiums[3],2*fresh.base);
+    close(fresh.premiums[1.5],fresh.outcomes.reduce((s,[x,m])=>s+m*(Math.round(1.5*x)-x),0));
+    for(const k of ['start','sub','unused'])close(old.scenarios[k],fresh.scenarios[k]);
+    close(avg(fresh.scenarios.outcomes),avg(old.scenarios.outcomes)+delta);
+  }
+});

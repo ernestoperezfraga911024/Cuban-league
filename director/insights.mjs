@@ -28,20 +28,44 @@ export function historyBars(history,height=35){
     <b>${g.base??'–'}</b><i style="height:${Math.max(2,Math.round(Math.abs(g.base)*height/peak))}px"></i>J${g.day}</span>`).join('');
 }
 
+const roles={PT:'Portero',CT:'Central',LT:'Lateral',CA:'Carrilero',MC:'Mediocentro',MP:'Mediapunta',EX:'Extremo',DC:'Delantero centro'};
+const text=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const change=n=>Math.abs(n)<.005?'0,00':(n>0?'+':'')+num(n,2);
+function performance(p,a){
+  const role=Object.hasOwn(roles,a.role)?roles[a.role]:'Jugador';
+  const sample=a.n<6||a.minutes<400?' · Muestra reducida':'';
+  const rival=p.rival?' ante '+text(p.rival):'';
+  const signal=a.signal;
+  const clean=a.cleanN>=3&&Number.isFinite(a.cleanAvg);
+  const five=a.pointsN>=6&&Number.isFinite(a.five);
+  return `<details class="dd-break dd-performance"><summary>Perfil de juego · ${change(a.delta)} pts</summary>
+    <b>${role} · ${num(a.n,0)} titularidades${sample}</b>
+    ${signal?.label&&Number.isFinite(signal.mean)?`<p>${num(signal.mean,2)} ${text(signal.label)} por titularidad.</p>`:''}
+    ${clean?`<p>Sin gol ni asistencia · <b>${num(a.cleanAvg,2)} pts</b> de media en ${num(a.cleanN,0)} partidos.</p>`:''}
+    ${five?`<p>Al menos 5 puntos en el <b>${percent(a.five)}</b> de sus ${num(a.pointsN,0)} titularidades con nota.</p>`:''}
+    <small>${clean?'La media sin gol ni asistencia exige 60 minutos, sin expulsión ni autogol. ':'La media sin gol ni asistencia requiere tres partidos comparables. '}
+      ${five?'':'La frecuencia de 5 puntos requiere seis notas. '}Puntos de Mister sin brazalete.</small>
+    ${a.age>0?'<p>Perfil anterior a la J'+num(a.sourceDay,0)+'. Su peso disminuye cada jornada hasta disponer de nuevas acciones.</p>':''}
+    <p>De ${num(a.before,2)} a <b>${num(p.base,2)} pts</b>${rival}. El ajuste combina equipo, rival y función (${change(a.contextDelta)}) con sus acciones habituales (${change(a.actionDelta)}). Ya tiene en cuenta sus opciones de ser titular.</p>
+  </details>`;
+}
+
 export function breakdown(p){
   if(!p?.parts)return '';
   const total=p.scores.reduce((sum,x)=>sum+x,0);
   const bars=historyBars(p.history);
   const shares=p.byRole&&roleShares(p.scenarios);
+  const profile=p.actionProfile;
   const fields=p.parts.map(part=>`<div><span>${part.key==='venue'?(p.fixture.home?'En casa':'Fuera de casa'):label[part.key]}</span>
     <span>${part.weight.toLocaleString('es-ES',{maximumFractionDigits:2})} %</span><span>${num(part.value,2)}</span><b>${num(part.value*part.weight/100,2)}</b></div>`).join('');
-  return `<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
+  return `${profile?performance(p,profile):''}<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
     <b>${total} puntos ÷ ${p.scores.length} ${p.scores.length===1?'partido':'partidos'} = ${num(p.average,2)} de media</b>
     <div class="dd-bars" aria-label="Puntos de Mister por fecha de partido">${bars}</div>
     <small>Por fecha de partido. El guion indica una jornada sin nota. El cero y los negativos cuentan.</small>
     <div class="dd-sum"><div><span>Factor</span><span>Peso</span><span>Estim.</span><span>Aporta</span></div>${fields}
+    ${profile?`<div><span>Perfil de juego</span><span>—</span><span></span><b>${change(profile.delta)}</b></div>`:''}
     <div><b>Proyección</b><span>100 %</span><span></span><b>${num(p.base,2)}</b></div></div>
-    <small>Cada aporte es la estimación por su peso. Redondeamos al mostrar. Las muestras pequeñas se acercan a la media de su posición o a su temporada.</small>
+    <small>Cada aporte es la estimación por su peso. ${profile?'Después sumamos el ajuste del perfil una sola vez. ':''}Redondeamos al mostrar. Las muestras pequeñas se acercan a la media de su posición o a su temporada.</small>
     ${shares?`<div class="dd-chances"><span>Titular <b>${shares[0]}</b></span><span>Entra <b>${shares[1]}</b></span><span>Sin jugar <b>${shares[2]}</b></span></div>
     <p>Con menos del 70 % de opciones de ser titular, calculamos cuánto suele sumar de inicio y desde el banquillo. Si se queda sin jugar, suma cero. Su media de Mister se conserva.</p>`:
     `<p>Para la temporada usamos sus ${p.scores.length} notas y tres de referencia de su posición. Hay ${p.parts[2].n} ${p.parts[2].n===1?'partido':'partidos'} ${p.fixture.home?'en casa':'fuera'} y ${p.parts[3].n} notas de jugadores de su posición contra el rival.</p>`}

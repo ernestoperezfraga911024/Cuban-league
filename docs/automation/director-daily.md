@@ -211,3 +211,57 @@ from public.director_challenge where day=DIA and kickoff=INICIO
 ```
 
 Se requieren 19 historiales. Conservar las vacantes reales. De J17 a J21 contrastar las parejas con los onces completos. El lote del siguiente día puede actualizar la misma jornada mientras siga abierta. Al comenzar el primer partido se bloquea la selección y se habilita la lectura de resultados. No publicar saldos, decisiones privadas ni alineaciones ajenas en el resumen.
+
+## Perfil de juego y comparación antes del cierre
+
+El Director usa el mismo perfil en los 19 equipos, en Mercado y en el Desafío.
+En `detail`, revisar `performance` si existe y comparar puestos, muestras,
+acciones y rival con el relevo real. Indicar la diferencia en puntos por
+el contexto y por las acciones cuando el ajuste decida un puesto. Una
+proyección no asegura un resultado. Si solo hay centésimas, explicar el
+empate práctico. No volver a sumar a mano el ajuste ni el multiplicador.
+
+El cálculo de referencia usa la fórmula con un 100 % de titularidad.
+El modelo estima el residuo de puntos de Mister para titulares con dos
+o más inicios válidos, primero con contexto y después con 20 señales de
+las últimas ocho titularidades regularizadas por cuatro partidos de su
+función. El ajuste final equivale a la diferencia respecto de esa referencia
+por la probabilidad efectiva de titularidad. Los puntos como suplente y
+la probabilidad de no participar permanecen intactos. En el control del
+70 % ambos brazos comparten el mismo ajuste. El ×1,5 se redondea en cada
+resultado posible. El aporte de cada señal es asociativo y la mejora
+retrospectiva de la predicción fue pequeña e incierta. Revisar aparte
+cambios de once, vacantes y extra del capitán.
+
+La primera versión cubre 404 perfiles de LaLiga a partir de 3.519 titularidades
+válidas y 160 partidos, incluidos los dos adelantados de la J23. Se usaron
+las notas decimales identificadas como Sofascore en Comuniate, acciones y
+dibujos de FútbolFantasy y resultados de Mister. Solo se distribuyen los
+agregados y los coeficientes necesarios para las proyecciones. Los controles
+externos de xG quedan fuera del modelo. Para revisar la procedencia consultar
+[la tabla de Mister](https://help.playmister.com/article/96-puntos-sofascore)
+y [el calendario de LaLiga](https://www.futbolfantasy.com/laliga/calendario).
+
+Al cambiar de jornada, la base, sede y rival se recalculan con los datos
+de la jornada que se está preparando. Si faltan acciones actualizadas, el
+perfil indica su antigüedad y su peso baja un octavo por jornada. Caduca
+a las ocho jornadas o doce semanas, al cambiar de equipo, puesto o temporada.
+El filtro temporal descarta el perfil si la captura es posterior al cálculo.
+Sin información fiable se mantiene la fórmula previa. No sustituir por
+ceros los campos ausentes. La actualización de acciones exige un histórico
+normalizado autorizado. No hay descarga directa desde Sofascore ni llamadas
+a modelos externos.
+
+Para renovar el perfil después de un cierre completo, trabajar en una rama
+desde main y conservar la captura y el histórico fuera del repositorio.
+El formato se documenta en `scripts/director-actions.py`. Comprobar los nuevos
+identificadores, titulares, minutos, rol, partidos aplazados y el corte de
+cada fila antes del entrenamiento. Repetir la revisión si el calendario
+cambia antes de publicar. La actualización deportiva diaria solo lee el
+módulo validado. La renovación del módulo pasa por PR y versión de caché.
+
+```sh
+node scripts/director-action-input.cjs "$TMP/snapshot.json" "$TMP/candidates.json"
+python scripts/director-actions.py "$TMP/history.csv" "$TMP/candidates.json" director/action-data.mjs
+node --test tests/director*.test.cjs tests/automation-director*.test.cjs
+```
