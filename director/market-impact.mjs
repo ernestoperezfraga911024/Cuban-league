@@ -1,6 +1,6 @@
 import {bestXI,reprice} from './core.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
-import {strategy} from './strategy.mjs?v=300';
+import {strategy} from './strategy.mjs?v=319';
 
 // Descriptive sensitivity only. No price, opposing manager or Monte Carlo
 // result is fed back into the ranking. Seeds are stable across all plans.
@@ -104,7 +104,7 @@ function opponents(r,plan,now){
   const all=[...r.own,...r.deals];
   // A non-tradable reserve may still enter the seller's XI.
   const priced=new Map(all.map(p=>[p.id,p]));
-  for(const p of r.players)if(!priced.has(p.id)&&p.premiums)priced.set(p.id,reprice(p,p.value));
+  for(const p of r.players)if(!priced.has(p.id)&&p.premiums)priced.set(p.id,reprice(p,p.price??p.value));
   const engine=horizon>1&&strategy({players:[...priced.values()],shapes:r.shapes,
     byId:roles(r.players),horizon,day:r.round.day,cut:now,method:'schedule'});
   function total(team){

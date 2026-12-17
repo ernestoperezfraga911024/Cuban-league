@@ -1,6 +1,8 @@
 import {bestXI,reprice} from './core.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
-import {strategy,ready} from './strategy.mjs?v=300';
+import {strategy,ready} from './strategy.mjs?v=319';
+
+import {sensitivity} from './sensitivity.mjs?v=319';
 
 const HOUR=3600000, EPS=1e-8;
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -76,7 +78,7 @@ export function optimize(r,{
   // A previous owner may have lost a player who no longer has a buyable
   // clause. Keep that player's forecast in the common reference universe.
   const priced=new Map([...r.own,...r.deals].map(p=>[p.id,p]));
-  for(const p of r.players)if(!priced.has(p.id)&&p.premiums)priced.set(p.id,reprice(p,p.value));
+  for(const p of r.players)if(!priced.has(p.id)&&p.premiums)priced.set(p.id,reprice(p,p.price??p.value));
   const engine=strategy({players:[...priced.values()],shapes:r.shapes,byId,
     horizon,day,cut:now,method:'schedule'});
   const market=new Map();
@@ -224,11 +226,14 @@ export function optimize(r,{
       return {id:p.id,limit,reason,cashOnly:!other||warning};
     });
   }
+  const test=sensitivity({priced,original,base:engine,shapes:r.shapes,byId,horizon,day,cut:now});
   const chosen=new Set();
   function add(title,s){
     if(!s||chosen.has(s)||chosen.size>=5)return;
     chosen.add(s);
-    result.plans.push({title,...materialize(s),bidLimits:bidLimits(s)});
+    const plan=materialize(s);
+    const outlook=test(squad(s.adds,s.sold),plan,initial);
+    result.plans.push({title,...plan,outlook,bidLimits:bidLimits(s)});
   }
   add('Recomendado',preferred);
   add('Máximo rendimiento',top);

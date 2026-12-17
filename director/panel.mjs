@@ -1,4 +1,5 @@
-import {mount as marketPanel} from './market-intelligence.mjs?v=317';
+import {pricesFor} from './future.mjs?v=319';
+import {mount as marketPanel} from './market-intelligence.mjs?v=319';
 import {outlook} from './market-view.mjs?v=300';
 import {dailyReview,readReviews} from './daily.mjs?v=311';
 import {statusFor,changedXI} from './review-status.mjs?v=311';
@@ -9,7 +10,7 @@ import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,p
 import {breakdown,comparison,equation} from './insights.mjs?v=318';
 import {pitch,playerReport} from './pitch.mjs?v=318';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros} from './core.mjs?v=318';
+import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=318';
 import {styles,coach,coachAvailable} from './coach.mjs?v=288';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=300';
@@ -70,13 +71,15 @@ async function readContext(config,signal){
     if(!Array.isArray(data))throw Error('context_invalid');
     return data;
   };
-  const [forecasts,health,past]=await Promise.all([
+  const [forecasts,health,past,priceDays]=await Promise.all([
+    // All profiles share only published player values. Missing history falls back to the current band.
     read('forecast_season_public','team,status,matchday:payload->matchday,home:payload->>home,away:payload->>away,season:payload->>season,kickoff_at:payload->>kickoff_at,players:payload->players,candidates:payload->candidates',{limit:'20'}),
-    read('forecast_health_public','team,player_id,matchday:payload->matchday,season:payload->>season,status:payload->>status'),
+    read('forecast_health_public','team,player_id,published_at,detail:payload->>detail,matchday:payload->matchday,season:payload->>season,status:payload->>status'),
     read('forecast_history_public','matchday,team,home,away,kickoff_at,status,official_starters',
-      {season:'eq.2026-27',status:'eq.evaluated',order:'kickoff_at.desc',limit:'120'})
+      {season:'eq.2026-27',status:'eq.evaluated',order:'kickoff_at.desc',limit:'120'}),
+    read('director_price_days','day,captured_at,prices',{order:'day.desc',limit:'4'}).catch(()=>[])
   ]);
-  return {forecasts,health,past};
+  return {forecasts,health,past,priceDays};
 }
 
 const markup=participant=>`
@@ -372,6 +375,22 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const provisional=totalKnown!==own.length;
     const warning=now-result.capturedAt>86400000?'Precios de hace más de 24 h. Actualiza antes de decidir.':'';
     let html=warning?'<p class="dd-alert">'+warning+'</p>':'';
+    if(!warning&&!simulated.length&&leader&&xi){
+      const forecast=pricesFor({...original,players:own},{priceDays:archive?.priceDays,calendar:archive?.calendar,now});
+      const roster=own.filter(p=>!useDaily||!original.xi?.lineup.includes(p)||xi.lineup.includes(p));
+      const changes=roster.filter(p=>p.eligible&&forecast.get(p.id)?.price?.day===round.day);
+      const possible=changes.length?bestXI(roster.map(p=>changes.includes(p)?reprice(p,forecast.get(p.id).price.value):p),result.shapes)?.captain:null;
+      for(const p of changes){
+        if(p.id!==leader.id&&p.id!==possible?.id)continue;
+        const change=forecast.get(p.id).price;
+        html+='<p class="dd-alert"><b>'+escape(p.name)+' · '+mult(p)+' → '+mult({mult:change.to})+' posible</b> · A '+euro(change.gap)+
+          ' del cambio. Si se cumple la tendencia, el cálculo por puntos da el brazalete a '+escape(possible?.name||leader.name)+
+          '. Confirma el valor al inicio de la J'+round.day+' ('+time(round.start)+' Miami).</p>';
+      }
+      const watch=forecast.get(leader.id)?.watch;
+      if(watch)html+='<p class="dd-alert"><b>'+escape(leader.name)+'</b> · A '+euro(watch.gap)+' de pasar a '+mult({mult:watch.to})+
+        '. Sin tendencia clara. Revisa el valor antes de que empiece la J'+round.day+'.</p>';
+    }
     for(const p of own.filter(p=>p.status==='suspended')){
       const reason=bans?.rows.find(x=>x.team===p.team&&x.player_id===p.person?.id)?.reason;
       html+='<p class="dd-alert"><b>'+escape(p.name)+' · Sancionado</b> · J'+round.day+(reason?' · '+escape(reason):'')+'</p>';
@@ -487,7 +506,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       ]);
       if(signal.aborted)return;
       const now=Date.now(),round=upcoming(context.forecasts,now,facts?.calendar);
-      archive={capture,rows,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
+      archive={capture,rows,health:context.health,priceDays:context.priceDays,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
       for(const button of tabs.children)button.disabled=!round&&button.dataset.view!=='challenge';
       reviewData=updates||{};
       if(!round){

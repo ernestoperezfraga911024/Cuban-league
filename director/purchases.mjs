@@ -1,6 +1,6 @@
 import {bestXI,shortlist} from './core.mjs?v=293';
 import {roles} from './continuity.mjs?v=286';
-import {ready,strategy} from './strategy.mjs?v=300';
+import {ready,strategy} from './strategy.mjs?v=319';
 
 const cache=new WeakMap();
 export function purchaseWindow(day){return Math.min(5,39-day);}
