@@ -1,3 +1,4 @@
+import {actionProfile,moved} from './actions.mjs?v=318';
 import {clubByCode,timeline} from './fixtures.mjs?v=276';
 
 export const weights=Object.freeze({season:25,recent:15,venue:15,opponent:20,typical:20,starter:5});
@@ -44,7 +45,7 @@ export function decode(card,team,games,cutoff,day){
   return rows.sort((a,b)=>a.at-b.at);
 }
 
-export function project(players,{scoring,calendar=[],past=[],round,now,market,includeReference=false}){
+export function project(players,{scoring,calendar=[],past=[],round,now,market,includeReference=false,skipActions=false}){
   const at=Date.parse(scoring?.at);
   if(scoring?.season!=='2026-27'||market.season!==scoring.season||!scoring.cards||
      !Number.isFinite(at)||at>now+300000)return null;
@@ -108,23 +109,41 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     // From J17 on, use the effective start chance after medical restrictions
     // or the historical fallback. The reserve distribution already includes zeros.
     const byRole=!!bare.unlistedBy||(round.day>=17&&bare.chance<starterThreshold);
-    const components=(!byRole||includeReference&&!bare.unlistedBy)?{
+    const components={
       season,recent:shrink(recent.map(g=>g.base),season,3),venue:shrink(venue,season,4),
       opponent:shrink(rival,season,24),typical:shrink(middle,season,2),starter:scenarios.outcomes
-    }:null;
+    };
     const counts=[scores.length,recent.length,venue.length,rival.length,scores.length,starts.length+subs.length];
     const parts=byRole?[
       {key:'startRole',n:starts.length,weight:100*bare.chance,value:expected(starting)},
       {key:'reserveRole',n:subs.length,weight:100*(1-bare.chance),value:expected(reserve)}
     ]:Object.entries(components).map(([key,d],i)=>({key,n:counts[i],weight:weights[key],value:expected(d)}));
-    const weighted=components&&mix(Object.entries(components).map(([key,d])=>[d,weights[key]/100]));
-    const outcomes=byRole?scenarios.outcomes:weighted;
+    const weighted=mix(Object.entries(components).map(([key,d])=>[d,weights[key]/100]));
+    let outcomes=byRole?scenarios.outcomes:weighted;
+    const before=expected(outcomes);
+    const startBase=expected(weighted)+weights.starter/100*(expected(starting)-expected(scenarios.outcomes));
+    const profile=!skipActions&&actionProfile(bare,round,now,market.season,before,startBase);
+    if(profile){
+      // Leave all substitute and unused probability mass alone.
+      const improved=moved(starting,profile.delta/bare.chance);
+      scenarios.outcomes=mix([[improved,bare.chance],[reserve,1-bare.chance]]);
+      if(byRole)outcomes=scenarios.outcomes;
+      else{
+        const other=1-weights.starter/100;
+        const active=other+bare.chance*weights.starter/100;
+        const change=profile.delta/active;
+        const main=Object.entries(components).filter(([key])=>key!=='starter').map(
+          ([key,d])=>[d,weights[key]/100]);
+        const playing=mix([...main,[starting,bare.chance*weights.starter/100]]);
+        outcomes=mix([[moved(playing,change),1],[reserve,(1-bare.chance)*weights.starter/100]]);
+      }
+    }
     const base=expected(outcomes);
     // Only the private final report requests the comparison. Preserve the
     // previous exception for a complete forecast omitting this player.
-    const reference=includeReference?{previousBase:byRole&&!bare.unlistedBy?expected(weighted):base}:{};
+    const reference=includeReference?{previousBase:byRole&&!bare.unlistedBy?expected(weighted)+(profile?.delta||0):base}:{};
     const premiums={3:2*base,2:base,1.5:expected(outcomes,x=>Math.round(1.5*x)-x)};
-    return {...bare,...reference,byRole,parts,scenarios,average:mean(scores),outcomes,base,premiums,supported:bare.chance>0};
+    return {...bare,...reference,...(profile?{actionProfile:profile}:{}),byRole,parts,scenarios,average:mean(scores),outcomes,base,premiums,supported:bare.chance>0};
   });
   return {players:projected,scoredAt:at};
 }

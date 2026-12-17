@@ -1,4 +1,4 @@
-import {breakdown} from './insights.mjs?v=288';
+import {breakdown} from './insights.mjs?v=318';
 import {withoutPlayer} from './coach.mjs?v=288';
 import {num,mult,availability,matchup} from './advice.mjs?v=285';
 

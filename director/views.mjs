@@ -1,6 +1,6 @@
 // Presentation only. All estimates and simulation results come from the current XI.
 import {num,mult,priceWatch} from './advice.mjs?v=285';
-import {historyBars,percent} from './insights.mjs?v=288';
+import {historyBars,percent} from './insights.mjs?v=318';
 import {simulate,trials} from './simulate.mjs?v=276';
 import {styleTip} from './coach.mjs?v=288';
 

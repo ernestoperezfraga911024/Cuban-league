@@ -25,6 +25,10 @@ function line({p,flags,time,matchup,accuracy,relation,limit,pieces,yes,votes,inX
   return {id:p.id,name:p.name,team:p.team,position:p.position,inXI,opponent:p.fixture?.opponent,
     home:p.fixture?.home,status:p.status,probability:p.probability,effective:pct(p.chance),votes:[yes,votes],
     starts:[p.starts,p.games],flags,time,matchup,accuracy,relation,pieces,points:score(p.base),
+    ...(p.actionProfile?{performance:{sourceDay:p.actionProfile.sourceDay,n:p.actionProfile.n,
+      role:p.actionProfile.role,change:score(p.actionProfile.delta),context:score(p.actionProfile.contextDelta),
+      actions:score(p.actionProfile.actionDelta),signal:p.actionProfile.signal,
+      clean:[p.actionProfile.cleanAvg,p.actionProfile.cleanN],five:p.actionProfile.five}}:{}),
     eligible:p.eligible,bonus:score(p.extra),mult:p.mult,threshold:limit?.threshold,alternative:planInfo(alternative)};
 }
 function previousDecision(t,group,snapshot){
