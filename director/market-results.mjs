@@ -1,3 +1,4 @@
+import {guideView,bindGuide} from './market-guide.mjs?v=320';
 import {impact} from './market-impact.mjs?v=319';
 import {icon} from './views.mjs?v=293';
 
@@ -159,7 +160,7 @@ function simulation(p,o,ui){
       '<small>'+b.players.map(esc).join(' + ')+' · '+(known(b.loss)?'Cambio en puntos del rival '+gap(-b.loss):'Sin once comparable')+'</small>').join(''):'');
 }
 
-function renderPlan(p,o,ui){
+function renderPlan(p,o,ui,guide){
   const {escape:esc}=ui;
   const metric=(label,value)=>'<div><small>'+label+'</small><b>'+value+'</b></div>';
   return '<div class="mir-heading"><b>'+icon(p===o.plans[0]?'star':'chart')+esc(p.title)+'</b>'+risk(p,esc)+'</div>'+
@@ -173,7 +174,7 @@ function renderPlan(p,o,ui){
     '<p class="mir-why">'+explain(p,o)+'</p>'+
     '<div class="mir-actions"><button type="button" data-mir-edit>'+icon('sim')+'Editar plan</button>'+
     '<button type="button" data-mir-save title="Descargar archivo para revisar después">'+icon('report')+'Guardar plan</button></div>'+
-    fold('chart','Antes y después',baselines(p,o))+
+    (guide?.html||'')+fold('chart','Antes y después',baselines(p,o))+
     fold('shirt','Ver once y capitán','<label>Jornada<select data-mir-week>'+full(p).map((xi,i)=>
       '<option value="'+i+'">J'+(o.day+i)+' · '+fmt(xi?.total)+' pts</option>').join('')+'</select></label><div data-mir-xi></div>')+
     fold('balance','Dinero y pujas',breakdown(p,o,esc))+
@@ -193,8 +194,15 @@ function comparison(a,b,o,esc){
 
 export function showResults(host,o,ui){
   const {plans,day}=o,{escape:esc}=ui;
+  const guideFor=p=>guideView(p,o,{esc,short,money,fmt,gap,icon});
+  const apply=ui.tryPlan||ui.edit;
   if(!plans.length){
     host.innerHTML='<p role="status">'+esc(o.message||'No hay un plan viable con estos filtros. Revisa el saldo, las bajas y los fichajes fijados.')+'</p>';
+    const guide=guideFor(null);
+    if(guide){
+      host.insertAdjacentHTML('beforeend','<div class="mir-main">'+guide.html+'</div>');
+      bindGuide(host,guide,apply);
+    }
     return;
   }
   const options=plans.map((p,i)=>'<option value="'+i+'">'+esc(p.title)+'</option>').join('');
@@ -222,7 +230,9 @@ export function showResults(host,o,ui){
   function pick(index){
     const p=plans[index];
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-    feature.innerHTML=renderPlan(p,o,ui);
+    const guide=guideFor(p);
+    feature.innerHTML=renderPlan(p,o,ui,guide);
+    bindGuide(feature,guide,apply);
     feature.querySelector('[data-mir-save]').onclick=()=>ui.save(p,o.initial);
     feature.querySelector('[data-mir-edit]').onclick=()=>ui.edit(p);
     feature.querySelectorAll('[data-mir-skip]').forEach(button=>{

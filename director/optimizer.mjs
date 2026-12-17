@@ -2,6 +2,8 @@ import {bestXI,reprice} from './core.mjs?v=288';
 import {roles} from './continuity.mjs?v=286';
 import {strategy,ready} from './strategy.mjs?v=319';
 
+import {scout} from './market-scout.mjs?v=320';
+import {guideFor} from './market-plan.mjs?v=320';
 import {sensitivity} from './sensitivity.mjs?v=319';
 
 const HOUR=3600000, EPS=1e-8;
@@ -112,6 +114,8 @@ export function optimize(r,{
   const initial=evaluate(original),after=evaluate(weakened),actual=evaluate(current),stay=evaluate(pool);
   const result={day,horizon,budget,initial,after,actual,stay,locked,eligible:market.size,
     plans:[],count:0,approximate:false};
+  const candidates=[...market.values()];
+  result.scout=scout({pool,market:maxBuys?candidates:[],budget,stay,evaluate,byId,day,horizon});
   if(fixedCost>limit){
     result.message=fixed.length?'Los fichajes fijos superan el presupuesto disponible.':'Falta saldo para respetar la reserva.';
     return result;
@@ -233,7 +237,8 @@ export function optimize(r,{
     chosen.add(s);
     const plan=materialize(s);
     const outlook=test(squad(s.adds,s.sold),plan,initial);
-    result.plans.push({title,...plan,outlook,bidLimits:bidLimits(s)});
+    const guide=guideFor({plan,market:candidates,pinned,day,evaluate,squad,byId,estimates:engine.estimates});
+    result.plans.push({title,...plan,outlook,guide,bidLimits:bidLimits(s)});
   }
   add('Recomendado',preferred);
   add('Máximo rendimiento',top);

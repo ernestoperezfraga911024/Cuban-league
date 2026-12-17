@@ -1,5 +1,5 @@
 import {projectMarket} from './future.mjs?v=319';
-import {mountFuture} from './future-controls.mjs?v=319';
+import {mountFuture} from './future-controls.mjs?v=320';
 import {movements,optionsFor,scenario} from './market-scenario.mjs?v=319';
 import {mountRecord} from './market-record.mjs?v=317';
 import {icon} from './views.mjs?v=293';
@@ -19,7 +19,7 @@ const goals=[['chart','Mejorar equipo'],['swap','Recuperar bajas'],['shirt','Ven
 function sheet(doc,name){
   if(doc.getElementById(name))return;
   const link=doc.createElement('link');
-  link.id=name;link.rel='stylesheet';link.href=new URL('./'+name+'.css?v=319',import.meta.url).href;
+  link.id=name;link.rel='stylesheet';link.href=new URL('./'+name+'.css?v=320',import.meta.url).href;
   doc.head.append(link);
 }
 
@@ -37,6 +37,7 @@ export function mount(host,r,ui){
   const own=list(r.own);
   const periods=[5,1,3,10].filter((v,i,a)=>!a.slice(0,i).some(q=>Math.min(v,39-r.round.day)===Math.min(q,39-r.round.day)));
   let manual=false,reading=r.participantId===1?ui.reading:null,goal=0,limit=10;
+  let replacementSlots=0,hasPlan=false,previous=null;
   let worker=null,version=0,rerun=false,delay,boundary,active=false;
   host.innerHTML=`
     <div class="mi-head"><div><h3>Mercado inteligente</h3><small>J${r.round.day} · Actualizado ${time(r.capturedAt)}</small></div>
@@ -96,6 +97,8 @@ export function mount(host,r,ui){
       <small data-mi="cutoff"></small>
       <div class="mi-status" data-mi="status" role="status"></div>
     </div>
+    <button type="button" data-mi="undoTrial" hidden>Volver a mi búsqueda</button>
+    <div data-mi="notice" role="status" hidden></div>
     <div class="mi-output" data-mi="out"></div>
     <div data-mi="record"></div>
     <details class="mi-fold"><summary>${icon('info')} Cómo se comparan los planes</summary>
@@ -109,6 +112,9 @@ export function mount(host,r,ui){
   const check=k=>el(k).checked;
   const save=mountRecord(el('record'),{...ui,r});
   let projected;
+  function notify(text){
+    el('notice').textContent=text;el('notice').hidden=!text;
+  }
   const controls=mountFuture(el('future'),r,{escape,signal,onChange:()=>{projected=null;changed();}});
   function view(){
     return projected??=projectMarket(r,{...ui.packet,season:market.season,...controls.read()});
@@ -133,7 +139,7 @@ export function mount(host,r,ui){
     if(s.error)return s;
     const {r:source,...settings}=s;
     return {r:source,options:{...settings,keep,offers,bids,pinned:[...fixed.keys()],excluded:[...s.excluded,...blocked],
-      source:value('source'),sell:check('sell'),maxBuys:fixed.size&&check('exact')?fixed.size:3,horizon:+value('horizon'),now:Date.now()}};
+      source:value('source'),sell:check('sell'),maxBuys:replacementSlots|| (fixed.size&&check('exact')?fixed.size:3),horizon:+value('horizon'),now:Date.now()}};
   }
   function movementsView(){
     const selected=[...changes.values()];
@@ -216,11 +222,12 @@ export function mount(host,r,ui){
     movementsView();refreshMoney();
   }
   function cancel(){
-    clearTimeout(delay);version++;
+    hasPlan=false;clearTimeout(delay);version++;
     worker?.terminate();worker=null;
     active=false;el('run').disabled=false;el('out').replaceChildren();el('status').textContent='';
   }
   function changed(immediate=false){
+    replacementSlots=0;el('notice').hidden=true;
     cancel();limit=10;refreshMoney();
     if(rerun||immediate)delay=setTimeout(()=>run(false),immediate?30:500);
   }
@@ -229,17 +236,98 @@ export function mount(host,r,ui){
     const next=[r.round.start,r.round.cutoff,r.capturedAt+86400000,r.scoredAt+604800000,reading?.at+43200000]
       .filter(t=>Number.isFinite(t)&&t>now).sort((a,b)=>a-b)[0];
     if(boundary&&now>=boundary){
+      const reroute=boundary===r.round.cutoff&&hasPlan&&now<r.round.start;
+      const state=reroute?refresh.snapshot():null;
       cancel();rerun=false;
       el('status').textContent='Han cambiado los plazos o la vigencia de los datos. Vuelve a calcular.';
+      if(state)refresh.restore(state);
     }
     if(reading&&now>=reading.at+43200000){reading=null;if(!manual)cashReading();}
     boundary=next;refreshMoney();
   }
+  // State never leaves this open profile. Refresh only a completed comparison.
+  // Reuse manual inputs, but always reread the actual roster and live cash.
+  refresh.snapshot=(forTrial=false)=>{
+    if((!hasPlan&&!forTrial)||signal.aborted)return null;
+    const ownIds=r.own.map(p=>p.id);
+    const protect=ownIds.map((id,i)=>({id,keep:host.querySelector('[data-keep="'+i+'"]').checked,
+      offer:host.querySelector('[data-offer="'+i+'"]').value,prior:r.own[i].value}));
+    return {id:r.participantId,day:r.round.day,goal,protect,manual,cash:value('cash'),
+      income:value('income'),reserve:value('reserve'),horizon:value('horizon'),source:value('source'),
+      sell:check('sell'),prior:check('prior'),rewind:check('rewind'),exact:check('exact'),replacementSlots,
+      moves:[...changes.values()].map(m=>({...m})),blocked:[...blocked],future:controls.read(),
+      fixed:[...fixed].map(([id,bid])=>({id,bid,source:players.get(id)?.ownerId,prior:players.get(id)?.cost}))};
+  };
+  refresh.restore=(state,undo=false)=>{
+    if(!state||signal.aborted||state.id!==r.participantId||state.day!==r.round.day)return;
+    if(state.moves.some(m=>!players.has(m.id))||state.protect.length!==r.own.length||state.protect.some(t=>!players.get(t.id)?.own)){
+      notify('Cambió tu plantilla. Revisa el saldo y las operaciones antes de comparar de nuevo.');
+      return;
+    }
+    cancel();changes.clear();blocked.clear();fixed.clear();
+    const unavailable=[];
+    for(const m of state.moves)changes.set(m.id,{...m});
+    for(const id of state.blocked)if(players.has(id))blocked.add(id);
+    for(const k of ['income','reserve','horizon','source'])el(k).value=state[k];
+    for(const k of ['sell','prior','rewind','exact'])el(k).checked=state[k];
+    if(state.manual){manual=true;el('cash').value=state.cash;}
+    else cashReading();
+    for(const [index,p] of r.own.entries()){
+      const t=state.protect.find(x=>x.id===p.id);
+      host.querySelector('[data-keep="'+index+'"]').checked=t.keep;
+      host.querySelector('[data-offer="'+index+'"]').value=euros(t.offer)===t.prior?amount(p.value):t.offer;
+    }
+    controls.restore(state.future);projected=null;
+    for(const item of state.fixed){
+      const p=players.get(item.id);
+      const replay=p?.own&&state.rewind&&changes.get(p.id)?.kind==='in';
+      const closed=!p?.free&&Date.now()>=r.round.cutoff;
+      if(!p||!ready(p)||closed||(!replay&&(!p.cost||p.ownerId!==item.source))){
+        unavailable.push(p?.name||'Fichaje anterior');
+        if(p)blocked.add(item.id);
+        continue;
+      }
+      fixed.set(p.id,replay?changes.get(p.id).amount:p.free&&item.bid!==item.prior?item.bid:p.cost);
+    }
+    if(!undo){
+      // Release only a pin whose quote rose beyond the available funds.
+      // Never increase a manual bid or spend the reserve to rescue a plan.
+      const {options}=inputs();
+      if(options){
+        const extra=options.sell?Math.max(0,...options.pool.filter(q=>!options.keep.includes(q.id))
+          .map(q=>options.offers.get(q.id)??q.value)):0;
+        let shortfall=[...fixed.values()].reduce((n,x)=>n+x,0)-options.budget-extra;
+        const raised=state.fixed.filter(x=>fixed.get(x.id)>x.bid)
+          .sort((a,b)=>(fixed.get(b.id)-b.bid)-(fixed.get(a.id)-a.bid));
+        for(const item of raised){
+          if(shortfall<=0)break;
+          unavailable.push(players.get(item.id).name);
+          shortfall-=fixed.get(item.id);fixed.delete(item.id);blocked.add(item.id);
+        }
+      }
+    }
+    if(unavailable.length)el('exact').checked=false;
+    replacementSlots=state.replacementSlots||(state.exact&&unavailable.length?state.fixed.length:0);
+    goalView(state.goal);el('catalog').open=false;
+    if(!manual&&!reading&&state.cash){
+      notify('Falta el nuevo saldo. Compruébalo antes de recalcular.');return;
+    }
+    notify(unavailable.length?'Cambio de mercado. Buscamos un plan B sin '+unavailable.join(', ')+'.':undo?'Se restauró tu búsqueda anterior.':
+      'Mercado actualizado. Volvemos a evaluar el plan con los datos nuevos.');
+    if(undo)el('notice').scrollIntoView?.({block:'start'});
+    rerun=true;delay=setTimeout(()=>run(false),30);
+  };
   function exclude(id){
     blocked.add(id);fixed.delete(id);el('exact').checked=false;
     movementsView();changed(true);
   }
-  function edit(p){
+  function endTrial(){previous=null;el('undoTrial').hidden=true;}
+  function tryPlan(p){
+    previous??=refresh.snapshot(true);
+    el('undoTrial').hidden=!previous;
+    edit(p,true);
+  }
+  function edit(p,trial=false){
     fixed.clear();p.adds.forEach(q=>fixed.set(q.id,q.cost));
     if(p.sold){
       changes.set(p.sold.id,{id:p.sold.id,kind:'sale',amount:p.income});
@@ -247,7 +335,9 @@ export function mount(host,r,ui){
     }
     el('exact').checked=!!fixed.size;
     goalView(3);el('catalog').open=false;
-    changed();el('fixed').scrollIntoView?.({block:'center'});
+    changed(trial);
+    if(trial&&previous)el('undoTrial').scrollIntoView?.({block:'start'});
+    else el('fixed').scrollIntoView?.({block:'center'});
   }
   async function run(move=true){
     if(active||signal.aborted)return;
@@ -259,20 +349,21 @@ export function mount(host,r,ui){
     const show=async o=>{
       if(signal.aborted||ticket!==version)return;
       if(o.error){el('status').textContent=o.error;return;}
-      const {showResults}=await import('./market-results.mjs?v=319');
+      const {showResults}=await import('./market-results.mjs?v=320');
       if(signal.aborted||ticket!==version)return;
       if(boundary&&Date.now()>=boundary){refresh();return;}
       el('status').textContent='';
       const names=kinds=>[...changes.values()].filter(m=>kinds.includes(m.kind)).map(m=>players.get(m.id).name).join(' y ');
       o.lostNames=names(['out','loss']);o.gainedNames=names(['in']);o.rewind=check('rewind');
       o.samePool=options.current.length===options.pool.length&&options.current.every(p=>options.pool.includes(p));
-      showResults(el('out'),o,{...ui,r:source,now:options.now,exclude,edit,save:(plan,initial)=>{
+      hasPlan=o.plans.length>0;
+      showResults(el('out'),o,{...ui,r:source,now:options.now,exclude,edit,tryPlan,save:(plan,initial)=>{
         if(save(plan,initial))el('status').textContent='Descarga solicitada. Abre el archivo después en «Revisar un plan guardado».';
       }});
       if(move&&!host.hidden)el('out').scrollIntoView?.({block:'start',behavior:'instant'});
     };
     const local=async()=>{
-      const {optimize}=await import('./optimizer.mjs?v=319');
+      const {optimize}=await import('./optimizer.mjs?v=320');
       if(!signal.aborted&&ticket===version)await show(optimize(source,options));
     };
     const done=()=>{
@@ -282,7 +373,7 @@ export function mount(host,r,ui){
     const fail=()=>{if(ticket===version&&!signal.aborted)el('status').textContent='No se pudo comparar. Pulsa Actualizar y vuelve a intentarlo.';};
     try{
       if(typeof Worker==='function'){
-        const job=worker=new Worker(new URL('./market-worker.mjs?v=319',import.meta.url),{type:'module'});
+        const job=worker=new Worker(new URL('./market-worker.mjs?v=320',import.meta.url),{type:'module'});
         job.onmessage=e=>show(e.data).catch(fail).finally(done);
         job.onerror=e=>{e.preventDefault();job.terminate();local().catch(fail).finally(done);};
         job.postMessage({r:source,options});
@@ -300,9 +391,11 @@ export function mount(host,r,ui){
     if(!b||el('out').contains(b)||el('record').contains(b))return;
     const {mi,goal:target,batch,hist,allow,pin,unpin,undo}=b.dataset;
     if(mi==='run'){void run();return;}
+    if(mi==='undoTrial'&&previous){const state=previous;endTrial();refresh.restore(state,true);return;}
     if(mi==='more'){limit+=10;browse();return;}
     if(target!==undefined){goalView(+target);return;}
     if(mi==='reset'){
+      endTrial();replacementSlots=0;el('notice').hidden=true;
       cancel();rerun=false;controls.reset();projected=null;fixed.clear();blocked.clear();changes.clear();cashReading();
       for(const k of ['reserve','income'])el(k).value='0';
       for(const k of ['source','horizon','pos'])el(k).selectedIndex=0;
