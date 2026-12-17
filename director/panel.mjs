@@ -1,4 +1,4 @@
-import {purchases} from './purchases.mjs?v=300';
+import {mount as marketPanel} from './market-intelligence.mjs?v=317';
 import {outlook} from './market-view.mjs?v=300';
 import {dailyReview,readReviews} from './daily.mjs?v=311';
 import {statusFor,changedXI} from './review-status.mjs?v=311';
@@ -9,10 +9,10 @@ import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,p
 import {breakdown,comparison,equation} from './insights.mjs?v=288';
 import {pitch,playerReport} from './pitch.mjs?v=313';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros,budget} from './core.mjs?v=313';
+import {prepare,analyze,euros} from './core.mjs?v=313';
 import {styles,coach,coachAvailable} from './coach.mjs?v=288';
 
-import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice,purchaseAdvice} from './advice.mjs?v=300';
+import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=300';
 
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
@@ -96,11 +96,10 @@ const markup=participant=>`
   </details>
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
-    <button type="button" data-view="deals">Cláusulas</button><button type="button" data-view="free">Libres</button>
-    <button type="button" data-view="transfers">Fichajes</button>
+    <button type="button" data-view="transfers">Mercado</button>
     <button type="button" data-view="challenge">Desafío</button>
   </div>
-  <section class="dt" data-area="transfers" hidden></section>
+  <section class="mi" data-area="transfers" hidden></section>
   <section class="dc" data-area="challenge" hidden></section>
   <section class="dd-coach" data-area="coach" hidden>
     <div><b id="dd-style-title">Estilo del entrenador</b><span data-text="projection"></span></div>
@@ -109,19 +108,6 @@ const markup=participant=>`
     </div>
     <div role="status" aria-atomic="true"><span data-text="goal"></span><span data-text="difference"></span></div>
   </section>
-  <div data-area="funds" hidden>
-    <div class="dd-options"><small data-text="reading"></small>
-      ${participant?'':'<button type="button" data-act="auto" hidden>Usar saldo de Mister</button>'}</div>
-    <div class="dd-fields">
-      <label>Saldo (M)<span class="dd-signed"><button type="button" data-act="sign" aria-label="Cambiar signo del saldo">±</button>
-      <input aria-label="Saldo actual en millones" inputmode="decimal" autocomplete="off" placeholder="0" data-field="balance"></span></label>
-      <label>Por cobrar (M)<input inputmode="decimal" autocomplete="off" value="0" data-field="income"></label>
-      <label>Reserva (M)<input inputmode="decimal" autocomplete="off" value="0" data-field="reserve"></label>
-    </div>
-    <div data-text="net" aria-live="polite"></div>
-    <div class="dd-options"><label>Posición <select data-field="position"><option value="">Todas</option><option>PT</option><option>DF</option><option>MC</option><option>DL</option></select></label>
-      <button type="button" data-act="clear">Limpiar</button></div>
-  </div>
   <div data-text="scenario" role="status"></div>
   <div data-area="output"></div>
   <div data-area="tools">
@@ -145,17 +131,17 @@ const markup=participant=>`
     <p>Si es duda limitamos la estimación al 50 %. Para capitán se requieren dos puntuaciones, al menos un 60 % y ninguna duda médica. Lesionados, sancionados o con 0 % quedan fuera.</p>
     <p>Equilibrado usa la proyección de puntos. Para ordenar a cada futbolista y su bono, los otros estilos combinan un 70 % de esa proyección con un 30 % de la media de su peor cuarto de escenarios (Conservador) o del mejor (Agresivo). Los puntos que ves siempre son la proyección original. El estilo solo afecta al once y al capitán. Se recuerda en este navegador para tu perfil y esta jornada.</p>
     <p>Las simulaciones de riesgo usan la frecuencia de salir de inicio y, en caso de suplencia, la de entrar o quedarse sin jugar. Añadimos tres casos de referencia para estabilizar cada grupo. Comparamos las notas posibles de forma independiente, sin modelar lesiones de última hora ni relaciones entre compañeros. El riesgo de ausencia debe revisarse antes del cierre.</p>
-    <p>Comparamos ${participant?'los esquemas utilizados en la liga':'tus esquemas anteriores'} con el mejor capitán antes y después de cada fichaje individual. Para aconsejar una compra pedimos un punto de mejora acumulada, dos puntuaciones y al menos un 70 % de titularidad publicada. Comparamos hasta cinco jornadas, con un once y capitán por jornada. Para los partidos posteriores ponderamos la previsión actual al 75 % y la frecuencia de titularidad de la temporada al 25 %. Ajustamos el rendimiento según el rival y la localía. La variación media mide la regularidad de sus notas. Los precios de jugadores libres son referencias. Verifica subasta y protección en Mister.</p>
+    <p>Mercado compara el once y el capitán por jornada con los esquemas observados en la liga. Para las jornadas posteriores combina un 75 % de la previsión actual y un 25 % de las titularidades observadas, con ajustes por rival y localía. Los precios de los libres son orientativos.</p>
     <p>Los goles de LaLiga se comparan por campo con la media de la competición. Sirven para valorar el partido y no se suman como puntos adicionales.</p>
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
   </details></div>`;
 
 export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,readUpdates,onWeek}){
   const {signal}=visit;
-  let result,base,mode='captains',funds,limit=10,loading=false,timer;
+  let result,base,mode='captains',loading=false,timer;
   let daily=null,bans=null,reviewData={},reviewTimer,reviewRequest,due=0;
   const statusEnabled=typeof readUpdates==='function';
-  let reading=null,venues=null,manual=false,original;
+  let reading=null,venues=null,original;
   let duel=false,duelIds=[];
   let style='balanced',styleDay;
   const styleKey='cuban-league:coach:2026-27:'+(participant?.id??1);
@@ -239,17 +225,16 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(record.parentElement!==extras)area('price').before(record);
     panel.dataset.mode=mode;
     for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===mode));
-    area('funds').hidden=challenge.hidden=coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
+    challenge.hidden=coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
     transfers.hidden=false;
     if(planner){refreshPlan?.();return;}
-    const task=planner=new AbortController();
+    const task=planner=new panel.ownerDocument.defaultView.AbortController();
     transfers.textContent='Preparando las opciones de fichaje…';
     try{
-      const ui=await import('./transfers.mjs?v=300');
-      if(task.signal.aborted)return;
       // Rebuild from observed market values if the pitch has hypothetical prices.
       const originalMarket=prices.size?analyze(base):original;
-      refreshPlan=ui.mount(transfers,originalMarket,{signal:task.signal,escape,portrait,time});
+      refreshPlan=marketPanel(transfers,originalMarket,{signal:task.signal,escape,portrait,time,reading,market:archive.capture,packet:archive,rows:archive.rows,
+        playerRow:(p,funds)=>row(p,p.free?'free':'deals',funds,venues)});
     }catch{
       if(!task.signal.aborted){
         task.abort();planner=null;
@@ -293,7 +278,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     mode='challenge';duel=false;duelIds=[];
     panel.dataset.mode=mode;
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
-    area('funds').hidden=coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
+    coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
     challenge.hidden=false;
     challenge.after(record);
     if(session)return;
@@ -345,11 +330,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   const player=()=>result.own.find(p=>p.id===field('player').value);
   function priceInput(){field('value').value=String(player().price/1e6).replace('.',',');}
-  function useReading(){
-    manual=false;
-    field('balance').value=reading?String(reading.value/1e6).replace('.',','):'';
-    field('income').value='0';
-  }
   function render(){
     if(signal.aborted)return;
     showStatus();
@@ -371,26 +351,17 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const {round,own}=original;
     const now=Date.now();
     if(now>=round.start){void load(true);return;}
-    if(reading&&now>=reading.at+12*hour){reading=null;if(!manual)useReading();}
     if(venues&&now>=venues.at+7*24*hour)venues=null;
-    if(!participant)find('act="auto"').hidden=!reading||!manual;
-    const margin=manual?0:reading?.margin||0;
-    message('reading',participant?'Saldo manual · Se borra al cerrar el Director.':manual?'Simulación manual':reading?(margin?'Saldo aproximado de Mister':'Saldo de Mister')+' · '+time(reading.at)+' Miami'+
-      (margin?'. Descuento '+euro(margin)+' del presupuesto por redondeo. Puedes escribir el saldo exacto.':''):
-      'Sin saldo verificado. Puedes introducirlo manualmente.');
-    const buy=['free','deals'].includes(mode);
-    area('funds').hidden=!buy;
-    const price=area('price');
-    price.hidden=buy;
+    area('price').hidden=false;
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
     const simulated=own.filter(p=>p.price!==p.value);
     message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
-    const report=buy?null:dailyReview(original,daily,now);
+    const report=dailyReview(original,daily,now);
     const useDaily=report?.applied&&!simulated.length&&style==='balanced';
     const reference=useDaily?report.applied:original;
-    result=buy?original:coach(reference,style,original);
-    coachBox.hidden=buy;
-    if(!buy)showStyle(reference);
+    result=coach(reference,style,original);
+    coachBox.hidden=false;
+    showStyle(reference);
     const {xi,draft,captains}=result;
     const plan=xi||draft;
     if(captains.length<2)duel=false;
@@ -417,61 +388,10 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       (venues?'<small>Goles · <a href="https://www.laliga.com/laliga-easports/clasificacion" target="_blank" rel="noreferrer">LaLiga</a> · '+time(venues.at)+' Miami</small>':'<small>Sin datos recientes de goles por campo.</small>');
     if(draft)html+='<p class="dd-alert">Once incompleto · '+draft.lineup.length+'/11 disponibles. Para un '+escape(draft.formation)+
       ' necesitas '+draft.gaps.map(pos=>({PT:'un portero',DF:'un defensa',MC:'un medio',DL:'un delantero'})[pos]).join(' · ')+
-      '. Revisa Cláusulas o Libres.</p>';
+      '. Revisa Mercado.</p>';
     if(!result.scoredAt)html+='<p class="dd-alert">Sin fichas privadas de Mister. Cálculo anterior con los onces publicados, ponderado por la probabilidad de ser titular.</p>';
     else if(result.scoredAt+7*86400000<now)html+='<p class="dd-alert">La última lectura de puntos tiene más de una semana. Comprueba si hay resultados nuevos.</p>';
-    if(buy){
-      const balance=euros(field('balance').value),income=euros(field('income').value),reserve=euros(field('reserve').value);
-      funds=budget(balance===null?null:balance-margin,income,reserve);
-      if(funds)funds.margin=margin;
-      message('net',funds?'Disponible hoy '+euro(Math.max(0,balance-margin-reserve))+(income?' · Tras cobrar '+euro(funds.available):''):
-        field('balance').value?'Revisa las cantidades. Cobro y reserva deben ser positivos o cero.':'Escribe tu saldo en millones. Usa ± si tienes deuda.');
-      if(!funds){showOutput(html);area('sources').innerHTML=source;return;}
-      const free=mode==='free';
-      const {list:shown,pick:choice,stale,locked,view}=purchases(result,funds,free,now,field('position').value);
-      const pending=shown.find(p=>p.probability===null&&!p.unlistedBy&&p.gain>=1&&p.scores.length>=2&&p.chance>0);
-      const advice=locked?'Plazo cerrado':stale?'Revisa los precios':choice&&choice.planGain==null?'Completar con '+escape(choice.name):!xi?'Once incompleto':!view.comparable?'Proyección incompleta':
-        choice?(free?'Vigilar a ':'Estudiar a ')+escape(choice.name):pending?'Esperar a los pronósticos':'Conservar el saldo';
-      html+=`<div class="dd-verdict"><b>${advice}</b><small>${shown.length} ${free?'libres por valor de mercado':'cláusulas dentro del presupuesto'} · ${view.horizon} ${view.horizon===1?'jornada':'jornadas'}${choice?.planGain!=null?' · '+added(choice.planGain)+' pts al once':''}</small></div>`;
-      if(draft&&!locked&&!stale){
-        const fills=shown.filter(p=>p.completes);
-        if(fills.length)html+='<p class="dd-note">'+fills.length+' opciones para completar el once. Comprueba el pronóstico antes de fichar.</p>';
-        else html+='<p class="dd-note">Con estos filtros no hay un solo fichaje que complete tu once.</p>';
-      }
-      if(choice&&choice.planGain==null){
-        html+=explain([['Cobertura','Con '+choice.name+' hay once en las '+view.horizon+' jornadas y se estiman '+num(choice.teamTotal)+' puntos totales. Sin él no hay once proyectable en todas, por eso no se calcula una ganancia.']]);
-      }else if(choice){
-        const lines=purchaseAdvice(choice,funds,venues);
-        if(view.horizon>1)lines.splice(1,0,['A '+view.horizon+' jornadas','El once ganaría '+num(choice.planGain)+' puntos acumulados frente a mantener la plantilla, incluido el brazalete.']);
-        html+=explain(lines);
-      }
-      if(!choice&&xi&&!view.comparable)html+='<p class="dd-note">Faltan datos para comparar dos onces completos en todas las jornadas. Se muestran estimaciones individuales, sin atribuir una ganancia al equipo.</p>';
-      if(!choice&&!locked&&!stale&&xi&&view.comparable&&pending){
-        html+=explain([['A quién seguiría',pending.name+' podría mejorar tu once en '+num(pending.gain)+
-          ' puntos. Antes de gastar '+euro(pending.cost)+', esperaría a saber si saldrá de inicio.'],['El partido',matchup(pending,venues)]]);
-      }else if(!choice&&!locked&&!stale&&xi&&view.comparable&&shown.some(p=>p.gain>=1)){
-        html+='<p class="dd-note">Sin una mejora acumulada verificable y suficiente, esperaría antes de gastar.</p>';
-      }
-      if(!shown.length&&!locked&&!stale&&xi){
-        const nearest=view.deals.filter(p=>p.free===free&&p.planGain>=1&&p.probability>=70&&p.scores.length>=2&&
-          p.chance>=.7&&(!field('position').value||p.position===field('position').value)).sort((a,b)=>a.cost-b.cost)[0];
-        if(nearest)html+='<p class="dd-note">Para llegar a '+escape(nearest.name)+' te faltarían '+
-          euro(nearest.cost-funds.net+reserve)+'. Mejoraría el once en '+num(nearest.planGain)+' puntos en el periodo.</p>';
-      }
-      if(!choice&&!locked&&!stale&&xi&&view.comparable&&shown.length&&!pending&&!shown.some(p=>p.gain>=1)){
-        html+='<p class="dd-note">Ninguna opción con datos suficientes mejora el once en un punto acumulado.</p>';
-      }
-      const loneForward=own.filter(p=>p.position==='DL');
-      if(loneForward.length===1&&!free&&!field('position').value&&!shown.some(p=>p.position==='DL')){
-        html+='<p class="dd-note">'+escape(loneForward[0].name)+' es tu único delantero. No hay cláusulas de DL en este presupuesto. Revisa Libres.</p>';
-      }
-      if(funds.net<0)html+='<p class="dd-alert">'+(margin?'Con el margen de redondeo te faltarían ':'Aún te faltan ')+euro(-funds.net)+' para salir de números rojos.</p>';
-      else if(income>0)html+='<p class="dd-alert">Hoy tienes '+(margin?'aproximadamente ':'')+euro(balance)+'. Espera al ingreso antes de contar con él.</p>';
-      html+='<p class="dd-note">'+(free?'Sin propietario en la captura. La subasta y el precio final pueden variar.':
-        'Cierre '+time(round.cutoff)+' en Miami. Verifica la protección en Mister.')+'</p>';
-      html+=shown.slice(0,limit).map(p=>row(p,mode,funds,venues)).join('');
-      if(shown.length>limit)html+='<button type="button" data-act="more">Ver más fichajes</button>';
-    }else if(mode==='team'){
+    if(mode==='team'){
       const bench=own.filter(p=>!plan?.lineup.includes(p));
       const benchRows=bench.map(p=>row(p,mode,null,venues)).join('');
       if(plan){
@@ -547,7 +467,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     area('sources').replaceChildren();
     clearTimeout(timer);
     message('week','Actualizando…');message('source','');message('scenario','');
-    coachBox.hidden=area('funds').hidden=area('price').hidden=tabs.hidden=true;
+    coachBox.hidden=area('price').hidden=tabs.hidden=true;
     panel.append(extras);
     output.replaceChildren();
     const reload=find('act="refresh"');
@@ -567,7 +487,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       ]);
       if(signal.aborted)return;
       const now=Date.now(),round=upcoming(context.forecasts,now,facts?.calendar);
-      archive={rows,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
+      archive={capture,rows,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
       for(const button of tabs.children)button.disabled=!round&&button.dataset.view!=='challenge';
       reviewData=updates||{};
       if(!round){
@@ -593,10 +513,8 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
           style=styles.find(s=>saved===styleDay+':'+s.id)?.id||'balanced';
         }catch{} // A blocked storage API still allows in-memory switching.
       }
-      const previous=reading;
       reading=participant?null:balanceReading(facts,result.capturedAt,now);
       venues=venueContext(facts,now);
-      if(!manual&&(reading?.at!==previous?.at||reading?.value!==previous?.value))useReading();
       if(!result.own.length)throw Error('no_roster');
       field('player').innerHTML=result.own.map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+'</option>').join('');
       priceInput();
@@ -616,10 +534,6 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(document.hidden)output.querySelector('.dd-report[open]')?.close();
     else if(statusEnabled&&Date.now()>=due)void checkReview();
     else if(result)render();
-  },{signal});
-  panel.addEventListener('input',event=>{
-    if(event.target.dataset.field==='balance')manual=true;
-    if(['balance','income','reserve','position'].includes(event.target.dataset.field)){limit=10;render();}
   },{signal});
   panel.addEventListener('change',event=>{
     const side=event.target.dataset.side;
@@ -688,16 +602,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       tabs.scrollIntoView?.({block:'start'});
       return;
     }
-    if(view){mode=view;limit=10;duel=false;duelIds=[];}
-    if(!participant&&act==='auto'&&reading)useReading();
-    if(act==='sign'){
-      manual=true;
-      const input=field('balance');
-      input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value.replace(/^\+/,'');
-      input.focus();
-    }
-    if(act==='clear'){manual=true;field('balance').value='';field('income').value=field('reserve').value='0';}
-    if(act==='more')limit+=10;
+    if(view){mode=view;duel=false;duelIds=[];}
     if(act==='restore'||act==='apply'){
       if(act==='restore')prices.clear();
       else{
@@ -709,7 +614,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     render();
   },{signal});
-  signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(reviewTimer);reviewRequest?.abort();resetChallenge();resetTransfers();original=result=base=reading=venues=funds=null;prices.clear();panel.replaceChildren();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(reviewTimer);reviewRequest?.abort();resetChallenge();resetTransfers();original=result=base=reading=venues=null;prices.clear();panel.replaceChildren();},{once:true});
   void load();
   return checkReview;
 }

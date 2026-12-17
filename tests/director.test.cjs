@@ -179,6 +179,14 @@ test('solo una identidad verificada con permiso de servidor abre el piloto',asyn
     assert.equal(await authorized(client,visit.signal),false);
   }
 });
+function browseClauses(el){
+  const find=k=>el.querySelector('[data-mi='+k+']');
+  assert.equal(find('within').checked,true);
+  find('catalog').open=true;
+  find('source').value='clause';
+  find('source').dispatchEvent(new el.ownerDocument.defaultView.Event('change',{bubbles:true}));
+  return ()=>find('players').querySelectorAll('.dd-row').length;
+}
 test('la vista no envía el saldo, se recalcula localmente y se borra al cerrar',async t=>{
   const dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'});
   const w=dom.window;
@@ -196,17 +204,21 @@ test('la vista no envía el saldo, se recalcula localmente y se borra al cerrar'
   start(el,{visit,config:{url:'https://example.test',publishableKey:'test'},verify:async()=>true,
     market:{read:async()=>input.market},points:{readRows:async()=>input.rows,snapshot:()=>({model:input.model})},
     catalog:()=>input.catalog});
-  await new Promise(resolve=>setImmediate(resolve));
+  await t.waitFor(()=>assert.equal(el.dataset.mode,'captains'),{timeout:5000});
   assert.equal(requests.length,3);
-  el.querySelector('[data-view=deals]').click();
+  assert.deepEqual([...el.querySelectorAll('.dd-tabs [data-view]')].map(b=>b.dataset.view),
+    ['captains','team','transfers','challenge']);
+  assert.equal(el.querySelector('[data-view=deals],[data-view=free]'),null);
+  el.querySelector('[data-view=transfers]').click();
+  const matches=browseClauses(el);
   const fill=(id,value)=>{
     const field=el.querySelector('[data-field='+id+']');
     field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}));
   };
   fill('balance','-2,5');fill('income','5,5');fill('reserve','0,5');
-  assert.equal(el.querySelectorAll('.dd-row').length,2);
+  assert.equal(matches(),2);
   fill('reserve','0,500001');
-  assert.equal(el.querySelectorAll('.dd-row').length,0);
+  assert.equal(matches(),0);
   assert.equal(requests.length,3);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
@@ -274,29 +286,38 @@ test('el saldo automático admite simulaciones, evita contar un ingreso dos vece
     return {status:'ok',observedAt:input.market.capturedAt,marketAt:input.market.capturedAt,balance:amount};
   };
   const el=w.document.querySelector('#panel'),find=sel=>el.querySelector(sel);
-  const wait=()=>new Promise(resolve=>setImmediate(resolve));
+  const refresh=async()=>{
+    const prior=find('[data-mi=cash]');
+    find('[data-act=refresh]').click();
+    await t.waitFor(()=>assert.ok(!prior.isConnected&&find('[data-mi=cash]')&&!find('[data-act=refresh]').disabled),
+      {timeout:5000});
+  };
   start(el,{visit,readPrivate,config:{url:'https://example.test',publishableKey:'test'},verify:async()=>true,
     market:{read:async()=>input.market},points:{readRows:async()=>input.rows,snapshot:()=>({model:input.model})},
     catalog:()=>input.catalog});
-  await wait();find('[data-view=deals]').click();
-  const balance=find('[data-field=balance]'),income=find('[data-field=income]');
-  assert.equal(balance.value,'-2,687001');
+  await t.waitFor(()=>assert.equal(el.dataset.mode,'captains'),{timeout:5000});
+  find('[data-view=transfers]').click();
+  const balance=()=>find('[data-mi=cash]'),income=()=>find('[data-mi=income]');
+  assert.equal(balance().value,'-2,687001');
   const set=(field,value)=>{field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}));};
-  set(balance,'5');assert.equal(find('[data-act=auto]').hidden,false);
-  find('[data-act=auto]').click();assert.equal(balance.value,'-2,687001');
-  set(income,'5,687001');assert.match(find('[data-text=net]').textContent,/3.000.000/);
+  set(balance(),'5');assert.equal(find('[data-act=auto]').hidden,false);
+  find('[data-act=auto]').click();assert.equal(balance().value,'-2,687001');
+  set(income(),'5,687001');assert.match(find('[data-text=net]').textContent,/3\.000\.000/);
   assert.equal(count,1);assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   amount=3000000;
-  find('[data-act=refresh]').click();await wait();
-  assert.equal(balance.value,'3');assert.equal(income.value,'0');
-  amount='rounded';find('[data-act=refresh]').click();await wait();
-  assert.equal(balance.value,'-2,6');assert.match(find('[data-text=reading]').textContent,/aproximado/);
-  set(income,'5,1');assert.equal(el.querySelectorAll('.dd-row').length,0);
-  assert.match(find('[data-text=net]').textContent,/2.400.000/);
-  set(balance,'-2,6');assert.equal(el.querySelectorAll('.dd-row').length,2);
+  await refresh();
+  assert.equal(balance().value,'3');assert.equal(income().value,'0');
+  amount='rounded';await refresh();
+  assert.equal(balance().value,'-2,6');assert.match(find('[data-text=reading]').textContent,/aproximado/);
+  const matches=browseClauses(el);
+  set(income(),'5,1');assert.equal(matches(),0);
+  assert.match(find('[data-text=net]').textContent,/2\.400\.000/);
+  set(balance(),'-2,6');assert.equal(matches(),2);
   find('[data-act=auto]').click();
-  amount=null;find('[data-act=refresh]').click();await wait();
-  assert.equal(balance.value,'');assert.match(find('[data-text=reading]').textContent,/Sin saldo verificado/);
+  assert.equal(matches(),0);
+  amount=null;await refresh();
+  assert.equal(balance().value,'');assert.match(find('[data-text=reading]').textContent,/Sin saldo verificado/);
+  assert.equal(count,4);
   visit.abort();assert.equal(el.textContent,'');
 });
 

@@ -10,6 +10,20 @@ const {simulate}=require('../director/simulate.mjs');
 
 const config={url:'https://example.test',publishableKey:'public'};
 const now=Date.parse('2026-12-16T14:00Z');
+function showMarket(el,source){
+  const find=s=>el.querySelector(s);
+  assert.equal(find('[data-view=transfers]').textContent,'Mercado');
+  assert.equal(find('[data-view=free],[data-view=deals]'),null);
+  assert.equal(el.querySelectorAll('.dd-tabs [data-view]').length,4);
+  find('[data-view=transfers]').click();
+  assert.equal(find('[data-area=transfers]').hidden,false);
+  assert.equal(find('[data-mi=within]').checked,true);
+  const select=find('[data-mi=source]');
+  find('[data-mi=catalog]').open=true;
+  select.value=source;
+  select.dispatchEvent(new el.ownerDocument.defaultView.Event('change',{bubbles:true}));
+  assert.equal(select.value,source);
+}
 function input(){
   const participant={id:2,name:'Azul'};
   const managers=[{id:'owner',participantId:2,name:'Azul'},{id:'4776132',participantId:1,name:'Ernesto'},
@@ -106,21 +120,30 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
       observedAt:a.market.capturedAt,marketAt:a.market.capturedAt,status:'ok'})});
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(find('.dd-odds'));assert.ok(!find('.dd-brief,[data-act=auto],[data-area=brief]'));
-  assert.equal(find('[data-view=transfers]').textContent,'Fichajes');
+  assert.equal(find('[data-view=transfers]').textContent,'Mercado');
   assert.ok(find('[data-area=transfers]').hidden);
-  assert.ok(!find('[data-dt=cash]'));
+  assert.ok(!find('[data-mi=cash]'));
   assert.doesNotMatch(el.textContent,/secret|Usar saldo de Mister|\bIA\b/);
-  find('[data-view=deals]').click();
+  showMarket(el,'clause');
+  assert.ok(!find('[data-act=auto]'));
+  assert.doesNotMatch(el.textContent,/secret|Usar saldo de Mister/);
   const balance=find('[data-field=balance]');assert.equal(balance.value,'');
   balance.value='7,2354';balance.dispatchEvent(new w.Event('input',{bubbles:true}));
-  find('[data-view=free]').click();find('[data-view=team]').click();
+  const matches=()=>[...el.querySelectorAll('[data-mi=players] .dd-row > summary')].map(row=>row.textContent);
+  assert.equal(matches().length,2);
+  assert.match(matches().join(' '),/Jugador 13/);
+  assert.match(matches().join(' '),/Jugador 15/);
+  showMarket(el,'free');
+  assert.equal(matches().length,1);
+  assert.match(matches()[0],/Jugador 12/);
+  find('[data-view=team]').click();
   assert.equal(el.querySelectorAll('.dd-starter').length,11);
   assert.equal(privateCalls,0);assert.equal(requests,3);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
 });
 
-test('Fichajes usa la plantilla del participante y un presupuesto temporal sin consultar datos privados',async t=>{
+test('Mercado usa la plantilla del participante y un presupuesto temporal sin consultar datos privados',async t=>{
   const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/'}),w=dom.window;
   const original=global.document,controller=global.AbortController;
   global.document=w.document;global.AbortController=w.AbortController;
@@ -144,36 +167,46 @@ test('Fichajes usa la plantilla del participante y un presupuesto temporal sin c
     start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
       points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
       readSports:async()=>({scoring:a.scoring,calendar:[]})});
-    await new Promise(resolve=>setImmediate(resolve));
-    find('[data-view=transfers]').click();
-    for(let i=0;i<100&&!find('.dt-run');i++)await new Promise(resolve=>setTimeout(resolve,10));
-    assert.ok(find('.dt-run'),find('[data-area=transfers]').textContent);
-    assert.equal(find('[data-dt=cash]').value,'0');
+    await t.waitFor(()=>assert.equal(el.dataset.mode,'captains'),{timeout:5000});
+    showMarket(el,'free');
+    assert.ok(find('[data-mi=run]'),find('[data-area=transfers]').textContent);
+    assert.equal(find('[data-mi=cash]').value,'');
+    assert.equal(find('[data-mi=available]').textContent,'0 M');
   };
   await open();
   const own=a.market.players.filter(p=>p.ownerId==='owner').map(p=>p.id);
-  assert.deepEqual([...find('[data-dt=loss]').options].slice(1).map(o=>o.value),own);
+  assert.deepEqual([...find('[data-mi=leaving]').options].slice(1).map(o=>o.value),own);
   assert.equal(el.querySelectorAll('[data-keep]').length,own.length);
   assert.ok(!find('[data-area=brief],[data-act=auto]'));
-  find('[data-dt=cash]').value='1,5';
-  find('[data-dt=source]').value='free';
-  find('[data-dt=horizon]').value='5';
+  find('[data-mi=cash]').value='1,5';
+  find('[data-mi=cash]').dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(find('[data-mi=horizon]').value,'5');
+  assert.equal(el.querySelectorAll('[data-mi=players] .mi-player').length,1);
+  assert.ok(find('[data-pin="12"]'));
+  find('[data-mi=sales]').open=true;
   find('[data-keep]').click();
-  find('.dt-run').click();
-  await new Promise(resolve=>setTimeout(resolve,50));
-  assert.match(find('.dt-pick h4').textContent,/Jugador 12/);
-  assert.match(find('[data-dt=out]').textContent,/5 jornadas/);
-  assert.doesNotMatch(find('[data-dt=out]').textContent,/Jugador 13|NaN|undefined/);
+  find('[data-mi=run]').click();
+  await t.waitFor(()=>assert.ok(!find('[data-mi=run]').disabled&&find('[data-mi=out]').hasChildNodes(),
+    find('[data-mi=status]').textContent),{timeout:5000});
+  assert.equal(find('.mir-feature .mir-sign b').textContent,'Jugador 12');
+  assert.equal(find('[data-mir-week]').options.length,5);
+  assert.match(find('[data-mi=out]').textContent,/J17–J21/);
+  assert.match(find('[data-mi=out]').textContent,/5 de 5 jornadas/);
+  assert.match(find('.mir-balance').textContent,/0,50 M/);
+  assert.doesNotMatch(find('[data-mi=out]').textContent,/Jugador 13|NaN|undefined/);
   find('[data-view=team]').click();
   assert.ok(find('[data-area=transfers]').hidden);
   find('[data-view=transfers]').click();
-  assert.equal(find('[data-dt=cash]').value,'1,5');
+  assert.equal(find('[data-mi=cash]').value,'1,5');
+  assert.equal(find('[data-mi=source]').value,'free');
+  assert.ok(find('[data-keep]').checked);
+  assert.equal(find('.mir-feature .mir-sign b').textContent,'Jugador 12');
   assert.equal(requests,3);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
   await open();
   assert.ok(!find('[data-keep]').checked);
-  assert.equal(find('[data-dt=out]').textContent,'');
+  assert.equal(find('[data-mi=out]').textContent,'');
 });
 
 test('el consejo, la pizarra y el duelo reutilizan el mismo once y preservan el simulador',async t=>{
@@ -292,7 +325,7 @@ test('el estilo se comparte entre vistas, se recuerda por jornada y no cambia el
   find('[data-style=bold]').click();
   assert.equal(selected(),'bold');
   assert.match(find('.dd-tip').textContent,/más favorables/);
-  find('[data-view=free]').click();
+  showMarket(el,'free');
   assert.ok(find('[data-area=coach]').hidden);
   find('[data-view=captains]').click();
   assert.equal(selected(),'bold');
@@ -354,7 +387,7 @@ test('Ernesto mantiene la IA común y descarta informes privados incluso al simu
   await new Promise(resolve=>setImmediate(resolve));
   clean();
   assert.match(el.textContent,/Revisión común 1/);
-  assert.equal(find('[data-view=transfers]').textContent,'Fichajes');
+  assert.equal(find('[data-view=transfers]').textContent,'Mercado');
   assert.equal(find('.dd-identity strong').textContent,'Jugador '+common);
   find('[data-style=bold]').click();clean();
   // Bold compares with the mathematical baseline, as it does on the other profiles.
@@ -368,7 +401,7 @@ test('Ernesto mantiene la IA común y descarta informes privados incluso al simu
   assert.equal(find('.dd-identity strong').textContent,'Jugador '+common);
   find('[data-view=team]').click();clean();
   assert.equal(el.querySelectorAll('.dd-armband').length,1);
-  find('[data-view=deals]').click();clean();
+  showMarket(el,'clause');clean();
   assert.ok(find('[data-act=auto]'));
   assert.equal(JSON.stringify(report),before);
 });
@@ -426,9 +459,8 @@ test('cada participante puede abrir Aciertos y errores sin pedir informes privad
   const fold=el.querySelector('[data-area=record]');
   const ready=new Promise(resolve=>fold.addEventListener('toggle',resolve,{once:true}));
   fold.open=true;await ready;
-  for(let i=0;i<40&&!fold.textContent.includes('Desde la J17');i++)await new Promise(resolve=>setTimeout(resolve,5));
+  await t.waitFor(()=>assert.match(fold.textContent,/Desde la J17/),{timeout:5000});
   assert.match(fold.textContent,/Aciertos y errores/);
-  assert.match(fold.textContent,/Desde la J17/);
   assert.doesNotMatch(fold.textContent,/0 %/);
   el.querySelector('[data-view=team]').click();
   assert.ok(fold.open&&fold.isConnected);
@@ -453,9 +485,10 @@ test('el indicador permanece al cambiar de pestaña y se actualiza a las 11 sin 
   const status=find('[data-area=daily]');
   assert.ok(!status.hidden);assert.match(status.textContent,/IA programada/);
   assert.match(status.textContent,/16 dic.*11:00/);
-  find('[data-view=deals]').click();
+  showMarket(el,'clause');
   const money=find('[data-field=balance]');money.value='8,3';money.dispatchEvent(new w.Event('input',{bubbles:true}));
   published=true;clock=now+7200000;await check();
+  assert.equal(find('[data-mi=cash]'),money);
   assert.equal(money.value,'8,3');
   assert.equal(status.dataset.tone,'ok');
   assert.match(status.textContent,/Sin cambios/);
