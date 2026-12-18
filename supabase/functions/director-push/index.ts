@@ -1,7 +1,8 @@
 // Pack using node scripts/director-last-package.cjs director-push.
 // Authenticated account operations OR a single-use database ticket. Never trust a profile ID.
 import webpush from 'npm:web-push@3.6.7';
-import {evaluate,kinds} from './director/alerts.mjs';
+import {kinds,marketKinds} from './director/alerts.mjs';
+import {evaluatePilot} from './director/market-notices.mjs';
 import {recommendation} from './director/push-team.mjs';
 import {preferences,subscription} from './director/push-validation.mjs';
 
@@ -30,18 +31,18 @@ async function identity(token:string|null){
   const user=await r.json();
   return typeof user.id==='string'&&!user.is_anonymous?user.id:null;
 }
-function encrypt(device:any,keys:any,lines:string[],test=false){
-  const title=test?'Cuban League · Prueba':'Cuban League · Director Deportivo';
-  const body=lines.join(' ').slice(0,500);
-  const data=JSON.stringify({title,body,tag:test?'cl-test':crypto.randomUUID()});
+function encrypt(device:any,keys:any,lines:string[],test=false,market=false){
+  const title=test?'Cuban League · Prueba':market?'Cuban League · Mercado':'Cuban League · Director Deportivo';
+  const body=lines.join('\n').slice(0,850);
+  const data=JSON.stringify({title,body,market,tag:test?'cl-test':crypto.randomUUID()});
   return webpush.generateRequestDetails(device,data,{
     TTL:test?120:1800,urgency:'high',vapidDetails:{subject:origin+'/Cuban-league/',...keys}
   });
 }
-async function send(device:any,keys:any,lines:string[],test=false){
+async function send(device:any,keys:any,lines:string[],test=false,market=false){
   const valid=subscription(device);
   if(!valid)throw Error('device');
-  const req=encrypt(valid,keys,lines,test);
+  const req=encrypt(valid,keys,lines,test,market);
   const headers=new Headers(req.headers);
   headers.delete('content-length');
   const res=await fetch(valid.endpoint,{method:'POST',headers,body:req.body,
@@ -61,7 +62,7 @@ async function dispatch(ticket:string){
   if(!state)return denied();
   const {packet,baseline,enabled,device,rev,keys,dry}=state;
   const team=await project(packet);
-  const next=evaluate(baseline,packet,team,enabled||kinds);
+  const next=evaluatePilot(baseline,packet,team,enabled||kinds);
   if(dry){
     // Exercise real encryption with an ephemeral recipient, never perform delivery.
     const dummy={endpoint:'https://web.push.apple.com/dry-run',keys:{
@@ -69,11 +70,11 @@ async function dispatch(ticket:string){
     const proof=encrypt(dummy,keys,['Prueba'],true);
     return answer({dry:true,encrypted:proof.body.length>0,day:team?.round.day||null,
       starters:team?.xi?.lineup.length??0,captain:!!team?.xi?.captain,
-      clauses:packet.events.length,notices:next.lines.length});
+      clauses:packet.events.length,notices:next.lines.length,market:next.checks});
   }
   if(!device||!baseline||!preferences(enabled))return denied();
   const sent=next.lines.length>0;
-  if(sent&&!await send(device,keys,next.lines)){
+  if(sent&&!await send(device,keys,next.lines,false,next.marketOnly)){
     await rpc('expire',{rev});
     return answer({expired:true});
   }
@@ -83,7 +84,8 @@ async function dispatch(ticket:string){
 async function account(request:Request,body:any){
   const uid=await identity(request.headers.get('authorization'));
   if(!uid)return denied();
-  const {action,enabled}=body;
+  const {action}=body;
+  let {enabled}=body;
   const state=await rpc('account',{uid,inputs:action==='activate',keys:webpush.generateVAPIDKeys()});
   if(!state)return denied();
   const {rev,device,keys,packet}=state;
@@ -95,6 +97,8 @@ async function account(request:Request,body:any){
     return answer({ok:true});
   }
   if(action==='settings'&&same&&preferences(enabled)){
+    // A cached six-switch client cannot express the new preferences.
+    if(!body.marketSettings)enabled=[...new Set([...enabled,...marketKinds.filter(k=>state.enabled?.includes(k))])];
     if(!await rpc('settings',{uid,rev,enabled}))return conflict();
     return answer({ok:true});
   }
@@ -109,7 +113,7 @@ async function account(request:Request,body:any){
   const target=subscription(body.device);
   if(!target)return answer({error:'invalid'},400);
   const team=await project(packet);
-  const baseline=evaluate(null,packet,team,enabled).state;
+  const baseline=evaluatePilot(null,packet,team,enabled).state;
   if(!await send(target,keys,['Este teléfono ya recibe los avisos de tu equipo.'],true))
     return answer({error:'expired'},410);
   if(!await rpc('activate',{uid,rev,device:target,enabled,baseline,at:packet.at,sent:true}))return conflict();
