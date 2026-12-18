@@ -1,4 +1,4 @@
-const APP_VERSION='326-20261218-pronostico-jornada';
+const APP_VERSION='327-20261218-puntos-once';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;

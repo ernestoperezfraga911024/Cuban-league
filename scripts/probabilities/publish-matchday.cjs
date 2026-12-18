@@ -2,14 +2,14 @@
 const {validate,nextRound,collect}=require('./matchday.cjs');
 const {api,REPO,BRANCH}=require('./publish.cjs');
 const {check}=require('./model.cjs');
-const seed=require('../../data/matchdays.json');
-const file='contents/matchdays.json',source=file+'?ref='+BRANCH;
+const seed=require('../../data/matchdays-xi.json');
+const file='contents/matchdays-xi.json',source=file+'?ref='+BRANCH;
 const decode=entry=>validate(JSON.parse(Buffer.from(entry.content,'base64').toString('utf8')));
 
 async function publish(request=api,find=nextRound,build=collect,clock=Date.now){
  let entry;
  try{entry=await request('GET',source);}catch(e){if(e.status!==404)throw e;}
- const archive=entry?decode(entry):validate(seed);
+ const archive=entry?decode(entry):validate(structuredClone(seed));
  check(JSON.stringify(archive.rounds[0])===JSON.stringify(seed.rounds[0]),'Revisar el archivo de J17');
  const round=await find(clock());
  let item;

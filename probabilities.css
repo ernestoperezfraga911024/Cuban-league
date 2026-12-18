@@ -127,6 +127,8 @@
 #probContent .pr-table tr>:nth-child(2){width:42%;text-align:left;padding-left:1%}
 #probContent .pr-table .pb-person{gap:clamp(5px,1.5vw,10px)}
 #probContent .pr-table tbody tr:nth-child(-n+3) td:first-child,#probContent .pr-table td:nth-child(3){color:var(--pb-gold)}
+#probContent .pr-slots{display:block;font-size:.83em;color:var(--pb-gold);margin-top:3px;font-weight:550}
+#probContent .pr-comparison{border-bottom:1px solid var(--pb-line);margin:0}
 #probContent .pr-table td small{display:block;font-size:.86em;color:#c9d5cb}
 #probContent .pr-table .pr-up,#probContent .pr-table .pr-equal{color:var(--pb-mint)}
 #probContent .pr-table .pr-down{color:var(--pb-red)}

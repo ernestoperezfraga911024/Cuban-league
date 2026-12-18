@@ -132,21 +132,46 @@
  }
  // Matchday snapshots are independent of the season revision. Live results
  // may change after kickoff, but the saved ordering never changes with them.
- const roundFeed=feed.replace('/probabilities.json','/matchdays.json');
+ const roundFeed=feed.replace('/probabilities.json','/matchdays-xi.json');
  const query=new URLSearchParams(window.location.search);
  let scope=query.get('section')==='current'&&query.get('view')==='pronosticos'?'round':'season';
  let weekly,archive,archiveAt=0,archiveLocal=false,roundRequest,selectedDay=null,original=false;
  const points=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+ function validTeams(teams,withSlots){
+  return Array.isArray(teams)&&teams.length===19&&teams.every((r,i)=>r.id===people[i].id&&
+   (!withSlots||Number.isInteger(r.slots)&&r.slots>=1&&r.slots<=11)&&
+   Number.isFinite(r.points)&&Math.abs(r.points)<1000&&count(r.win)&&count(r.podium)&&r.win<=r.podium)&&
+   teams.reduce((s,r)=>s+r.win,0)===100000&&teams.reduce((s,r)=>s+r.podium,0)===300000;
+ }
  function validArchive(p){
   const ids=new Set();
   return p?.season==='2026/27'&&p.runs===100000&&people.length===19&&
    Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.length<=22&&p.rounds.every(d=>
-    day(d.day)&&d.day>=17&&!ids.has(d.day)&&ids.add(d.day)&&
-    Number.isInteger(d.closed)&&d.closed>=4&&d.closed<d.day&&['xi-form','form'].includes(d.method)&&
+    day(d.day)&&d.day>=17&&!ids.has(d.day)&&ids.add(d.day)&&d.method==='xi-only'&&
     Date.parse(d.saved)<Date.parse(d.kickoff)&&Date.parse(d.kickoff)-Date.parse(d.saved)<=30*3600000&&
-    Array.isArray(d.teams)&&d.teams.length===19&&d.teams.every((r,i)=>r.id===people[i].id&&
-     Number.isFinite(r.points)&&Math.abs(r.points)<1000&&count(r.win)&&count(r.podium)&&r.win<=r.podium)&&
-    d.teams.reduce((s,r)=>s+r.win,0)===100000&&d.teams.reduce((s,r)=>s+r.podium,0)===300000);
+    validTeams(d.teams,true)&&(!d.control||d.day===17&&Date.parse(d.control.saved)<Date.parse(d.saved)&&
+     validTeams(d.control.teams,false)));
+ }
+ function rankTeams(teams){
+  return teams.map((t,i)=>({...t,person:people[i]}))
+   .sort((a,b)=>b.points-a.points||b.win-a.win||a.id-b.id)
+   .map((t,i)=>({...t,rank:i+1}));
+ }
+ function compareMethods(item,result){
+  if(!item.control)return '';
+  function errors(label,picks){
+   let ranks=0,pts=0;
+   result.forEach((t,i)=>{
+    const pick=picks.find(p=>p.id===t.id);
+    ranks+=Math.abs(pick.rank-i-1);
+    pts+=Math.abs(pick.points-t.actual);
+   });
+   return '<p><b>'+label+'</b> · '+points(ranks/result.length)+' puestos · '+points(pts/result.length)+' pts</p>';
+  }
+  return '<details class="pr-method pr-comparison"><summary>Comparar las dos fórmulas de la J17</summary>'+
+   '<p>Error medio por participante, sin compensar los fallos por encima y por debajo. Cuanto menor, mejor.</p>'+
+   errors('Solo futbolistas',result)+errors('Anterior 60/40',rankTeams(item.control.teams))+
+   '<p>Ambas previsiones se guardaron antes del primer partido.</p></details>';
  }
  async function loadArchive(force){
   if(!force&&archive&&Date.now()-archiveAt<180000)return;
@@ -156,7 +181,7 @@
     if(archive&&archive.rounds.some(prev=>!data.rounds.some(d=>d.day===prev.day)))throw Error();
     archive=data;archiveLocal=false;
    }catch{
-    if(!archive)archive=await read('data/matchdays.json',validArchive);
+    if(!archive)archive=await read('data/matchdays-xi.json',validArchive);
     archiveLocal=true;
    }
    archiveAt=Date.now();
@@ -169,9 +194,7 @@
   const item=rounds.find(d=>d.day===selectedDay)||rounds[0];
   const {day:d,teams}=item;
   const viewer=window.CubanLeagueViewer?.getChoice()?.participantId;
-  const projected=teams.map((t,i)=>({...t,person:people[i]}))
-   .sort((a,b)=>b.points-a.points||b.win-a.win||a.id-b.id)
-   .map((t,i)=>({...t,rank:i+1}));
+  const projected=rankTeams(teams);
   const live=rows.filter(r=>r.matchday===d);
   const complete=live.length===19&&people.every(p=>live.some(r=>r.participantName===p.name))&&
    live.every(r=>Number.isInteger(r.points)&&Number.isInteger(r.goals)&&Number.isInteger(r.cleanSheets));
@@ -191,7 +214,7 @@
     '<span class="'+(n>0?'pr-up':'pr-down')+'" aria-label="'+(n>0?'Subió ':'Bajó ')+Math.abs(n)+'">'+(n>0?'↑':'↓')+Math.abs(n)+'</span>';
   const badge=final?'Ganador de la jornada':comparing?'Líder provisional':'Primero en la previsión';
   const hint=!complete?(live.length?'Faltan resultados. La comparación espera a los 19 participantes.':
-   'Cuando se publiquen los puntos, aquí podrás compararlos con el pronóstico.'):
+   '100 % del once estimado, con el capitán incluido. Al cierre verás la comparación con el resultado real.'):
    provisional?'La jornada sigue abierta. Los aciertos se calcularán al cierre.':
    comparing?'Las flechas indican los puestos ganados o perdidos respecto al pronóstico.':'Previsión original, guardada antes del primer partido.';
   host.dataset.metric='round';
@@ -205,20 +228,22 @@
     <strong>${comparing?top.actual:points(top.points)} <small>pts</small></strong></div>
    ${final?`<div class="pr-score"><span><b>${exact}/19</b> puestos exactos</span><span><b>${hits}/3</b> en el podio</span></div>
     ${best.move>0?`<p class="pr-surprise">${escape(best.person.name)} superó el pronóstico por ${best.move} ${best.move===1?'puesto':'puestos'}.</p>`:''}`:''}
+   ${final?compareMethods(item,result):''}
    <p class="pr-note">${hint}</p>
    <table class="pr-table" aria-label="${mode} de la jornada ${d}">
     <thead><tr><th scope="col">#</th><th scope="col">Participante</th>
      ${(comparing?(final?['Previsto','Pts','Cambio']:['Puesto prev.','Pts prev.','Pts']):['Pts','Ganar','Podio']).map(t=>'<th scope="col">'+t+'</th>').join('')}</tr></thead>
     <tbody>${list.map((t,i)=>`<tr class="${viewer===t.id?'pb-chosen':''}">
-     <td>${i+1}</td><th scope="row"><span class="pb-person">${portrait(t.person)}<b>${escape(t.person.name)}</b></span></th>
+     <td>${i+1}</td><th scope="row"><span class="pb-person">${portrait(t.person)}<b>${escape(t.person.name)}${!comparing&&t.slots<11?'<small class="pr-slots">'+t.slots+' de 11 evaluados</small>':''}</b></span></th>
      ${final?`<td>${t.rank}.º<small>${points(t.points)}</small></td><td>${t.actual}</td><td>${movement(t.move)}</td>`:
       comparing?`<td>${t.rank}.º</td><td>${points(t.points)}</td><td>${t.actual}</td>`:
       `<td>${points(t.points)}</td><td>${pct(t.win)}</td><td>${pct(t.podium)}</td>`}
     </tr>`).join('')}</tbody>
    </table>
    <details class="pr-method"><summary>Cómo se calcula</summary>
-    <p>${item.method==='xi-form'?'El 60 % se basa en la fuerza del once estimado por el Director Deportivo frente a los demás, con capitán y disponibilidad. El 40 % corresponde al rendimiento histórico. Cada participante puede alinear un once distinto.':'Sin cobertura completa del Director, se usó el rendimiento histórico de los 19 participantes.'}</p>
-    <p>Se usan ${item.closed} jornadas cerradas y 100.000 simulaciones. El orden depende de los puntos estimados. En caso de empate se usa la probabilidad de ganar y después el identificador. El podio incluye al ganador.</p>
+    <p>El 100 % de los puntos sale del once estimado por el Director Deportivo, incluido el multiplicador del capitán. Cada plaza sin cubrir aporta cero. El historial del participante no suma ni resta puntos.</p>
+    <p>Para calcular la probabilidad de ganar y de subir al podio se simulan 100.000 jornadas con los posibles puntos de cada futbolista. Los empates simulados se resuelven al azar. El podio incluye al ganador.</p>
+    <p>La tabla se ordena por puntos previstos, luego por probabilidad de ganar y por identificador. La alineación real puede cambiar. El saldo es privado y solo se aplica el cero cuando Mister lo confirma.</p>
     <p>El resultado se ordena igual que en Jornada. Un puesto exacto coincide con el previsto. El acierto de podio cuenta a quienes terminaron entre los tres primeros, en cualquier orden.</p>
    </details>
    <p class="pb-footer">Pronóstico guardado el ${date(item.saved)} · Miami<br>Primer partido el ${date(item.kickoff)} · Miami</p>`;
