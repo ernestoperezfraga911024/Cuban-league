@@ -1,5 +1,5 @@
 import {breakdown} from './insights.mjs?v=321';
-import {withoutPlayer} from './coach.mjs?v=288';
+import {withoutPlayer} from './coach.mjs?v=328';
 import {num,mult,availability,matchup} from './advice.mjs?v=285';
 
 const lines=[['DL','Delanteros'],['MC','Centrocampistas'],['DF','Defensas'],['PT','Portero']];

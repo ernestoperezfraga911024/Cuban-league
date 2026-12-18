@@ -1,5 +1,5 @@
 'use strict';
-// Fresh source-only preview for Director. Never opens or writes a scheduled run.
+// Read-only comparison. Targeted publication is separate in director-refresh.
 const fs=require('node:fs'),path=require('node:path');
 const {isDeepStrictEqual:same}=require('node:util');
 const {ReadSession}=require('./forecast/read-session.cjs');
@@ -39,7 +39,7 @@ function plan(summary,requested){
       and (select mode from forecast_season.control)='automatic'
       and now()<${literal(summary.kickoff)}::timestamptz
       and extract(isodow from now() at time zone 'America/New_York') between 2 and 5
-      and (f.kickoff_at at time zone 'America/New_York')::date>(now() at time zone 'America/New_York')::date
+      and f.kickoff_at>=${literal(summary.kickoff)}::timestamptz
     order by t.team;`;
 }
 function draft(request){
@@ -140,6 +140,20 @@ function summarize(r,pool,entry){
   return {formation,captain:captain.name,xi:lineup.map(p=>p.name),formula:+total.toFixed(2),
     mean:+row.mean.toFixed(2),low:Math.round(row.low*100),high:Math.round(row.high*100),missing:Math.round(row.missing*100)};
 }
+// After a resync, reuse evidence only for the same capture and match. A
+// changed public row must match the validated projection, including reserves.
+function currentFocus(snapshot,summary,req,row,projection){
+  if(!row||req.packet.team!==row.team||row.status!=='published'||
+    row.matchday!==summary.day||row.season!==projection.season||
+    row.home!==projection.home||row.away!==projection.away||
+    Date.parse(row.kickoff_at)!==Date.parse(projection.kickoff_at))return false;
+  const origin=req.token===summary.token?null:snapshot.focusStart;
+  const start=origin?.at??snapshot.data.at;
+  if(req.token!==(origin?.token??summary.token)||!(Date.parse(req.window.notBefore)>=start))return false;
+  const before=Date.parse(req.published_at),after=Date.parse(row.published_at);
+  if(origin&&Date.parse(origin.published[row.team])!==before)return false;
+  return after===before||!!origin&&after>before&&same(row.players,projection.players)&&same(row.candidates,projection.candidates);
+}
 // During daily CLI startup the caller is still loading. Pass its league
 // function directly instead of importing the partially initialized module.
 function contrast(snapshot,record,clubs,trials,league){
@@ -149,8 +163,8 @@ function contrast(snapshot,record,clubs,trials,league){
     check(valid(team),'invalid_team');
     const file=path.join(dir,team),req=read(file+'.json'),projection=read(file+'.projection.json');
     const original=snapshot.data.forecasts.find(f=>f.team===team);
-    check(req.token===summary.token&&req.packet.team===team&&Date.parse(original.published_at)===Date.parse(req.published_at)&&
-      group.day===summary.day&&group.kickoff===summary.kickoff&&Date.parse(req.window.notBefore)>=snapshot.data.at,'stale_comparison');
+    check(group.day===summary.day&&group.kickoff===summary.kickoff&&
+      currentFocus(snapshot,summary,req,original,projection),'stale_comparison');
     verify(build(req,read(file+'.review.json')),projection);
     const row={...original,players:projection.players,candidates:projection.candidates};
     updates.set(team,row);
@@ -206,4 +220,4 @@ async function main([action,file,arg,extra]){
   throw Error('plan SUMMARY CLUBS | collect SUMMARY INPUT | preview CLUB_PATH | compare SNAPSHOT SUMMARY TRIALS');
 }
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message,JSON.stringify(e.issues||[]));process.exitCode=1;});
-module.exports={plan,movement,verify,build,contrast,summarize};
+module.exports={plan,movement,verify,build,contrast,summarize,currentFocus};

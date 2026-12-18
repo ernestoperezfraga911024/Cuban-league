@@ -62,6 +62,10 @@ test('sin escenarios se conserva el modelo y con vacantes se respeta el subtotal
 test('respeta bajas de la revisión y candidatos inelegibles al recalcular el plan B',()=>{
   const original=sample();
   const reviewed=coach(original,'safe');
+  const balanced=coach({...original,xi:reviewed.xi},'balanced',original);
+  assert.deepEqual(balanced.withdrawn,['usual']);
+  assert.equal(withoutPlayer(balanced,balanced.xi.captain).captain.id,'swing');
+  assert.equal(original.xi.captain.id,'usual');
   const result=coach(reviewed,'bold',original);
   assert.equal(result.xi.captain.id,'swing');
   assert.equal(withoutPlayer(result,result.xi.captain).captain.id,'steady');
