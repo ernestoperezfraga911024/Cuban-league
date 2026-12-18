@@ -264,7 +264,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const source=archive;
     clauses.textContent='Comparando las cláusulas de tus jugadores clave…';
     try{
-      const {mountWatch}=await import('./clause-view.mjs?v=325');
+      const {mountWatch}=await import('./clause-view.mjs?v=326');
       if(signal.aborted||source!==archive||mode!=='clauses'||refreshClauses)return;
       const {capture,calendar,health,priceDays}=source;
       refreshClauses=mountWatch(clauses,prices.size?analyze(base):original,{

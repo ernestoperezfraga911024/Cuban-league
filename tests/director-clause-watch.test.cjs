@@ -113,11 +113,17 @@ test('los 19 perfiles usan su plantilla y pueden comparar contra el participante
     const r=fixture();
     r.participantId=id;
     const managers=market.managers.map(m=>({...m,participantId:m.id==='me'?id:m.id==='them'?(id===1?2:1):m.participantId}));
-    const read=()=>clauseWatch(analyze(r),{market:{...market,managers}},now);
+    const read=(at=now)=>clauseWatch(analyze(r),{market:{...market,managers}},at);
     const x=read();
     assert.equal(x.status,'open');
     assert.equal(x.items[0].player.ownerId,'me');
     assert.equal(x.items[0].reference.player.ownerId,'them');
+    const closed=read(r.round.cutoff);
+    assert.equal(closed.status,'closed');
+    assert.equal(closed.items[0].risk,x.items[0].risk);
+    const view=JSDOM.fragment(renderWatch(closed,r.round,{escape:String,time:()=>'',portrait:()=>''}));
+    assert.equal(view.querySelector('.cw-badge').textContent,'Riesgo alto');
+    assert.match(view.querySelector('.cw-target').textContent,/13\.000\.000 €/);
     find(r,'p9').ownerId='them';
     assert.deepEqual(read(),{status:'hidden'});
   }
@@ -137,7 +143,7 @@ test('si faltan proyecciones futuras compara el mismo partido para ambos equipos
   assert.match(html,/Faltan datos para proyectar/);
 });
 
-test('al final de temporada respeta la última jornada y al terminar la ventana no alerta',()=>{
+test('al final de temporada distingue el cierre del plazo de la caducidad de los datos',()=>{
   const r=fixture();
   r.round.day=38;
   assert.equal(run(r).horizon,1);
@@ -175,7 +181,36 @@ test('cada explicación recomienda una acción según la cláusula, el relevo fi
   assert.doesNotMatch(advice(),/€|subir la cláusula/);
 });
 
-test('la vista escapa textos externos, conserva el detalle al refrescar y retira las alertas al cierre y al caducar',()=>{
+test('cada riesgo queda a la vista con el plazo abierto o cerrado, incluso si la lista mezcla niveles',()=>{
+  const r=fixture(),ui={escape:String,time:()=>'',portrait:()=>''};
+  const sample=price=>{
+    find(r,'similar').clause=price;
+    return run(r).items[0];
+  };
+  const items=[sample(13e6),sample(12e6),sample(10e6)];
+  find(r,'p9').value=3e6;
+  items.push(sample(13e6));
+  r.players=r.players.filter(p=>p.ownerId!=='them');
+  items.push(run(r).items[0]);
+  const render=status=>JSDOM.fragment(renderWatch({items,status,horizon:5},r.round,ui));
+  const open=render('open'),closed=render('closed');
+  assert.equal(open.querySelectorAll('.cw-window').length,1);
+  assert.doesNotMatch(open.textContent,/Cláusulas cerradas/);
+  assert.match(closed.querySelector('.cw-window').textContent,/Cláusulas cerradas.+próxima apertura/);
+  assert.equal(closed.textContent.match(/Cláusulas cerradas/g).length,1);
+  for(const view of [open,closed]){
+    const badges=view.querySelectorAll('.cw-body > .cw-player > summary .cw-badge');
+    assert.deepEqual([...badges].map(b=>b.textContent),
+      ['Riesgo alto','Riesgo medio','Riesgo bajo','Difícil de cubrir','Sin referencia']);
+    assert.deepEqual([...badges].map(b=>b.closest('details').dataset.level),items.map(i=>i.risk));
+    assert.equal(view.querySelectorAll('.cw-gap').length,2);
+    assert.equal(view.querySelectorAll('.cw-target').length,5);
+  }
+  const cards=view=>[...view.querySelectorAll('.cw-player')].map(card=>card.outerHTML);
+  assert.deepEqual(cards(closed),cards(open));
+});
+
+test('al cierre conserva el detalle, el riesgo y el consejo hasta que los datos caduquen',()=>{
   const r=fixture();
   find(r,'p9').name='<img src=x>';
   find(r,'similar').owner='<script>';
@@ -195,11 +230,14 @@ test('la vista escapa textos externos, conserva el detalle al refrescar y retira
   assert.ok(host.querySelector('.cw-player').open);
   update(r.round.cutoff);
   assert.match(host.textContent,/Cláusulas cerradas/);
-  assert.equal(host.querySelector('.cw-badge').textContent,'Cerrado');
-  assert.match(host.querySelector('.cw-target').textContent,/cuando se abra el plazo/);
-  assert.doesNotMatch(host.querySelector('.cw-target').textContent,/€|subir|protegerlo/);
-  assert.doesNotMatch(host.textContent,/Vigila a|Cláusula orientativa/);
+  assert.equal(host.querySelector('.cw-player'),player);
+  assert.ok(player.open);
+  assert.equal(host.querySelector('.cw-badge').textContent,'Riesgo alto');
+  assert.match(host.querySelector('.cw-target').textContent,/13\.000\.000 €/);
+  assert.match(host.querySelector('.cw-gap').textContent,/3,00 M más/);
+  assert.equal(host.querySelector('script,img'),null);
   update(now+day+1);
+  assert.equal(host.querySelector('.cw-badge'),null);
   assert.equal(host.querySelector('.cw-target'),null);
   assert.doesNotMatch(host.textContent,/similar|Vigila a/);
   dom.window.close();
