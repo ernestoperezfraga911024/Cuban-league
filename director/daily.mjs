@@ -1,5 +1,5 @@
 import {selectXI} from './core.mjs?v=293';
-import {readBans} from './suspensions.mjs?v=293';
+import {readBans} from './suspensions.mjs?v=330';
 
 export async function readReviews(config,signal){
   // Both requests run in parallel within the panel's 15-second deadline.

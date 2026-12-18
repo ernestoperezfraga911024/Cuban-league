@@ -167,7 +167,7 @@ function renderPlan(p,o,ui,guide){
     '<small class="mir-reason">'+esc(p.riskReason)+'</small>'+
     (p.sold?'<p>Venta adicional de '+esc(p.sold.name)+' por '+short(p.income)+'.</p>':'')+
     (p.adds.length?p.adds.map(q=>'<div class="mir-sign">'+face(q,ui)+'<div><b>'+esc(q.name)+'</b><small>'+esc(q.position)+' · '+
-      (q.replay?'Compra anterior':q.free?'Libre · puja':'Cláusula · '+esc(q.owner||q.club))+'</small></div><strong>'+short(q.cost)+'</strong></div>').join(''):'<h4>Sin nuevas compras</h4>')+
+      (q.replay?'Compra anterior':q.free?'Libre · puja':'Cláusula · '+esc(q.owner||q.club))+'</small>'+(q.oneAway?'<small>4 amarillas · Riesgo de sanción</small>':'')+'</div><strong>'+short(q.cost)+'</strong></div>').join(''):'<h4>Sin nuevas compras</h4>')+
     '<div class="mir-metrics">'+metric(period(o)+' · pts',fmt(p.sum))+metric('vs. original',gap(diff(p.sum,o.initial?.sum)))+
       metric('vs. actual',gap(diff(p.sum,o.actual?.sum)))+'</div>'+
     recovery(p,o,esc)+outlook(p,o,esc)+'<div class="mir-balance">'+line('Gasto neto',short(p.net))+line('Te queda',short(p.remaining))+'</div>'+

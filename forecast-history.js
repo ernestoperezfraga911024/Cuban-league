@@ -101,6 +101,11 @@
   const layout=el('div',null,'fh-layout');
   if(row.prediction)layout.append(historicalPitch(row));else layout.classList.add('fh-no-pitch');
   layout.append(results(row));card.append(layout);
+  if(row.matchday>=17&&window.CubanDiscipline){
+   const section=el('details',null,'cl-past'),content=el('section',null,'cl-discipline');
+   section.append(el('summary','Disciplina · J'+row.matchday),content);card.append(section);
+   section.addEventListener('toggle',()=>{if(section.open&&!content.children.length)window.CubanDiscipline.mount(content,card,row,catalog,true);});
+  }
   const foot=el('div',null,'fp-evidence fh-evidence'),dates=el('details');
   dates.append(el('summary','Fechas de publicación y verificación'),el('p','Publicación del pronóstico · '+date(row.prediction_published_at)),el('p','Cierre preventivo · '+date(row.cutoff_at)+' · Como máximo, dos horas antes del partido.'),el('p','Inicio del partido · '+date(row.kickoff_at)),el('p','Consulta del once oficial · '+date(row.verified_at)));
   const explanation=el('details');

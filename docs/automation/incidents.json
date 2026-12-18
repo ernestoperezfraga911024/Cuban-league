@@ -61,9 +61,10 @@
       "prevention": "Cruzar la lista de LaLiga por temporada, jornada, club e identidad antes de calcular puntos, once y capitán. Una sanción prevalece sobre la ficha de salud y la IA.",
       "tests": [
         "tests/director-daily.test.cjs",
-        "tests/director-league.test.cjs"
+        "tests/director-league.test.cjs",
+        "tests/director-discipline.test.cjs"
       ],
-      "evidence": "Prueba local con 19 plantillas y 10 identidades verificadas en J17. Arian tiene una vacante de PT. Falta observar la primera ejecución programada."
+      "evidence": "J17 verificada con 10 sancionados y 35 apercibidos por club e identidad. Los 19 perfiles se comprobaron en los tres estilos, con las bajas excluidas. El archivo previo de GitHub ya contenía los 10 sancionados. Pendiente observar el primer turno conjunto."
     },
     {
       "code": "probabilities-skipped-schedule",

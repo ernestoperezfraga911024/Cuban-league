@@ -1,15 +1,16 @@
+import {statusIcons,disciplineAdvice,disciplineFor,cardLabel} from './discipline.mjs?v=330';
 import {pricesFor} from './future.mjs?v=319';
-import {mount as marketPanel} from './market-intelligence.mjs?v=325';
+import {mount as marketPanel} from './market-intelligence.mjs?v=330';
 import {watchMarket} from './market-watch.mjs?v=320';
 import {outlook} from './market-view.mjs?v=300';
-import {dailyReview,readReviews} from './daily.mjs?v=311';
+import {dailyReview,readReviews} from './daily.mjs?v=330';
 import {statusFor,changedXI} from './review-status.mjs?v=311';
 import {decisionContent} from './decision-view.mjs?v=316';
-export {readUpdates} from './daily.mjs?v=311';
-import {activeBans} from './suspensions.mjs?v=293';
+export {readUpdates} from './daily.mjs?v=330';
+import {activeBans} from './suspensions.mjs?v=330';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=321';
 import {breakdown,comparison,equation} from './insights.mjs?v=321';
-import {pitch,playerReport} from './pitch.mjs?v=329';
+import {pitch,playerReport} from './pitch.mjs?v=330';
 import {upcoming} from './round.mjs?v=285';
 import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=321';
 import {styles,coach,coachAvailable,withdrawals} from './coach.mjs?v=329';
@@ -20,7 +21,8 @@ const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
 const added=n=>n==null?'—':(n>0?'+':'')+num(n);
 const time=n=>new Date(n).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
-const state=p=>p.status==='injured'?'Lesionado':p.status==='suspended'?'Sancionado':
+const state=p=>cardLabel(p)||standardState(p);
+const standardState=p=>p.status==='injured'?'Lesionado':p.status==='suspended'?'Sancionado':
   p.unlistedBy?'Riesgo alto · 0 de '+p.unlistedBy+' fuentes':p.status==='doubt'?'Duda':
   p.probability!==null?p.probability+' % titular':p.games?p.starts+'/'+p.games+' titular':'Sin pronóstico';
 const match=p=>p.rival?(p.fixture.home?'Recibe a ':'Visita a ')+escape(p.rival):'Rival pendiente';
@@ -31,9 +33,10 @@ function limits(p){
 }
 function portrait(p){
   const path=p.person?.photo;
-  return path&&(/^catalog\/faces\/[a-z0-9-]+\.webp$/.test(path)||
+  const face=path&&(/^catalog\/faces\/[a-z0-9-]+\.webp$/.test(path)||
     /^https:\/\/cdn-mister\.mundodeportivo\.com\/file\/cdn-common\/players\/\d+\.png(?:\?version=\d+)?$/.test(path))?
     '<img src="'+path+'" alt="" loading="lazy" width="40" height="40">':'<span>'+escape(p.position)+'</span>';
+  return face+statusIcons(p);
 }
 function explain(lines){
   return '<div class="dd-reasons">'+lines.filter(([,text])=>text).map(([label,text])=>
@@ -50,7 +53,7 @@ function row(p,mode,funds,venues,withdrawn=false){
     <span><b>${escape(p.name)} <em>${mult(p)}</em></b><small>${escape(p.club)} · ${withdrawn?'Descartado por la IA':state(p)}</small></span>
     <span class="dd-right"><b>${right}</b><small>${secondary}</small></span>
     </summary><div class="dd-detail">
-    <div>${escape(availability(p))}</div>
+    <div>${escape(availability(p))}</div>${p.oneAway?'<div>4 amarillas · Si recibe otra, podría perderse el siguiente partido de Liga.</div>':''}
     ${game?'<div>'+escape(game)+'</div>':''}
     ${buy&&p.gain!==null&&p.gain<1?'<div>Esta jornada mejoraría tu once en menos de un punto.</div>':''}
     <div>${p.position} · ${match(p)} · Valor ${millions(p.value)}</div>
@@ -450,15 +453,16 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(!result.scoredAt)html+='<p class="dd-alert">Sin fichas privadas de Mister. Cálculo anterior con los onces publicados, ponderado por la probabilidad de ser titular.</p>';
     else if(result.scoredAt+7*86400000<now)html+='<p class="dd-alert">La última lectura de puntos tiene más de una semana. Comprueba si hay resultados nuevos.</p>';
     if(mode==='team'){
+      const discipline=readUpdates?disciplineAdvice(result,bans,escape):'';
       const bench=own.filter(p=>!plan?.lineup.includes(p));
       const benchRows=bench.map(p=>row(p,mode,null,venues,result.withdrawn?.includes(p.id))).join('');
       if(plan){
         html+='<div class="dd-layout">'+pitch(result,{escape,portrait,state})+'<div class="dd-side">'+
           pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),useDaily,escape,result.style)+
           disclosure('chart','Análisis del once','<div class="dd-staff" role="status">Calculando escenarios…</div>')+
-          (bench.length?disclosure('shirt','Banquillo',benchRows,bench.length===1?'1 jugador':bench.length+' jugadores'):'')+
+          discipline+(bench.length?disclosure('shirt','Banquillo',benchRows,bench.length===1?'1 jugador':bench.length+' jugadores'):'')+
           compareLink(captains.length)+'</div></div>';
-      }else html+='<p class="dd-alert">Faltan datos para completar un once en los esquemas de la liga.</p><h4>Plantilla</h4>'+benchRows;
+      }else html+='<p class="dd-alert">Faltan datos para completar un once en los esquemas de la liga.</p><h4>Plantilla</h4>'+discipline+benchRows;
     }else{
       if(leader){
         const alt=captains.find(p=>p!==leader);
@@ -557,6 +561,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const nextBans=updates&&round?activeBans(updates.bans,round.day,now):null;
       const nextBase=round&&prepare({round,now,market:capture,participant,scoring:facts?.scoring,calendar:facts?.calendar,model:points.snapshot().model,catalog:catalog(),rows,health:[...context.health,...(nextBans?.rows||[])],past:context.past});
       if(round&&participant&&(!nextBase.scoredAt||!verify()))throw Error('league_input_unavailable');
+      if(nextBase)disciplineFor(nextBase,nextBans,context.health);
       const nextResult=round&&analyze(nextBase);
       if(round&&!nextResult.own.length)throw Error('no_roster');
       const savedPlan=holding&&refreshPlan?.snapshot?.();
@@ -565,7 +570,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         clearForLoad();
         holding=false;
       }
-      archive={capture,rows,health:context.health,priceDays:context.priceDays,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
+      archive={capture,rows,health:[...context.health,...(nextBans?.rows||[])],priceDays:context.priceDays,forecasts:context.forecasts,past:context.past,calendar:facts?.calendar,scoring:facts?.scoring,catalog:catalog(),model:points.snapshot().model};
       for(const button of tabs.children)button.disabled=!round&&button.dataset.view!=='challenge';
       reviewData=updates||{};
       if(!round){
