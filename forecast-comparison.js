@@ -24,7 +24,7 @@
  if(typeof module!=='undefined'&&module.exports){module.exports={rank};return}
  const el=(tag,cls,label)=>{const n=document.createElement(tag);n.className=cls;if(label!=null)n.textContent=label;return n};
  const date=v=>new Date(v).toLocaleString('es-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
- let mode='round',allDays=false,oneClub=false,expanded=true,last,waiting,revision=0;
+ let pending=null,mode='round',allDays=false,oneClub=false,expanded=true,last,waiting,revision=0;
  async function show(host,day,team,title,seq,signal){
   if(!host)return;
   const current=++revision;
@@ -38,6 +38,11 @@
   }
   try{
    const data=await waiting;
+   if(!data.rounds?.some(r=>r[0]===day)){
+    const config=root.CUBAN_LEAGUE_SUPABASE;
+    pending=await fetch(config.url+'/rest/v1/rpc/forecast_comparison_status',{headers:{apikey:config.publishableKey},cache:'no-store',
+     signal:AbortSignal.any([signal,AbortSignal.timeout(5200)])}).then(r=>r.ok?r.json():[]).then(rows=>rows.find(x=>x.day===day)).catch(()=>null);
+   }
    if(current!==revision||signal.aborted)return;
    function draw(){
     const {list,common,total}=rank(data.scores,mode,allDays?null:day,oneClub?team:null);
@@ -61,6 +66,9 @@
     }
     part.append(filters);
     if(!allDays&&mode==='round'&&round)part.append(el('p','fcmp-note','Primer partido · '+date(round[1])+' Miami'+(round[2]?' · Reconstrucción histórica':'')));
+    if(!allDays&&mode==='round'&&!round&&pending?.day===day&&Number.isFinite(Date.parse(pending.deadline))){
+     part.append(el('p','fcmp-note','Cierre '+(pending.sealed?'registrado':'previsto')+' · '+date(pending.deadline)+' Miami'));
+    }
     const table=el('table','fcmp-table'),tr=table.createTHead().insertRow();
     for(const h of ['Fuente','Aciertos','Eficacia'])tr.append(el('th','',h));
     const body=table.createTBody();
@@ -72,7 +80,7 @@
      row.append(name,el('td','',common?x.hits+'/'+(11*common):'—'),
       el('td','',common?(x.hits*100/(11*common)).toFixed(2).replace('.',',')+' %':'—'));
     }
-    part.append(table,el('p','fcmp-note',total?common+' de '+total+' onces con las cinco fuentes · '+(total-common)+' excluidos.':'Pendiente de onces oficiales definitivos.'));
+    part.append(table,el('p','fcmp-note',total?common+' de '+total+' onces con las cinco fuentes · '+(total-common)+(total-common===1?' excluido.':' excluidos.'):'Pendiente de onces oficiales definitivos.'));
     const why=el('details','fcmp-why');
     why.append(el('summary','','Cómo se compara'),el('p','',mode==='round'?
      'Último once publicado por Cuban League y última lectura válida de cada fuente antes del primer partido. Las lecturas directas se cierran dos horas antes del encuentro de cada club para evitar onces oficiales. El historial anterior a la activación se reconstruye con las capturas guardadas.':

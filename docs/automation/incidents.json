@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-16",
+  "updated_on": "2026-12-18",
   "incidents": [
+    {
+      "code": "forecast-final-ff-mixed-case",
+      "status": "regression-tested-awaiting-run",
+      "flow": "forecasts",
+      "failure": "La revisión final omitía los dos onces de FútbolFantasy en el lector alojado.",
+      "cause": "LinkeDOM preserva la grafía data-onceFF mientras que el navegador convierte el atributo a minúsculas.",
+      "prevention": "Validar un único campo por lado y aceptar las dos grafías del atributo con valor titular. Mantener la comprobación de once identidades distintas.",
+      "tests": ["tests/forecast-comparison.test.cjs"],
+      "evidence": "Reproducido en la prueba sin escritura de Osasuna y Villarreal y con LinkeDOM 0.18.12. Pendiente el primer cierre programado."
+    },
     {
       "code": "director-unrelated-bench-change",
       "status": "regression-tested-awaiting-run",

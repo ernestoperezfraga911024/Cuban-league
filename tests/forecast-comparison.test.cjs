@@ -30,3 +30,16 @@ test('only exact, unambiguous, team-specific identities count',async()=>{
  team.roster.push(['other','Nombre 1']);
  assert.throws(()=>resolve(team,'comuniate',names));
 });
+test('FútbolFantasy mixed-case attribute in the deployed parser and HTML case folding both select exactly 11',async()=>{
+ const {extract}=await import('../supabase/functions/forecast-final-reader/reader.mjs');
+ for(const key of ['data-onceFF','data-onceff']){
+  const players=Array.from({length:12},(_,i)=>({
+    getAttribute:k=>k===key?(i===11?'alternativa':'titular'):null,
+    querySelector:()=>({textContent:'Nombre '+i})
+  }));
+  const doc={querySelectorAll:selector=>selector==='.match-p11-side.row-visitante'?[{querySelectorAll:()=>players}]:[]};
+  const names=extract(doc,'futbolfantasy','visitante',{});
+  assert.equal(names.length,11);assert.equal(names[10],'Nombre 10');
+  assert.throws(()=>extract(doc,'futbolfantasy','local',{}));
+ }
+});
