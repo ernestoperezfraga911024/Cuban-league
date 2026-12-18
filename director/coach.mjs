@@ -44,12 +44,19 @@ function optimize(ranked,shapes){
 export function coachAvailable(result){
   return !!(result.xi||result.draft)&&result.own.every(p=>!p.supported||p.chance<=0||p.scenarios?.outcomes?.length);
 }
+// Only honor changes that survived daily revalidation. The report may include
+// other withdrawals that have since been cancelled or superseded.
+export function withdrawals(original,applied){
+  if(!applied?.xi||!original?.xi||original===applied)return [];
+  const kept=new Set(applied.xi.lineup.map(p=>p.id));
+  return original.xi.lineup.filter(p=>!kept.has(p.id)).map(p=>p.id);
+}
 export function coach(result,style,original=result){
+  const dropped=withdrawals(original,result);
+  if(dropped.length)result={...result,withdrawn:dropped};
   if(!['safe','bold'].includes(style)||!coachAvailable(result))return result;
   const plan=result.xi||result.draft;
-  // Keep withdrawals visible in a reconciled private review out of both plans.
-  const dropped=original!==result?original.xi.lineup.filter(p=>!plan.lineup.includes(p)):[];
-  const ranked=result.own.filter(p=>p.supported&&p.chance>0&&!dropped.includes(p)).map(p=>rankPlayer(p,style));
+  const ranked=result.own.filter(p=>p.supported&&p.chance>0&&!dropped.includes(p.id)).map(p=>rankPlayer(p,style));
   // A draft may reorder starters, but keeps its real vacancies.
   const shapes=result.xi?result.shapes:[[plan.formation,['PT','DF','MC','DL'].map(pos=>plan.lineup.filter(p=>p.position===pos).length)]];
   const choice=optimize(ranked,shapes);
@@ -59,7 +66,7 @@ export function coach(result,style,original=result){
 }
 export function withoutPlayer(result,player){
   if(result.ranked)return optimize(result.ranked.filter(p=>p.player!==player),result.shapes)?.xi??null;
-  return bestXI(result.own.filter(p=>p!==player),result.shapes);
+  return bestXI(result.own.filter(p=>p!==player&&!result.withdrawn?.includes(p.id)),result.shapes);
 }
 export function styleTip(style,p,alt){
   const kind=style==='safe'?'más difíciles':'más favorables';

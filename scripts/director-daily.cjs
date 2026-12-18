@@ -91,6 +91,23 @@ async function main([action,file,editor,output,researchFile]){
     const report=brief(review(group,payload));
     fs.writeFileSync(file,JSON.stringify(payload),{mode:0o600,flag:'wx'});
     console.log(JSON.stringify(report));
+  }else if(action==='resync'&&file&&editor){
+    // Keep the initial snapshot and evidence intact. Recompute the 19 choices
+    // with the actual public forecasts and health, never a local preview.
+    const initial=JSON.parse(fs.readFileSync(file,'utf8'));
+    const first=league(initial,Date.now());
+    check(!initial.focusStart,'use_initial_snapshot');
+    const data=await readSources();
+    const payload={...initial,data,focusStart:{
+      token:review(first,initial).token,at:initial.data.at,
+      published:Object.fromEntries(initial.data.forecasts.map(f=>[f.team,f.published_at]))
+    }};
+    const group=league(payload,Date.now());
+    check(group.day===first.day&&group.kickoff===first.kickoff&&group.market_at===first.market_at,
+      'reprepare_changed_round_or_market');
+    const report=brief(review(group,payload));
+    fs.writeFileSync(editor,JSON.stringify(payload),{mode:0o600,flag:'wx'});
+    console.log(JSON.stringify(report));
   }else if(action==='matchups'&&file){
     const snapshot=JSON.parse(fs.readFileSync(file,'utf8'));
     const {matchups}=require('./director-matchups.cjs');
@@ -125,7 +142,7 @@ async function main([action,file,editor,output,researchFile]){
     fs.writeFileSync(output,sql,{mode:0o600,flag:'wx'});
     console.log(JSON.stringify({day:batch.day,coverage:batch.reports.length,history:batch.history.length,
       individual:reviewed.individual.length,changes:batch.reports.filter(e=>e.captain||e.exclude.length).map(e=>e.id)}));
-  }else throw Error('prepare SNAPSHOT | matchups SNAPSHOT | detail SNAPSHOT 1,2 | finish SNAPSHOT DECISIONS OUTPUT_SQL RESEARCH');
+  }else throw Error('prepare SNAPSHOT | resync INITIAL FRESH | matchups SNAPSHOT | detail SNAPSHOT 1,2 | finish SNAPSHOT DECISIONS OUTPUT_SQL RESEARCH');
 }
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1;});
 module.exports={league,compose,publication};

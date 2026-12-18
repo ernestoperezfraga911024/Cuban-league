@@ -562,9 +562,25 @@ test('el panel diferencia el informe original del once vigente y del capitán re
   assert.match(text,/IA mantenida/);
   assert.match(text,/Se mantiene a Jugador 12 por Jugador 2/);
   assert.match(text,/Informe original/);
+  // The original starter is still rated at 90%. Only the active review rules him out.
+  for(const style of ['safe','bold','balanced']){
+    el.querySelector('[data-style='+style+']').click();
+    const starters=[...el.querySelectorAll('.dd-starter')];
+    assert.equal(starters.length,11);
+    assert.ok(!starters.some(b=>b.title.startsWith('Jugador 2 ·')),style);
+    assert.equal(el.querySelectorAll('.dd-armband').length,1);
+    assert.match(el.querySelector('[data-text=decisionState]').textContent,
+      style==='balanced'?/IA mantenida/:/Exclusiones aplicadas/);
+    assert.match(el.querySelector('[data-area=output]').textContent,/Descartado por la IA/);
+  }
   el.querySelector('[data-view=captains]').click();
   assert.ok(decisions.open);
   el.querySelector('[data-view=team]').click();
   assert.equal(el.querySelectorAll('.dd-starter').length,11);
   assert.doesNotMatch(text,/[Ss]olo consulta|undefined|NaN/);
+  // Expiration must clear the exclusion on the next render.
+  daily.created_at=new Date(now-97*3600000).toISOString();
+  el.querySelector('[data-style=safe]').click();
+  assert.ok(decisions.hidden);
+  assert.ok([...el.querySelectorAll('.dd-starter')].some(b=>b.title.startsWith('Jugador 2 ·')));
 });

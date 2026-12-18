@@ -9,10 +9,10 @@ export {readUpdates} from './daily.mjs?v=311';
 import {activeBans} from './suspensions.mjs?v=293';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=321';
 import {breakdown,comparison,equation} from './insights.mjs?v=321';
-import {pitch,playerReport} from './pitch.mjs?v=321';
+import {pitch,playerReport} from './pitch.mjs?v=329';
 import {upcoming} from './round.mjs?v=285';
 import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=321';
-import {styles,coach,coachAvailable} from './coach.mjs?v=288';
+import {styles,coach,coachAvailable,withdrawals} from './coach.mjs?v=329';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=300';
 
@@ -39,7 +39,7 @@ function explain(lines){
   return '<div class="dd-reasons">'+lines.filter(([,text])=>text).map(([label,text])=>
     '<p><b>'+escape(label)+'</b> '+escape(text)+'</p>').join('')+'</div>';
 }
-function row(p,mode,funds,venues){
+function row(p,mode,funds,venues,withdrawn=false){
   const buy=mode==='deals'||mode==='free',cap=mode==='captains';
   const right=buy?(p.cost%1000===0?millions(p.cost):euro(p.cost)):!p.supported?'—':cap?added(p.extra):num(p.base);
   const secondary=buy?(p.teamTotal!=null&&p.planGain==null?'Cubre el XI':p.completes?'Completa el XI':p.planGain!=null?added(p.planGain)+' en '+p.horizon+' J':p.gain===null?'Sin cálculo':added(p.gain)+' ahora'):cap?'extra':'base';
@@ -47,7 +47,7 @@ function row(p,mode,funds,venues){
   const change=p.gain>0&&p.replaced?'Entraría por '+escape(p.replaced.name)+(p.asCaptain?' y sería capitán.':'.'):'';
   return `<details class="dd-row"><summary>
     <span class="dd-face">${portrait(p)}</span>
-    <span><b>${escape(p.name)} <em>${mult(p)}</em></b><small>${escape(p.club)} · ${state(p)}</small></span>
+    <span><b>${escape(p.name)} <em>${mult(p)}</em></b><small>${escape(p.club)} · ${withdrawn?'Descartado por la IA':state(p)}</small></span>
     <span class="dd-right"><b>${right}</b><small>${secondary}</small></span>
     </summary><div class="dd-detail">
     <div>${escape(availability(p))}</div>
@@ -175,8 +175,9 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       body.replaceChildren();
       return;
     }
-    const viewing=prices.size>0||style!=='balanced'||!review.applied;
-    const label=viewing?'Solo consulta':review.adjusted?review.label:
+    const viewing=prices.size>0||!review.applied;
+    const label=viewing?'Solo consulta':style!=='balanced'?
+      (withdrawals(original,review.applied).length?'Exclusiones aplicadas':'Solo consulta'):review.adjusted?review.label:
       changedXI(original,review.applied)?'Once ajustado':'Coincide con el cálculo';
     message('decisionState',label);
     if(shownOriginal===original&&shownReview?.entry===review.entry&&shownReview.at===review.at&&
@@ -395,7 +396,10 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const simulated=own.filter(p=>p.price!==p.value);
     message('scenario',simulated.length?'Simulación · '+simulated.map(p=>p.name+' '+millions(p.price)+' '+mult(p)).join(' · '):'');
     const report=dailyReview(original,daily,now);
-    const useDaily=report?.applied&&!simulated.length&&style==='balanced';
+    // All styles honor current withdrawals. Only balanced takes the exact
+    // recommendation. The other styles choose their own XI and captain.
+    const useDaily=report?.applied&&!simulated.length&&
+      (style==='balanced'||withdrawals(original,report.applied).length>0);
     const reference=useDaily?report.applied:original;
     result=coach(reference,style,original);
     coachBox.hidden=false;
@@ -412,7 +416,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     let html=warning?'<p class="dd-alert">'+warning+'</p>':'';
     if(!warning&&!simulated.length&&leader&&xi){
       const forecast=pricesFor({...original,players:own},{priceDays:archive?.priceDays,calendar:archive?.calendar,now});
-      const roster=own.filter(p=>!useDaily||!original.xi?.lineup.includes(p)||xi.lineup.includes(p));
+      const roster=own.filter(p=>!result.withdrawn?.includes(p.id));
       const changes=roster.filter(p=>p.eligible&&forecast.get(p.id)?.price?.day===round.day);
       const possible=changes.length?bestXI(roster.map(p=>changes.includes(p)?reprice(p,forecast.get(p.id).price.value):p),result.shapes)?.captain:null;
       for(const p of changes){
@@ -447,7 +451,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     else if(result.scoredAt+7*86400000<now)html+='<p class="dd-alert">La última lectura de puntos tiene más de una semana. Comprueba si hay resultados nuevos.</p>';
     if(mode==='team'){
       const bench=own.filter(p=>!plan?.lineup.includes(p));
-      const benchRows=bench.map(p=>row(p,mode,null,venues)).join('');
+      const benchRows=bench.map(p=>row(p,mode,null,venues,result.withdrawn?.includes(p.id))).join('');
       if(plan){
         html+='<div class="dd-layout">'+pitch(result,{escape,portrait,state})+'<div class="dd-side">'+
           pitchAdvice(plan.captain,captains.find(p=>p!==plan.captain),useDaily,escape,result.style)+
@@ -488,8 +492,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const box=output.querySelector('.dd-staff');
     if(box){
       const current=result,forecasts=archive.forecasts;
-      const dropped=reference!==original&&original.xi?
-        original.xi.lineup.filter(p=>!reference.xi?.lineup.some(q=>q.id===p.id)).map(p=>p.id):[];
+      const dropped=current.withdrawn||[];
       const fold=box.closest('details');
       const open=async()=>{
         if(!fold.open||!box.isConnected)return;
