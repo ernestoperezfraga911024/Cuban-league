@@ -1,4 +1,9 @@
 #playerModal .director .cw-watch {
+  --accent:var(--dd-mint,#99e7bd);
+  font-size:13px;
+  text-align:left;
+  line-height:1.45;
+  min-width:0;
   background:linear-gradient(120deg,#1e4735,#102d24 78%);
   border:1px solid #446751;
   border-radius:15px;
@@ -9,13 +14,14 @@
 #playerModal .director .cw-watch summary {gap:8px;color:var(--dd-ink)}
 #playerModal .director .cw-watch summary::after {display:none}
 #playerModal .director .cw-watch summary>.dd-icon:last-of-type {color:var(--dd-muted);margin-left:auto}
-#playerModal .director .cw-watch[open]>summary>.dd-icon:last-of-type,
 #playerModal .director .cw-watch details[open]>summary>.dd-icon:last-of-type {transform:rotate(90deg)}
-#playerModal .director .cw-watch>summary {padding:11px 0;font-size:15px;line-height:1.35}
-#playerModal .director .cw-watch>summary>.dd-icon:first-child {width:24px;height:24px;margin-right:2px}
+#playerModal .director .cw-head {display:flex;align-items:center;gap:10px;padding:14px 0 10px}
+#playerModal .director .cw-head h3 {margin:0;color:var(--dd-ink);font-size:clamp(17px,5cqi,21px);line-height:1.3;letter-spacing:-.035em}
+#playerModal .director .cw-head .dd-icon {width:26px;height:26px}
 #playerModal .director .cw-watch small {display:block;color:var(--dd-muted);font-size:12px;font-weight:550;line-height:1.45}
-#playerModal .director .cw-watch>summary small {color:var(--dd-forest)}
-#playerModal .director .cw-body>small {padding:0 0 10px}
+#playerModal .director .cw-head small {color:var(--dd-forest)}
+#playerModal .director .cw-body>small {padding:0 0 5px}
+#playerModal .director .cw-body>small:last-of-type {padding-bottom:12px}
 #playerModal .director .cw-watch details {border-top:1px solid #ffffff21}
 #playerModal .director .cw-watch p {margin:6px 0 10px;color:#d0e3d8;font-size:13px;line-height:1.5}
 #playerModal .director .cw-watch .cw-player>summary {
@@ -41,7 +47,8 @@
 #playerModal .director [data-level=low] .cw-badge {background:#21553c;color:#c0f8d0}
 #playerModal .director .cw-gap {grid-column:2/-1;color:#ffe3ab;font-size:12px;font-weight:600}
 #playerModal .director .cw-info {padding:3px 0 7px}
-#playerModal .director .cw-watch .cw-target {padding:8px 10px;background:#0a211aa6;color:#f6da97;border-radius:9px}
+#playerModal .director .cw-watch .cw-target {padding:10px 12px;background:#0a211aa6;color:var(--dd-ink);border-radius:9px}
+#playerModal .director .cw-watch .cw-target b {color:var(--dd-forest)}
 #playerModal .director .cw-watch table {width:100%;min-width:0;table-layout:auto;background:none;border:0;border-collapse:collapse;font-size:12px;margin:0 0 6px}
 #playerModal .director .cw-watch caption {color:var(--dd-ink);font-weight:800;text-align:left;padding:4px 0}
 #playerModal .director .cw-watch :is(th,td) {

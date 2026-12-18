@@ -1,5 +1,5 @@
 import {pricesFor} from './future.mjs?v=319';
-import {mount as marketPanel} from './market-intelligence.mjs?v=324';
+import {mount as marketPanel} from './market-intelligence.mjs?v=325';
 import {watchMarket} from './market-watch.mjs?v=320';
 import {outlook} from './market-view.mjs?v=300';
 import {dailyReview,readReviews} from './daily.mjs?v=311';
@@ -101,9 +101,11 @@ const markup=participant=>`
   <div class="dd-tabs" role="group" aria-label="Director deportivo">
     <button type="button" data-view="captains">Capitán</button><button type="button" data-view="team">Mi once</button>
     <button type="button" data-view="transfers">Mercado</button>
+    <button type="button" data-view="clauses">Cláusulas</button>
     <button type="button" data-view="challenge">Desafío</button>
   </div>
   <section class="mi" data-area="transfers" hidden></section>
+  <section class="cw-watch" data-area="clauses" aria-label="Mis cláusulas" hidden></section>
   <section class="dc" data-area="challenge" hidden></section>
   <section class="dd-coach" data-area="coach" hidden>
     <div><b id="dd-style-title">Estilo del entrenador</b><span data-text="projection"></span></div>
@@ -140,9 +142,9 @@ const markup=participant=>`
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
   </details></div>`;
 
-export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,readUpdates,onWeek,initialMarket}){
+export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,readUpdates,onWeek,initialTab}){
   const {signal}=visit;
-  let result,base,mode=initialMarket&&!participant?'transfers':'captains',loading=false,timer;
+  let result,base,mode=initialTab==='clauses'?'clauses':initialTab==='transfers'&&!participant?'transfers':'captains',loading=false,timer;
   let daily=null,bans=null,reviewData={},reviewTimer,reviewRequest,due=0;
   const statusEnabled=typeof readUpdates==='function';
   let reading=null,venues=null,original;
@@ -160,6 +162,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   const extras=area('tools');
   const challenge=area('challenge');
   const transfers=area('transfers');
+  const clauses=area('clauses');
   const indicator=area('daily');
   const decisions=area('decisions'),body=area('decisionBody');
   let shownReview,shownOriginal;
@@ -250,7 +253,28 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       }
     }
   }
-  let session,archive,historyRequest;
+  let session,archive,historyRequest,refreshClauses;
+  async function openClauses(){
+    if(!archive||signal.aborted)return;
+    panel.dataset.mode=mode;
+    for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===mode));
+    coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
+    clauses.hidden=false;
+    if(refreshClauses){refreshClauses(Date.now());return;}
+    const source=archive;
+    clauses.textContent='Comparando las cláusulas de tus jugadores clave…';
+    try{
+      const {mountWatch}=await import('./clause-view.mjs?v=325');
+      if(signal.aborted||source!==archive||mode!=='clauses'||refreshClauses)return;
+      const {capture,calendar,health,priceDays}=source;
+      refreshClauses=mountWatch(clauses,prices.size?analyze(base):original,{
+        signal,escape,portrait,time,market:capture,packet:{calendar,health,priceDays}
+      });
+      refreshClauses(Date.now());
+    }catch{
+      if(!signal.aborted&&source===archive)clauses.textContent='No se pudieron comparar las cláusulas. Pulsa Actualizar para reintentar.';
+    }
+  }
   const record=area('record'),results=area('results');
   record.addEventListener('toggle',async()=>{
     if(!record.open||!archive||historyRequest)return;
@@ -341,6 +365,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   function render(){
     if(signal.aborted)return;
     showStatus();
+    clauses.hidden=mode!=='clauses';
     if(mode==='challenge'){
       if(result&&Date.now()>=result.round.start){void load(true);return;}
       void openChallenge();
@@ -355,6 +380,11 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     transfers.hidden=true;
     if(record.parentElement!==extras)area('price').before(record);
+    if(mode==='clauses'){
+      if(Date.now()>=result.round.start){void load(true);return;}
+      void openClauses();
+      return;
+    }
     output.hidden=extras.hidden=find('text="scenario"').hidden=false;
     const {round,own}=original;
     const now=Date.now();
@@ -480,6 +510,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   function clearForLoad(){
     resetChallenge();resetTransfers();
+    refreshClauses=null;clauses.hidden=true;clauses.replaceChildren();
     result=original=null;
     reviewRequest?.abort();reviewRequest=null;
     reviewData={};daily=null;

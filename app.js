@@ -1,4 +1,4 @@
-const APP_VERSION='324-20261217-mis-clausulas';
+const APP_VERSION='325-20261217-consejos-clausulas';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5586,7 +5586,7 @@ function showProfileDirector(participantId){
 
 // Reject unselected profiles and missing private sessions before mounting any UI or loading a module.
 let directorVisit=null;
-let openingDirectorMarket=false;
+let openingDirectorTab=null;
 function connectDirector(participantId,access=()=>{}){
   directorVisit?.abort();
   directorVisit=null;
@@ -5618,11 +5618,11 @@ function connectDirector(participantId,access=()=>{}){
       }
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
-    const initialMarket=privatePilot&&openingDirectorMarket;
-    const route=privatePilot?import('./director/access.mjs?v=324'):import('./director/league.mjs?v=321');
+    const initialTab=openingDirectorTab;
+    const route=privatePilot?import('./director/access.mjs?v=325'):import('./director/league.mjs?v=325');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
-        host,visit,config,initialMarket,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
+        host,visit,config,initialTab,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
         catalog:()=>PLAYER_CATALOG,...(team?{participant:{id:team.id,name:team.name},selected:own}:{})
       });
     }).catch(()=>{
@@ -7915,16 +7915,17 @@ async function init(){
   });
   window.CubanLeagueViewer?.init(activeParticipants());
   window.CubanMonthAward?.init();
-  const openPrivateDirector=(market=false)=>{
-    if(window.CubanLeagueViewer?.getChoice()?.participantId!==1)return;
-    openingDirectorMarket=market;
-    try{$('stadiumDirector')?.click();}finally{openingDirectorMarket=false;}
+  const openDirectorTab=(tab='captains')=>{
+    if(tab!=='clauses'&&window.CubanLeagueViewer?.getChoice()?.participantId!==1)return;
+    openingDirectorTab=tab;
+    try{$('stadiumDirector')?.click();}finally{openingDirectorTab=null;}
   };
   const notice=launchParams.get('notice');
-  if(notice==='director'||notice==='director-market')requestAnimationFrame(()=>openPrivateDirector(notice==='director-market'));
+  if(notice==='director'||notice==='director-market')requestAnimationFrame(()=>openDirectorTab(notice==='director-market'?'transfers':'captains'));
+  else if(launchParams.get('director')==='clauses')requestAnimationFrame(()=>openDirectorTab('clauses'));
   navigator.serviceWorker?.addEventListener?.('message',event=>{
-    if(event.data==='cl-open-director')openPrivateDirector();
-    if(event.data==='cl-open-director-market')openPrivateDirector(true);
+    if(event.data==='cl-open-director')openDirectorTab();
+    if(event.data==='cl-open-director-market')openDirectorTab('transfers');
   });
 }
 init();

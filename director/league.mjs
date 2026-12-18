@@ -1,4 +1,4 @@
-import {entry} from './entry.mjs?v=321';
+import {entry} from './entry.mjs?v=325';
 
 // No session, participant ID, price overrides or budget in this request.
 export async function sports(config,signal){
@@ -13,9 +13,9 @@ export async function sports(config,signal){
   return {scoring,calendar,venues,venueAt};
 }
 
-export function mount({host,visit,participant,selected,market,points,catalog,config}){
+export function mount({host,visit,participant,selected,market,points,catalog,config,initialTab}){
   const verify=()=>!visit.signal.aborted&&host.isConnected&&selected();
   if(!Number.isInteger(participant?.id)||participant.id<2||participant.id>19||
     !participant.name||participant.active===false||!verify())return visit.abort();
-  entry({host,visit,participant,market,points,catalog,config,verify,readSports:signal=>sports(config,signal)});
+  entry({host,visit,participant,market,points,catalog,config,verify,initialTab,readSports:signal=>sports(config,signal)});
 }

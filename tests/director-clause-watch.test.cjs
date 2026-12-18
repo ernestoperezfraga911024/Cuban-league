@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const {analyze}=require('../director/core.mjs');
 const {clauseWatch}=require('../director/clause-watch.mjs');
-const {mountWatch}=require('../director/clause-view.mjs');
+const {mountWatch,renderWatch}=require('../director/clause-view.mjs');
 const day=86400000,now=Date.parse('2026-12-17T20:00Z');
 const market={season:'2026-27',managers:[{id:'me',participantId:1},{id:'them',participantId:2},
   {id:'gone',participantId:20},{id:'inactive',participantId:4,active:false}]};
@@ -96,7 +96,45 @@ test('prueba cambios de esquema antes de identificar titulares sin relevo y limi
   r.players=r.players.filter(p=>!p.id.startsWith('sub'));
   assert.equal(run(r).items.length,5);
   r.players=r.players.filter(p=>p.id!=='p0');
+  const partial=run(r);
+  assert.equal(partial.horizon,1);
+  assert.equal(partial.partial.size,10);
+  assert.deepEqual(partial.partial.gaps,['PT']);
+  assert.ok(partial.items.length>0&&partial.items.every(i=>i.loss===null));
+  const html=renderWatch(partial,r.round,{escape:String,time:()=>'',portrait:()=>''});
+  assert.match(html,/Comparación parcial de 10 puestos/);
+  assert.doesNotMatch(html,/NaN|1 de 1 jornadas/);
+  r.shapes.clear();
   assert.equal(run(r).status,'incomplete');
+});
+
+test('los 19 perfiles usan su plantilla y pueden comparar contra el participante 1 sin cruzar identidades',()=>{
+  for(let id=1;id<=19;id++){
+    const r=fixture();
+    r.participantId=id;
+    const managers=market.managers.map(m=>({...m,participantId:m.id==='me'?id:m.id==='them'?(id===1?2:1):m.participantId}));
+    const read=()=>clauseWatch(analyze(r),{market:{...market,managers}},now);
+    const x=read();
+    assert.equal(x.status,'open');
+    assert.equal(x.items[0].player.ownerId,'me');
+    assert.equal(x.items[0].reference.player.ownerId,'them');
+    find(r,'p9').ownerId='them';
+    assert.deepEqual(read(),{status:'hidden'});
+  }
+  for(const id of [20,0,null,'2'])assert.equal(run({...fixture(),participantId:id}).status,'hidden');
+});
+
+test('si faltan proyecciones futuras compara el mismo partido para ambos equipos',()=>{
+  const r=fixture();
+  for(const p of r.players.filter(q=>q.position==='PT'))p.history=[];
+  const result=run(r);
+  assert.equal(result.horizon,1);
+  assert.equal(result.partial,null);
+  assert.equal(result.items[0].points,9);
+  assert.equal(result.items[0].reference.points,9);
+  const html=renderWatch(result,r.round,{escape:String,time:()=>'',portrait:()=>''});
+  assert.match(html,/Solo J17/);
+  assert.match(html,/Faltan datos para proyectar/);
 });
 
 test('al final de temporada respeta la última jornada y al terminar la ventana no alerta',()=>{
@@ -114,10 +152,34 @@ test('al final de temporada respeta la última jornada y al terminar la ventana 
   assert.deepEqual(run({...fixture(),participantId:2}),{status:'hidden'});
 });
 
+test('cada explicación recomienda una acción según la cláusula, el relevo fiable y la capitanía',()=>{
+  const r=fixture();
+  const ui={escape:String,time:()=>'',portrait:()=>''};
+  const advice=()=>{
+    const root=JSDOM.fragment(renderWatch(run(r),r.round,ui));
+    const box=root.querySelector('.cw-player .cw-info .cw-target');
+    assert.equal(box.querySelector('b').textContent,'Recomendación');
+    return box.textContent;
+  };
+  assert.match(advice(),/Prioriza subir la cláusula a 13\.000\.000 €.+similar/);
+  find(r,'similar').clause=11932000;
+  assert.match(advice(),/Valora subir la cláusula a 11\.932\.000 €.+similar/);
+  find(r,'similar').clause=10500000;
+  assert.match(advice(),/Mantén la cláusula.+solo cuesta 0,50 M más/);
+  find(r,'similar').clause=9e6;
+  assert.match(advice(),/Mantén la cláusula.+ya cubre el fichaje de similar/);
+  find(r,'p9').value=3e6;
+  assert.match(advice(),/Prioriza protegerlo.+similar.+perderías.+capitanía/);
+  r.players=r.players.filter(p=>p.ownerId!=='them');
+  assert.match(advice(),/Consérvalo y vigila el mercado/);
+  assert.doesNotMatch(advice(),/€|subir la cláusula/);
+});
+
 test('la vista escapa textos externos, conserva el detalle al refrescar y retira las alertas al cierre y al caducar',()=>{
   const r=fixture();
   find(r,'p9').name='<img src=x>';
   find(r,'similar').owner='<script>';
+  find(r,'similar').name='<img alt=similar>';
   const dom=new JSDOM('<details></details>'),host=dom.window.document.querySelector('details');
   const escape=s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;');
   const update=mountWatch(host,analyze(r),{market,escape,time:()=>'',portrait:()=>'DF',signal:new AbortController().signal});
@@ -125,6 +187,7 @@ test('la vista escapa textos externos, conserva el detalle al refrescar y retira
   assert.match(host.textContent,/Vigila a <img src=x>/);
   assert.match(host.textContent,/Riesgo alto/);
   assert.match(host.textContent,/13.000.000/);
+  assert.match(host.querySelector('.cw-target').textContent,/fichaje de <img alt=similar>/);
   assert.equal(host.querySelector('script,img'),null);
   const player=host.querySelector('.cw-player');
   player.open=true;
@@ -133,8 +196,11 @@ test('la vista escapa textos externos, conserva el detalle al refrescar y retira
   update(r.round.cutoff);
   assert.match(host.textContent,/Cláusulas cerradas/);
   assert.equal(host.querySelector('.cw-badge').textContent,'Cerrado');
+  assert.match(host.querySelector('.cw-target').textContent,/cuando se abra el plazo/);
+  assert.doesNotMatch(host.querySelector('.cw-target').textContent,/€|subir|protegerlo/);
   assert.doesNotMatch(host.textContent,/Vigila a|Cláusula orientativa/);
   update(now+day+1);
+  assert.equal(host.querySelector('.cw-target'),null);
   assert.doesNotMatch(host.textContent,/similar|Vigila a/);
   dom.window.close();
 });

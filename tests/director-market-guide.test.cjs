@@ -91,18 +91,23 @@ test('one compact disclosure, isolated proposals and safe player names',t=>{
 // Render the same disclosure with the shipped styles. Runs offline on the
 // Linux CI image with Chrome, without installing a browser on contributors' PCs.
 const chrome='/usr/bin/google-chrome';
-test('Chrome layout of guide sections and private clauses at phone and desktop widths',{skip:!fs.existsSync(chrome)},t=>{
+test('Chrome layout of five tabs, guide sections and clause recommendations at phone and desktop widths',{skip:!fs.existsSync(chrome)},t=>{
   const {host}=view(t);
   const {renderWatch}=require('../director/clause-view.mjs');
   const player={name:'Titular con nombre largo',position:'DF',clause:87500000};
   const peer={player:{name:'Relevo de nombre largo',owner:'Otro participante'},points:52,cost:135000000,delta:-.7};
   const item={player,points:52.8,reference:peer,peers:[peer],gap:peer.cost-player.clause,
     risk:'high',appearances:5,captain:3,loss:24};
-  const watch=host.ownerDocument.createElement('details');
+  const watch=host.ownerDocument.createElement('section');
   watch.className='cw-watch';
   watch.innerHTML=renderWatch({items:[item],horizon:5,status:'open'},{cutoff:now},
     {portrait:()=>'',time:()=>'18 dic',escape:String});
-  host.prepend(watch);
+  const tabs=fs.readFileSync(path.join(__dirname,'../director/panel.mjs'),'utf8').match(/<div class="dd-tabs"[^>]*>[\s\S]*?<\/div>/)[0];
+  const panel=host.ownerDocument.createElement('div');
+  panel.id='dd-content';
+  panel.innerHTML=tabs;
+  host.before(panel);
+  panel.append(watch,host);
   const root=host.ownerDocument.body.innerHTML;
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'director-layout-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -113,11 +118,16 @@ test('Chrome layout of guide sections and private clauses at phone and desktop w
     const frame=document.querySelector('.director'),guide=document.querySelector('.mi-guide');
     guide.open=true;
     const watch=document.querySelector('.cw-watch');
-    watch.open=true;
+    const tabs=[...document.querySelectorAll('.dd-tabs button')];
+    if(tabs.length!==5)throw Error('missing tabs');
     for(const fold of watch.querySelectorAll('details'))fold.open=true;
     let checks=0;
     for(const width of [320,390,768,1440]){
       frame.style.width=Math.min(940,width-68)+'px';
+      if(tabs.some(b=>b.offsetTop!==tabs[0].offsetTop||b.scrollWidth>b.clientWidth+1||b.offsetHeight<40))
+        throw Error('director tabs '+width);
+      const advice=watch.querySelector('.cw-target');
+      if(!advice.offsetHeight||advice.scrollWidth>advice.clientWidth+1)throw Error('clause advice '+width);
       if(watch.querySelector('table').offsetWidth<120||watch.scrollWidth>watch.clientWidth+1)
         throw Error('clause layout '+width);
       for(const page of guide.querySelectorAll('[data-mg-page]')){

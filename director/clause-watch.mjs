@@ -1,6 +1,6 @@
-// The private market always starts from the observed squad, before trial sales,
+// Each profile starts from its own observed squad, before trial sales,
 // manual prices or bids. A clause never determines the captain multiplier.
-import {bestXI,reprice} from './core.mjs?v=321';
+import {bestXI,incompleteTeam,reprice} from './core.mjs?v=325';
 import {roles} from './continuity.mjs?v=286';
 import {projectMarket} from './future.mjs?v=319';
 import {ready,strategy} from './strategy.mjs?v=319';
@@ -13,7 +13,7 @@ const levels=['Bajo','Medio','Alto'];
 const byCost=(a,b)=>a.cost-b.cost||b.points-a.points||a.player.id.localeCompare(b.player.id);
 
 export function watchStatus(r,now){
-  if(r.participantId!==1)return 'hidden';
+  if(!Number.isInteger(r.participantId)||r.participantId<1||r.participantId>19)return 'hidden';
   if(!Number.isFinite(r.round.cutoff)||!Number.isFinite(r.round.start)||now>=r.round.start||
     !fresh(r.capturedAt,now,1)||!fresh(r.scoredAt,now,7))return 'stale';
   return now>=r.round.cutoff?'closed':'open';
@@ -36,25 +36,48 @@ function exposure(clause,cost){
 export function clauseWatch(r,{market,packet={}},now=Date.now()){
   const status=watchStatus(r,now);
   if(status==='hidden'||status==='stale')return {status};
-  const {day}=r.round,horizon=purchaseWindow(day);
-  if(!r.xi||horizon<1)return {status:'incomplete'};
-  const rivals=new Set(market.managers.filter(m=>m.active!==false&&Number.isInteger(m.participantId)&&
-    m.participantId>1&&m.participantId<=19).map(m=>m.id));
+  const {day}=r.round;
+  const active=market.managers.filter(m=>m.active!==false&&Number.isInteger(m.participantId)&&
+    m.participantId>=1&&m.participantId<=19);
+  const selected=active.filter(m=>m.participantId===r.participantId);
+  if(selected.length!==1||!selected[0].id||
+    r.players.some(p=>p.own!==(p.ownerId===selected[0].id)))return {status:'hidden'};
+  const rivals=new Set(active.filter(m=>m.participantId!==r.participantId).map(m=>m.id));
   const projected=projectMarket({...r,deals:[]},{now,calendar:packet.calendar,health:packet.health,
     priceDays:packet.priceDays,season:market.season});
   // r.players holds the raw model. Reprice every player, including the bench.
   const players=projected.players.map(p=>reprice(p,p.price??p.value));
   const own=players.filter(p=>p.own),byId=roles(players);
-  const engine=strategy({players,shapes:r.shapes,byId,horizon,day,cut:now,method:'schedule'});
+  let shapes=r.shapes,horizon=purchaseWindow(day),partial=null;
+  if(horizon<1)return {status:'incomplete'};
+  // Hold the existing vacancies fixed in every comparison. Use the same
+  // occupied slots as Mi once, never an invented score for the missing player.
+  if(!r.xi){
+    const draft=incompleteTeam(own,shapes);
+    if(!draft)return {status:'incomplete'};
+    const counts=['PT','DF','MC','DL'].map(pos=>draft.lineup.filter(p=>p.position===pos).length);
+    shapes=new Map([[draft.formation,counts]]);
+    partial={size:draft.lineup.length,gaps:draft.gaps};
+    horizon=1;
+  }
+  const build=()=>strategy({players,shapes,byId,horizon,day,cut:now,method:'schedule'});
+  let engine=build();
   function plan(pool,add){
     const group=add?[...pool,add]:pool;
-    const xi=bestXI(group,r.shapes);
+    const xi=bestXI(group,shapes);
     if(!xi)return null;
     const forecast=engine.evaluate(group,xi,add?[add]:[]);
     const sum=horizon===1?xi.total:forecast.sum;
     return Number.isFinite(sum)?{...forecast,xi,sum}:null;
   }
-  const stay=plan(own);
+  let stay=plan(own);
+  if(!stay&&horizon>1){
+    // A later round can lack enough projections even with a valid current XI.
+    // Shorten the period for the baseline and every replacement together.
+    horizon=1;
+    engine=build();
+    stay=plan(own);
+  }
   if(!stay)return {status:'incomplete'};
   const weeks=[stay.xi,...stay.weeks];
   function points(p){
@@ -110,5 +133,5 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
   });
   const order=['high','medium','uncovered','unknown','low'];
   items.sort((a,b)=>order.indexOf(a.risk)-order.indexOf(b.risk)||(b.gap??0)-(a.gap??0));
-  return {status,horizon,items};
+  return {status,horizon,partial,items};
 }

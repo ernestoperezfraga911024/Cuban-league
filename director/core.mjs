@@ -186,7 +186,7 @@ export function bestXI(players,shapes){
 }
 // A shortage is a vacancy, never a fabricated player or a zero-point XI.
 // Rank by slots covered first, then by the subtotal of supported players.
-function incompleteTeam(own,shapes){
+export function incompleteTeam(own,shapes){
   const have=positions.map(pos=>own.filter(p=>p.position===pos&&p.supported&&p.chance>0).length);
   let best=null;
   for(const [shape,counts] of shapes){

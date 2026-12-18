@@ -1,4 +1,4 @@
-import {clauseWatch,watchStatus} from './clause-watch.mjs?v=324';
+import {clauseWatch,watchStatus} from './clause-watch.mjs?v=325';
 import {num,euro} from './advice.mjs?v=300';
 import {icon} from './views.mjs?v=293';
 
@@ -7,15 +7,35 @@ const price=n=>n<10000?euro(n):num(n/1e6,2)+' M';
 const signed=n=>Math.abs(n)<.05?'0,0':(n>0?'+':'')+num(n);
 const alert=item=>item.risk==='high'||item.risk==='medium';
 
-function playerView(item,horizon,{escape,portrait},closed){
+function recommendation(item,escape,closed){
+  const {risk,reference,gap,peers,captain}=item;
+  if(closed)return 'Vuelve a comparar las cláusulas cuando se abra el plazo.';
+  if(alert(item)){
+    const action=risk==='high'?'Prioriza subir la cláusula a ':'Valora subir la cláusula a ';
+    return action+euro(reference.cost)+'. Así cubrirías el fichaje de '+escape(reference.player.name)+'.';
+  }
+  if(risk==='low'){
+    return 'Mantén la cláusula. '+(gap>0?escape(reference.player.name)+' solo cuesta '+price(gap)+' más.':
+      'Lo que cobrarías ya cubre el fichaje de '+escape(reference.player.name)+'.');
+  }
+  if(risk==='uncovered'){
+    const peer=peers[0];
+    const reason=peer?'Con '+escape(peer.player.name)+' perderías unos '+num(-peer.delta)+
+      ' puntos al recalcular '+(captain?'el once y la capitanía.':'el once.'):
+      'Ningún relevo por cláusula mantiene el nivel y la seguridad del once.';
+    return 'Prioriza protegerlo. '+reason;
+  }
+  return 'Consérvalo y vigila el mercado. Faltan jugadores comparables para justificar una subida.';
+}
+
+function playerView(item,horizon,{escape,portrait},closed,partial){
   const {player:p,reference,alternative,auction,points,peers,loss,captain,appearances,risk,gap}=item;
   const badge=closed?'Cerrado':labels[risk];
-  const impact=loss===null?'Sin él no se completa el once en todas las jornadas.':
+  const impact=loss===null?(partial?'Sin él quedaría otra plaza vacía en este esquema.':'Sin él no podrías completar el once en alguna jornada.'):
     'Sin fichar, perderías unos '+num(loss)+' puntos en '+horizon+' J.';
-  const reason=reference?gap>0?escape(reference.player.name)+' cuesta '+price(gap)+' más que tu cláusula.':
-    'Su cláusula cubre el fichaje de '+escape(reference.player.name)+'.':
-    risk==='unknown'?'Ningún rival tiene un jugador comparable con suficiente respaldo.':
-    'Ningún relevo por cláusula mantiene el nivel y la seguridad del once.';
+  const role=horizon===1?'Titular esta jornada'+(captain?' y capitán':''):
+    'Titular en '+appearances+' de '+horizon+' jornadas'+(captain?' · Capitán en '+captain:'');
+  const reason=reference&&gap>0?escape(reference.player.name)+' cuesta '+price(gap)+' más que tu cláusula.':'';
   const row=(q,score,cost,delta)=>`<tr><th scope="row">${escape(q.name)}<small>${q===p?'Tu equipo':escape(q.owner)}</small></th>
     <td>${num(score)}</td><td title="${euro(cost)}">${price(cost)}</td><td>${delta===null?'—':signed(delta)}</td></tr>`;
   const table=!peers.length?'':`<table><caption>${reference?'Relevos por cláusula':'Puntos similares, menor aporte al once'}</caption>
@@ -35,48 +55,59 @@ function playerView(item,horizon,{escape,portrait},closed){
       ${!closed&&alert(item)?'<span class="cw-gap">'+reason+'</span>':''}</summary>
     <div class="cw-info">
       <b>Cláusula actual · ${euro(p.clause)}</b>
-      <p>Titular en ${appearances} de ${horizon} jornadas${captain?' · Capitán en '+captain:''}. ${impact}</p>
-      ${closed||!alert(item)?'<p>'+reason+'</p>':''}
-      ${!closed&&alert(item)?'<p class="cw-target">Cláusula orientativa · <b>'+euro(reference.cost)+'</b></p>':''}
+      <p>${role}. ${impact}</p>
+      <p class="cw-target"><b>Recomendación</b><br>${recommendation(item,escape,closed)}</p>
       ${table}${note}${free}
     </div></details>`;
 }
 
 export function renderWatch(result,round,ui){
-  const {items=[],horizon,status}=result,closed=status==='closed';
+  const {items=[],horizon,status,partial}=result,closed=status==='closed';
+  if(status==='hidden')return '';
   const alerts=items.filter(alert);
   const note=status==='stale'?'Datos pendientes de actualizar':status==='incomplete'?'Falta un once completo':
     closed?'Cláusulas cerradas':!items.length?'Sin jugadores que cumplan el filtro':
     alerts.length?'Vigila a '+ui.escape(alerts[0].player.name)+(alerts.length>1?' y '+(alerts.length-1)+' más':''):
     items.every(i=>!i.reference)?'Sin referencias fiables':'Sin riesgo alto o medio por precio';
-  const head=`<summary>${icon('shield')}<span><b>Mis cláusulas</b><small>${note}</small></span>${icon('next')}</summary>`;
+  const head=`<div class="cw-head">${icon('shield')}<div><h3>Mis cláusulas</h3><small>${note}</small></div></div>`;
   if(!horizon)return head+'<p>Pulsa Actualizar para volver a comprobar el mercado, los puntos de Mister y tu once.</p>';
   const intro=closed?'El plazo terminó. Comparación orientativa para la próxima apertura.':
     'Cierre · '+ui.time(round.cutoff)+' Miami. Comprueba los blindajes en Mister.';
-  const render=i=>playerView(i,horizon,ui,closed);
+  const period=horizon>1?'J'+round.day+' a J'+(round.day+horizon-1):'Solo J'+round.day;
+  const scope=partial?'Comparación parcial de '+partial.size+' puestos. Mantenemos las mismas vacantes ('+partial.gaps.join(', ')+') en cada cambio.':
+    horizon===1&&round.day<38?'Faltan datos para proyectar un once completo en las jornadas siguientes.':'';
+  const render=i=>playerView(i,horizon,ui,closed,partial);
   const other=items.filter(i=>i.risk==='low');
   const rest=other.length&&other.length!==items.length?`<details class="cw-other"><summary>Riesgo bajo (${other.length})${icon('next')}</summary>${other.map(render).join('')}</details>`:'';
   const list=closed||!rest?items.map(render).join(''):items.filter(i=>i.risk!=='low').map(render).join('')+rest;
-  return head+`<div class="cw-body"><small>${intro}</small>
+  return head+`<div class="cw-body"><small><b>${period}</b>${ui.capturedAt?' · Mercado del '+ui.time(ui.capturedAt)+' Miami':''}</small>
+    ${scope?'<small>'+scope+'</small>':''}<small>${intro}</small>
     ${list||'<p>Ningún titular cumple ahora los criterios de importancia y disponibilidad.</p>'}
     <details class="cw-method"><summary>${icon('info')}Cómo se calcula${icon('next')}</summary>
       <p>Tomamos hasta cinco titulares del once equilibrado con mayor impacto en ${horizon} J. Deben entrar en al menos el 60 % de los onces y, si salen, dejar un once incompleto o costarte al menos un punto por jornada de media.</p>
-      <p>Comparamos la misma posición, con un 70 % o más de titularidad publicada, al menos dos notas y sin bajas ni dudas. Admitimos hasta un punto menos en todo el periodo, tanto para el jugador como para el equipo. Recalculamos formación y capitán sin usar tus simulaciones.</p>
+      <p>Comparamos la misma posición, con un 70 % o más de titularidad publicada, al menos dos notas y sin bajas ni dudas. Admitimos hasta un punto menos en todo el periodo, tanto para el jugador como para el equipo. ${partial?'Comparamos los puestos cubiertos y recalculamos el capitán.':'Recalculamos formación y capitán sin usar tus simulaciones.'}</p>
       <p>Usamos la cláusula más barata que conserve la cobertura sin riesgos de rotación detectados. Riesgo alto si cuesta al menos un 30 % y 2 M más. Medio desde un 10 % y 1 M más. Por debajo, bajo. Los libres van aparte.</p>
       <p>La referencia mide cuánto te costaría cubrir la baja. No predice las intenciones de los rivales ni cuánto cuesta subir la cláusula en Mister.</p>
     </details></div>`;
 }
 
 export function mountWatch(host,r,ui){
+  const doc=host.ownerDocument;
+  if(!doc.getElementById('clause-watch')){
+    const link=doc.createElement('link');
+    link.id='clause-watch';link.rel='stylesheet';
+    link.href=new URL('./clause-watch.css?v=325',import.meta.url).href;
+    doc.head.append(link);
+  }
   let previous;
   return function refresh(now){
     const status=watchStatus(r,now);
     if(status===previous||ui.signal.aborted)return;
     previous=status;
     try{
-      host.innerHTML=renderWatch(clauseWatch(r,ui,now),r.round,ui);
+      host.innerHTML=renderWatch(clauseWatch(r,ui,now),r.round,{...ui,capturedAt:r.capturedAt});
     }catch{
-      host.innerHTML='<summary>Mis cláusulas</summary><p>No se pudo comparar. Pulsa Actualizar para reintentar.</p>';
+      host.innerHTML='<p>No se pudo comparar. Pulsa Actualizar para reintentar.</p>';
     }
   };
 }
