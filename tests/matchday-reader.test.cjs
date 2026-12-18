@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {JSDOM} = require('jsdom');
 const {readMatchday} = require('../scripts/mister-market/matchday-reader.cjs');
+const {runMatchday} = require('../scripts/mister-market/matchday-worker.cjs');
 const {ORIGIN} = require('../scripts/mister-market/core.cjs');
 
 const ids = '13314107 5014980 14549454 5003988 10341686 4987333 4776132 5004779 7070583 14549388 15362521 13316533 12110474 8622640 8622570 12110346 4776436 10309333 7070670'.split(' ');
@@ -10,8 +11,9 @@ const ids = '13314107 5014980 14549454 5003988 10341686 4987333 4776132 5004779 
 // Emulate only Playwright's page/handle boundary. The exact production
 // extension scripts and their async DOM interactions run in a new document
 // on every navigation, without a server, network access or a saved session.
-function fixture(t, {change, pending, archived, otherLeague, unknown, incompleteXi, during,brokenBlock} = {}) {
+function fixture(t, {change, pending, archived, otherLeague, unknown, incompleteXi, during,brokenBlock, details} = {}) {
   let w, league = otherLeague ? '978196' : '649733', visits = 0, lineups = 0;
+  let popups = 0;
   t.after(() => w?.close());
   const progress = [];
   const page = {
@@ -52,15 +54,30 @@ function fixture(t, {change, pending, archived, otherLeague, unknown, incomplete
             slot++;
             const waiting = slot === 1 && pending;
             return `<a class="lineup-player btn-player-gw" data-id_manager="${id}" data-id_gameweek="${gameweek}" data-id_player="${slot}">
-              <img class="team-logo" src="/teams/1.png"><div class="info"><div class="name">Player ${slot}</div>
+              <img class="team-logo" src="/teams/${details && slot===5 && lineups===2 ? 2 : 1}.png"><div class="info"><div class="name">Player ${slot}</div>
               <div class="points ${waiting?'pending':''}">${waiting?'':1}</div></div></a>`;
           }).join('') + '</div>').join('');
           doc.body.insertAdjacentHTML('beforeend',`<section class="team-lineup"><div class="lineup-starting">${lines}</div></section>`);
           if(brokenBlock && visits===1 && lineups===5)doc.querySelector('.lineup-starting .line').className='incomplete';
         } else if (e.target.closest('a.lineup-player')) {
+          popups++;
+          const id = e.target.dataset.id_player;
           const stats = {goals:{value:0},redCard:{value:0},doubleYellowCard:{value:0},minutesPlayed:{value:90},goalsAgainst:{value:0,rating:4}};
+          if (details) stats.keyPasses = {value:(id==='4' && lineups>1) || lineups===4 ? 3 : 2, rating:99};
           doc.body.insertAdjacentHTML('beforeend',`<div id="overlay" class="show"><button class="popup-close">Cerrar</button><div id="popup-content">
             <button data-stats="{}" data-id_gameweek="${gameweek}" data-marca_stats_rating_detailed_filtered='${JSON.stringify(stats)}'></button></div></div>`);
+          if (details) {
+            const button=doc.querySelector('#popup-content button');
+            button.dataset.stats=JSON.stringify({expectedGoals:0.24,privateName:'private',rating:7.2});
+            if(id==='1') button.dataset.id_player=id;
+            if(id==='2') button.dataset.id_player='900';
+            if(id==='3') button.dataset.id_team='2';
+            if(id==='6') button.dataset.stats='{"id_gameweek":"900"}';
+            if(id==='7') button.style.visibility='hidden';
+            if(id==='8') button.after(button.cloneNode(true));
+            if(id==='9') button.dataset.stats='{';
+            if(id==='10') button.dataset.stats='{"minutesPlayed":70}';
+          }
         } else if (e.target.closest('.popup-close')) doc.getElementById('overlay').remove();
       });
       w.addEventListener('hashchange', () => {
@@ -77,7 +94,8 @@ function fixture(t, {change, pending, archived, otherLeague, unknown, incomplete
       return {async evaluate(fn,params) { return structuredClone(await fn(view,params)); }, async dispose() {}};
     }
   };
-  return {read: () => readMatchday(page, {matchday:16,progress: x => progress.push(x)}),
+  return {read: (includeActions=false) => readMatchday(page, {matchday:16,includeActions,progress: x => progress.push(x)}),
+    popups: () => popups,
     counts: () => ({visits,lineups}), progress};
 }
 
@@ -91,10 +109,43 @@ test('Primera reads all active IDs in order, reopens standings and excludes the 
   assert.equal(result.managers[1].cleanSheets,1);
   assert.equal(result.officialXi.players.length,11);
   assert.equal(result.provisional,false);
+  assert.ok(!('actionDetails' in result));
   assert.doesNotMatch(JSON.stringify(fake.progress),/private|\d{5}/);
 });
+test('Optional observations use existing popups, reject ambiguity and leave official rows alone',async t=>{
+  const fake=fixture(t,{details:true,brokenBlock:true});
+  const result=await fake.read(true);
+  assert.equal(fake.popups(),66); // five successful blocks plus a discarded attempt, eleven players each
+  const valid={club:'1',minutes:90,keypasses:2,xg:0.24};
+  assert.deepEqual(result.actionDetails,{'1':valid,'9':{club:'1',minutes:90,keypasses:2},'11':valid});
+  assert.equal(result.managers.length,19);
+  assert.equal(result.officialXi.players.length,11);
+  assert.ok(!('observations' in result));
+  assert.doesNotMatch(JSON.stringify(result.managers),/actionDetails|keypasses|privateName/);
+});
+test('Only a final sync passes details in its report, never to the official normalizer or a pilot',async()=>{
+  const actionDetails={'1':{club:'1',minutes:90,keypasses:2}};
+  for(const [mode,final] of [['sync',true],['sync',false],['test',true]]){
+    const expected=mode==='sync'&&final;
+    const target={day:17,played:final?10:9,confirmedOn:final?'2026-12-21':null};
+    const capture={playerGoals:{players:{one:0}},digest:'official'};
+    let enabled,normalized;
+    const result=await runMatchday({mode,dispatchId:'matchday-00000000-0000-0000-0000-000000000001',
+      request:async(action,data)=>action==='begin'?{targets:[target],test:mode==='test',at:'2026-12-22T12:00:00Z'}:data,
+      fixtures:async()=>Array.from({length:10},(_,i)=>({home:'h'+i,away:'a'+i,status:'finished',kickoff:'2026-12-21T12:00:00Z'})),
+      launch:async()=>({newContext:async()=>({newPage:async()=>({})}),close:async()=>{}}),
+      read:async(_,opts)=>{enabled=opts.includeActions;return {officialXi:{},actionDetails};},
+      normalize:async payload=>{normalized=payload;return capture;}
+    });
+    assert.equal(enabled,expected);
+    assert.deepEqual(normalized,{officialXi:{}});
+    assert.deepEqual(result.reports[0].actionDetails,expected?actionDetails:undefined);
+    assert.deepEqual(result.capture,{playerGoals:{players:{one:0}},digest:'official'});
+  }
+});
 test('Pending players or a gameweek without Finalizada cannot supply official XI', async t => {
-  const [partial, live] = await Promise.all([fixture(t,{pending:true}).read(),fixture(t,{incompleteXi:true}).read()]);
+  const [partial, live] = await Promise.all([fixture(t,{pending:true}).read(true),fixture(t,{incompleteXi:true}).read(true)]);
+  assert.ok(!('actionDetails' in partial) && !('actionDetails' in live));
   assert.equal(partial.provisional,true);
   assert.equal(partial.officialXi,undefined);
   assert.equal(live.officialXi,undefined);

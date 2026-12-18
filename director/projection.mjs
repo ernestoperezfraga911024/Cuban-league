@@ -1,3 +1,4 @@
+import {closedActions,playerActions} from './action-history.mjs?v=321';
 import {actionProfile,moved} from './actions.mjs?v=318';
 import {clubByCode,timeline} from './fixtures.mjs?v=276';
 
@@ -78,6 +79,7 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     return {history,played,starts,subs};
   });
   const priors=new Map([...pool].map(([k,v])=>[k,distribution(v)]));
+  const batches=skipActions?[]:closedActions(scoring,round,now);
   const projected=players.map((p,i)=>{
     const {history,played,starts,subs}=inputs[i];
     const scores=played.map(g=>g.base),recent=played.slice(-5);
@@ -87,6 +89,9 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     if(last.length&&p.probability===null&&!p.unlistedBy&&p.chance>0)
       availability.chance=Math.min(p.status==='doubt' ? .5 : 1,(starterCount+1)/(last.length+2));
     const bare={...p,...availability,scores,recent,history,adjustment:0};
+    const observed=playerActions(batches,p,played);
+    if(observed)bare.closedActions=observed;
+    else delete bare.closedActions;
     if(p.status==='suspended')return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0},
       ...(includeReference?{previousBase:0}:{})};
     if(!p.fixture||!scores.length)return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0}};

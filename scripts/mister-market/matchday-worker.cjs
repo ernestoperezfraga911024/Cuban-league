@@ -52,13 +52,16 @@ async function runMatchday({request,mode,dispatchId,fixtures=readFixtures,read=r
       browser=await launcher();
       const context=await browser.newContext({storageState:state.storageState,locale:'es-ES',timezoneId:'America/New_York',viewport:{width:1280,height:900}});
       delete state.storageState;
-      const payload=await read(await context.newPage(),{matchday:task.day});
+      const includeActions=task.final&&!state.test;
+      const {actionDetails,...payload}=await read(await context.newPage(),{matchday:task.day,includeActions});
       if(task.final&&(!payload.officialXi||payload.provisional))fail('matchday_not_final');
       capture=await normalize(payload,{matchday:task.day,managers:state.managers,provisional:!task.final});
       if(!Object.keys(capture.playerGoals.players).length)fail('matchday_no_played_slots');
       // Discard a mixed snapshot if another fixture started or finished during capture.
       const after=await fixtures(task.day);
       if(JSON.stringify(after)!==JSON.stringify(task.games))fail('matchday_fixtures_changed');
+      // Keep optional details outside the official capture and its double-read digest.
+      if(includeActions&&actionDetails&&Object.keys(actionDetails).length)task.actionDetails=actionDetails;
     }
     const result=await request('finish',{matchJob,reports,day:task?.day??null,capture});
     console.log(JSON.stringify({phase:'matchday',checked:reports.length,read:!!task,aiCalls:0}));
