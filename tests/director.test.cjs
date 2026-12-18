@@ -207,7 +207,7 @@ test('la vista no envía el saldo, se recalcula localmente y se borra al cerrar'
   await t.waitFor(()=>assert.equal(el.dataset.mode,'captains'),{timeout:5000});
   assert.equal(requests.length,4);
   assert.deepEqual([...el.querySelectorAll('.dd-tabs [data-view]')].map(b=>b.dataset.view),
-    ['captains','team','transfers','challenge']);
+    ['captains','team','transfers','clauses','challenge']);
   assert.equal(el.querySelector('[data-view=deals],[data-view=free]'),null);
   el.querySelector('[data-view=transfers]').click();
   const matches=browseClauses(el);

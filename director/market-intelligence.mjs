@@ -16,10 +16,10 @@ const attr='inputmode="decimal" autocomplete="off" spellcheck="false"';
 const kinds={in:'Ya lo fiché',out:'Ya salió',loss:'Simular baja',sale:'Venta prevista'};
 const goals=[['chart','Mejorar equipo'],['swap','Recuperar bajas'],['shirt','Vender'],['sim','Probar fichajes']];
 
-function sheet(doc,name,version=320){
+function sheet(doc,name){
   if(doc.getElementById(name))return;
   const link=doc.createElement('link');
-  link.id=name;link.rel='stylesheet';link.href=new URL('./'+name+'.css?v='+version,import.meta.url).href;
+  link.id=name;link.rel='stylesheet';link.href=new URL('./'+name+'.css?v=320',import.meta.url).href;
   doc.head.append(link);
 }
 
@@ -42,7 +42,6 @@ export function mount(host,r,ui){
   host.innerHTML=`
     <div class="mi-head"><div><h3>Mercado inteligente</h3><small>J${r.round.day} · Actualizado ${time(r.capturedAt)}</small></div>
       <button type="button" data-mi="reset">${icon('sync')} Reiniciar</button></div>
-    ${r.participantId===1?'<details class="cw-watch" data-mi="clauses"><summary>Mis cláusulas</summary><p>Comparando jugadores…</p></details>':''}
     <div class="mi-steps" role="group" aria-label="Objetivo">${goals.map(([i,t],n)=>
       `<button type="button" data-goal="${n}" aria-pressed="${n===0}">${icon(i)}${t}</button>`).join('')}</div>
     <div class="mi-card">
@@ -109,16 +108,6 @@ export function mount(host,r,ui){
       <p>Las jornadas siguientes combinan el pronóstico actual (75 %) y la titularidad observada (25 %), con ajuste por rival y localía. Con plazo de lesión y partido fechado, simulamos una vuelta gradual según el historial. Dos variaciones diarias seguidas en la misma dirección permiten probar un cambio de multiplicador en las dos próximas actualizaciones. Son supuestos ajustables. El análisis es local. No hace operaciones en Mister.</p>
     </details>`;
   const el=k=>host.querySelector('[data-mi="'+k+'"]');
-  let refreshWatch;
-  const watch=el('clauses');
-  if(watch){
-    sheet(doc,'clause-watch',324);
-    import('./clause-view.mjs?v=324').then(({mountWatch})=>{
-      if(signal.aborted)return;
-      refreshWatch=mountWatch(watch,r,ui);
-      refreshWatch(Date.now());
-    }).catch(()=>{if(!signal.aborted)watch.querySelector('p').textContent='Pulsa Actualizar para reintentar.';});
-  }
   const value=k=>el(k).value;
   const check=k=>el(k).checked;
   const save=mountRecord(el('record'),{...ui,r});
@@ -244,7 +233,6 @@ export function mount(host,r,ui){
   }
   function refresh(){
     const now=Date.now();
-    refreshWatch?.(now);
     const next=[r.round.start,r.round.cutoff,r.capturedAt+86400000,r.scoredAt+604800000,reading?.at+43200000]
       .filter(t=>Number.isFinite(t)&&t>now).sort((a,b)=>a-b)[0];
     if(boundary&&now>=boundary){

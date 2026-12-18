@@ -14,7 +14,8 @@ function showMarket(el,source){
   const find=s=>el.querySelector(s);
   assert.equal(find('[data-view=transfers]').textContent,'Mercado');
   assert.equal(find('[data-view=free],[data-view=deals]'),null);
-  assert.equal(el.querySelectorAll('.dd-tabs [data-view]').length,4);
+  assert.equal(el.querySelectorAll('.dd-tabs [data-view]').length,5);
+  assert.equal(find('[data-view=clauses]').textContent,'Cláusulas');
   find('[data-view=transfers]').click();
   assert.equal(find('[data-area=transfers]').hidden,false);
   assert.equal(find('[data-mi=within]').checked,true);
@@ -137,6 +138,18 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
   showMarket(el,'free');
   assert.equal(matches().length,1);
   assert.match(matches()[0],/Jugador 12/);
+  find('[data-view=clauses]').click();
+  const clauses=find('[data-area=clauses]');
+  await t.waitFor(()=>assert.match(clauses.textContent,/Mis cláusulas/));
+  assert.equal(clauses.hidden,false);
+  assert.equal(find('[data-area=transfers]').hidden,true);
+  assert.equal(find('[data-view=clauses]').getAttribute('aria-pressed'),'true');
+  assert.equal(find('[data-area=transfers] .cw-watch'),null);
+  assert.doesNotMatch(clauses.textContent,/7,2354|secret|saldo|3450000/i);
+  find('[data-view=transfers]').click();
+  assert.equal(clauses.hidden,true);
+  assert.equal(find('[data-mi=cash]').value,'7,2354');
+  assert.equal(find('[data-mi=source]').value,'free');
   find('[data-view=team]').click();
   assert.equal(el.querySelectorAll('.dd-starter').length,11);
   assert.equal(privateCalls,0);assert.equal(requests,4);
@@ -163,12 +176,17 @@ test('Mercado usa la plantilla del participante y un presupuesto temporal sin co
     return {ok:true,json:async()=>url.pathname.endsWith('forecast_season_public')?forecasts:[]};
   });
   const el=w.document.querySelector('#panel'),find=s=>el.querySelector(s);
-  const open=async()=>{
+  const open=async(initialTab)=>{
     visit=new w.AbortController();
-    start(el,{visit,config,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
+    start(el,{visit,config,initialTab,verify:()=>true,participant:a.participant,market:{read:async()=>a.market},
       points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
       readSports:async()=>({scoring:a.scoring,calendar:[]})});
-    await t.waitFor(()=>assert.equal(el.dataset.mode,'captains'),{timeout:5000});
+    await t.waitFor(()=>assert.equal(el.dataset.mode,initialTab||'captains'),{timeout:5000});
+    if(initialTab==='clauses'){
+      await t.waitFor(()=>assert.ok(find('[data-area=clauses] .cw-target')));
+      assert.equal(find('[data-mi=cash]'),null);
+      assert.match(find('.cw-body').textContent,/Comparación parcial de 10 puestos/);
+    }
     showMarket(el,'free');
     assert.ok(find('[data-mi=run]'),find('[data-area=transfers]').textContent);
     assert.equal(find('[data-mi=cash]').value,'');
@@ -195,6 +213,10 @@ test('Mercado usa la plantilla del participante y un presupuesto temporal sin co
   assert.match(find('[data-mi=out]').textContent,/5 de 5 jornadas/);
   assert.match(find('.mir-balance').textContent,/0,50 M/);
   assert.doesNotMatch(find('[data-mi=out]').textContent,/Jugador 13|NaN|undefined/);
+  find('[data-view=clauses]').click();
+  await t.waitFor(()=>assert.ok(find('.cw-target')));
+  assert.match(find('.cw-body').textContent,/Recomendación/);
+  assert.doesNotMatch(find('.cw-body').textContent,/saldo|NaN|undefined/i);
   find('[data-view=team]').click();
   assert.ok(find('[data-area=transfers]').hidden);
   find('[data-view=transfers]').click();
@@ -205,7 +227,7 @@ test('Mercado usa la plantilla del participante y un presupuesto temporal sin co
   assert.equal(requests,4);
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   visit.abort();assert.equal(el.innerHTML,'');
-  await open();
+  await open('clauses');
   assert.ok(!find('[data-keep]').checked);
   assert.equal(find('[data-mi=out]').textContent,'');
 });
@@ -404,7 +426,14 @@ test('Ernesto mantiene la IA común y descarta informes privados incluso al simu
   assert.equal(el.querySelectorAll('.dd-armband').length,1);
   showMarket(el,'clause');clean();
   assert.ok(find('[data-act=auto]'));
-  await t.waitFor(()=>assert.match(find('[data-mi=clauses]').textContent,/Cómo se calcula|Pulsa Actualizar para volver/));
+  assert.equal(find('[data-mi=clauses]'),null);
+  find('[data-view=clauses]').click();
+  await t.waitFor(()=>assert.match(find('[data-area=clauses]').textContent,/Cómo se calcula|Pulsa Actualizar para volver/));
+  assert.equal(find('[data-area=transfers]').hidden,true);
+  assert.equal(find('[data-area=tools]').hidden,true);
+  find('[data-view=captains]').click();
+  assert.equal(find('[data-area=clauses]').hidden,true);
+  assert.equal(find('[data-area=tools]').hidden,false);
   assert.equal(JSON.stringify(report),before);
 });
 

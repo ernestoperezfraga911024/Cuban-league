@@ -7,7 +7,7 @@ export function entry(options){
     const link=document.createElement('link');
     link.id='director-css';
     link.rel='stylesheet';
-    link.href=new URL('./director.css?v=317',import.meta.url).href;
+    link.href=new URL('./director.css?v=325',import.meta.url).href;
     document.head.append(link);
   }
   const box=document.createElement('section');
@@ -43,7 +43,7 @@ export function entry(options){
     const current=session=new AbortController();
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=324')]);
+      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=325')]);
       if(current.signal.aborted)return;
       if(!ok||signal.aborted)return visit.abort();
       checkReview=ui.start(panel,{...options,visit:current,readUpdates:ui.readUpdates,onWeek:week=>{
