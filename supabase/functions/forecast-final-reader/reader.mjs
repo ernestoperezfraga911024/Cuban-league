@@ -32,7 +32,14 @@ export function verify(doc,job){
 }
 export function extract(doc,which,side,job){
  const index=side==='local'?0:1;
- if(which==='futbolfantasy')return [...doc.querySelectorAll('.match-p11-side.row-'+side+' [data-onceff="titular"]')].map(n=>text(n.querySelector('.truncate-name')));
+ if(which==='futbolfantasy'){
+  // LinkeDOM preserves the mixed-case data-onceFF attribute, unlike a browser.
+  const fields=doc.querySelectorAll('.match-p11-side.row-'+side);
+  check(fields.length===1);
+  return [...fields[0].querySelectorAll('*')]
+    .filter(n=>(n.getAttribute('data-onceFF')??n.getAttribute('data-onceff'))==='titular')
+    .map(n=>text(n.querySelector('.truncate-name')));
+ }
  const heading=which==='comuniate'?text(doc.querySelector('h1')):text(doc.querySelector('title'));
  check(/alineaci[oó]n(?:es)? probable/i.test(heading)&&new RegExp('Jornada '+job.matchday+'(?![0-9])','i').test(heading));
  if(which==='jornadaperfecta'){
