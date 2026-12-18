@@ -1,3 +1,9 @@
+## Eficacia al cierre de Mister · 18/12/2026
+
+La referencia de eficacia y calibración es el primer saque de la jornada en UTC. El control privado cuban-league-forecast-final compara el calendario y los partidos registrados cada minuto. El lector forecast-final-reader revisa las cuatro fuentes por partido, dos encuentros por minuto desde doce minutos antes del límite. Para evitar incluir onces confirmados, el lector directo termina al menos dos horas antes del saque de cada encuentro. Si falta una fuente hay un reintento y se conserva la última lectura válida anterior al corte. La captura se sella una sola vez al primer saque, aunque el reloj despierte después. Usar la última publicación real de Cuban League, sin regenerarla. Ningún proceso de Work debe abrir un turno adicional, cambiar fechas ni editar las capturas. Las lecturas por partido y el histórico oficial siguen su curso.
+
+Desde la J22 el runner consulta forecast_fair.profile para cada lectura nueva. Se usan las cinco últimas jornadas anteriores con las cinco fuentes completas, once real definitivo y visible y cierre no reconstruido desde J17. Con una mejor y una peor fuente únicas y una ventaja de tres titulares o más en 55, se transfieren cinco puntos de peso de la peor a la mejor respecto al perfil original. No se acumulan ajustes. El primer perfil publicado para el club y jornada queda fijo. La evaluación de consulta por partido nunca modifica los pesos. Si no hay muestra suficiente se conserva el perfil original. No tocar publicaciones guardadas.
+
 ## Formación dinámica desde el 16/12/2026
 
 En cada lectura nueva de los 20 clubes, comparar los dibujos respaldados por

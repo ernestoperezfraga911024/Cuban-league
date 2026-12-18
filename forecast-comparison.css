@@ -1,0 +1,25 @@
+.fcmp{background:linear-gradient(140deg,#0f3228,#09201b);border:1px solid #ffffff1f;border-radius:18px;margin:12px auto 16px;overflow:hidden;color:#f5f4eb;max-width:900px;font-variant-numeric:tabular-nums}
+.fcmp summary{cursor:pointer;list-style:none}
+.fcmp-head,.fcmp-tabs,.fcmp-filters{display:flex;align-items:center;gap:7px}
+.fcmp-head{padding:15px 16px;font-size:15px}
+.fcmp-head span{margin-left:auto;color:#edcd85;font-size:12px;font-weight:700}
+.fcmp-head:after{content:'⌄';line-height:1;color:#d9c08a;font-size:16px}
+.fcmp[open]>.fcmp-head:after{transform:rotate(180deg)}
+.fcmp-panel{padding:0 15px 14px}
+.fcmp-tabs{background:#051a15;padding:4px;border-radius:12px}
+.fcmp button{border:1px solid transparent;background:transparent;color:#d8e5de;font:inherit;font-size:13px;font-weight:700;line-height:1.3;padding:9px 6px;border-radius:9px;cursor:pointer}
+.fcmp-tabs button{flex:1}
+.fcmp-tabs button[aria-pressed=true]{color:#0b2c23;background:#e8cd91}
+.fcmp-filters{margin:10px 0;flex-wrap:wrap}
+.fcmp-filters button{border-color:#ffffff26;border-radius:24px;padding:6px 12px;font-size:12px}
+.fcmp-filters button[aria-pressed=true]{background:#216048;border-color:#71b493}
+.fcmp .fcmp-table{width:100%;border-collapse:collapse;min-width:0;table-layout:auto;margin:6px 0;background:transparent}
+.fcmp .fcmp-table :is(th,td){position:static;text-align:right;border:0;border-bottom:1px solid #ffffff12;padding:10px 6px;font:inherit;font-size:14px;color:inherit;background:none;white-space:nowrap}
+.fcmp .fcmp-table th:first-child{text-align:left;font-weight:650;white-space:normal}
+.fcmp .fcmp-table td:last-child{font-weight:800}
+.fcmp .fcmp-table thead th,.fcmp small{font-size:11px;color:#a8c5b9}
+.fcmp small{display:block;font-weight:500;margin-top:3px}
+.fcmp .fcmp-ours{background:#b9974926;color:#ffdb8d}
+.fcmp-note,.fcmp-why{color:#bacfc6;font-size:12px;line-height:1.45;margin:9px 0 0}
+.fcmp-why summary{color:#eed39a;font-weight:700}
+@media(max-width:500px){.fcmp-panel{padding:0 10px 12px}.fcmp-head{font-size:14px;padding:13px 10px}.fcmp-head span{font-size:11px}.fcmp .fcmp-table :is(th,td){padding:10px 3px;font-size:12px}.fcmp .fcmp-table thead th{font-size:11px}}

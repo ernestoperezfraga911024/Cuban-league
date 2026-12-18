@@ -82,7 +82,7 @@ function jsonbByteLength(value) {
 function compile(packet, review, roster, window) {
   const f = review.fixture, team = packet.team;
   requireThat(f && f.season === '2026-27' && [f.home,f.away].includes(team), 'Partido revisado inválido');
-  const weights = clubWeights(team);
+  const weights = clubWeights(team,packet.fair_weights);
   const expected = fixtureOf(f);
   if (packet.calendar_discovered) requireThat(same(fixtureOf(packet.expected_fixture),expected) && packet.expected_fixture.season===f.season,
     'Partido revisado distinto del calendario previsto');

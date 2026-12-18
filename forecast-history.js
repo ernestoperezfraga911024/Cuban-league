@@ -19,7 +19,7 @@
    button.title=stats.matches?stats.hits+'/'+stats.total+' titulares · '+stats.matches+' partidos':'Pendiente de comparación';
   }
   reveal();
-  $('forecastHistoryMetricNote').textContent=metric==='round'?'Acierto de titulares'+(matchday?' · Jornada '+matchday:''):'Acierto acumulado desde la J13 · Solo partidos evaluados';
+  $('forecastHistoryMetricNote').textContent=metric==='round'?'Acierto por partido'+(matchday?' · Jornada '+matchday:''):'Por partido · Acumulado desde la J13 · Solo partidos evaluados';
  }
  function note(text){$('forecastHistoryStatus').textContent=text;}
  function historicalPitch(row){
@@ -89,6 +89,7 @@
  function render(){
   clubScores();const host=$('forecastHistoryBody');host.replaceChildren();const row=details.find(r=>r.team===selected);
   if(panel.getAttribute('aria-busy')==='true'&&!summaries)return;
+  window.CubanComparison?.show($('forecastComparison'),matchday,selected,club(selected).name,sequence,controller.signal);
   if(!row){
    const message=matchday===null?'Todavía no hay historial público para esta temporada.':'Todavía no hay historial público de '+club(selected).name+' para esta jornada.';
    host.append(el('p',message,'fh-empty'));return;
@@ -129,7 +130,7 @@
  async function load(){
   controller?.abort();controller=new AbortController();
   const current=++sequence,abort=controller,timeout=setTimeout(()=>abort.abort(),15000);
-  details=[];summaries=null;$('forecastHistoryBody').replaceChildren();clubScores();note('Consultando el historial publicado.');$('forecastPublicReload').disabled=true;panel.setAttribute('aria-busy','true');
+  details=[];summaries=null;$('forecastComparison')?.replaceChildren();$('forecastHistoryBody').replaceChildren();clubScores();note('Consultando el historial publicado.');$('forecastPublicReload').disabled=true;panel.setAttribute('aria-busy','true');
   try{
    const summary=await request(summaryColumns,abort.signal);
    if(current!==sequence||!active)return;

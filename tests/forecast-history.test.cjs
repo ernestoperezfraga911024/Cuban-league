@@ -1,3 +1,4 @@
+require('./forecast-comparison.test.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
 const history=require('../forecast-history-core.js'),round=require('../forecast-round-core.js'),catalog=require('../catalog/players.json'),{publication}=require('./fixtures/forecast-round.cjs');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),tick=()=>new Promise(r=>setTimeout(r,0));
@@ -65,7 +66,7 @@ test('manual history publication retries the same request and clears private res
 });
 test('responsive rules, keyboard controls and service worker include all history assets',()=>{
  const css=read('forecast-history.css'),index=read('index.html'),sw=read('sw.js');assert.match(css,/@media\(max-width:360px\)/);assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/focus-visible/);assert.match(index,/id="forecastHistoryRound" aria-label=/);assert.match(index,/id="forecastViewHistory"[^>]*aria-pressed="false"/);
- for(const file of [index,sw])assert.ok(file.includes('forecast-history.js?v=330-20261218-disciplina'));
+ for(const file of [index,sw])assert.ok(file.includes('forecast-history.js?v=331-20261218-eficacia'));
  for(const file of [index,read('admin.html'),sw])assert.ok(file.includes('forecast-history.css?v=302-20261216-escudos'));
  for(const asset of ['forecast-history-core.js','forecast-history-admin.js'])assert.ok(sw.includes(asset+'?v=209-20261112'));assert.ok(Number(sw.match(/cuban-league-v(\d+)/)?.[1])>=231);assert.match(index,/forecast-history-core\.js\?v=209/);
 });

@@ -1,4 +1,5 @@
 'use strict';
+require('./forecast-comparison-db.test.cjs');
 
 // In-memory PostgreSQL only: no network, credentials, hosted fixtures or writes.
 // Reuse the installed PGlite package through NODE_PATH when it is not local.
