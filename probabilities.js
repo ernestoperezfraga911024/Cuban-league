@@ -132,7 +132,7 @@
  }
  // Matchday snapshots are independent of the season revision. Live results
  // may change after kickoff, but the saved ordering never changes with them.
- const roundFeed=feed.replace('/probabilities.json','/matchdays-xi.json');
+ const roundFeed=feed.replace('/probabilities.json','/matchdays-calibrated.json');
  const query=new URLSearchParams(window.location.search);
  let scope=query.get('section')==='current'&&query.get('view')==='pronosticos'?'round':'season';
  let weekly,archive,archiveAt=0,archiveLocal=false,roundRequest,selectedDay=null,original=false;
@@ -147,9 +147,10 @@
   const ids=new Set();
   return p?.season==='2026/27'&&p.runs===100000&&people.length===19&&
    Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.length<=22&&p.rounds.every(d=>
-    day(d.day)&&d.day>=17&&!ids.has(d.day)&&ids.add(d.day)&&d.method==='xi-only'&&
+    day(d.day)&&d.day>=17&&!ids.has(d.day)&&ids.add(d.day)&&d.method==='xi-calibrated'&&
     Date.parse(d.saved)<Date.parse(d.kickoff)&&Date.parse(d.kickoff)-Date.parse(d.saved)<=30*3600000&&
-    validTeams(d.teams,true)&&(!d.control||d.day===17&&Date.parse(d.control.saved)<Date.parse(d.saved)&&
+    validTeams(d.teams,true)&&(!d.previous||d.day===17&&Date.parse(d.previous.saved)<Date.parse(d.saved)&&
+     validTeams(d.previous.teams,true))&&(!d.control||d.day===17&&Date.parse(d.control.saved)<Date.parse(d.saved)&&
      validTeams(d.control.teams,false)));
  }
  function rankTeams(teams){
@@ -168,10 +169,11 @@
    });
    return '<p><b>'+label+'</b> · '+points(ranks/result.length)+' puestos · '+points(pts/result.length)+' pts</p>';
   }
-  return '<details class="pr-method pr-comparison"><summary>Comparar las dos fórmulas de la J17</summary>'+
+  return '<details class="pr-method pr-comparison"><summary>Comparar las fórmulas de la J17</summary>'+
    '<p>Error medio por participante, sin compensar los fallos por encima y por debajo. Cuanto menor, mejor.</p>'+
-   errors('Solo futbolistas',result)+errors('Anterior 60/40',rankTeams(item.control.teams))+
-   '<p>Ambas previsiones se guardaron antes del primer partido.</p></details>';
+   errors('Once ajustado',result)+(item.previous?errors('Once sin ajuste',rankTeams(item.previous.teams)):'')+
+   errors('Anterior 60/40',rankTeams(item.control.teams))+
+   '<p>Las previsiones se guardaron antes del primer partido.</p></details>';
  }
  async function loadArchive(force){
   if(!force&&archive&&Date.now()-archiveAt<180000)return;
@@ -181,7 +183,7 @@
     if(archive&&archive.rounds.some(prev=>!data.rounds.some(d=>d.day===prev.day)))throw Error();
     archive=data;archiveLocal=false;
    }catch{
-    if(!archive)archive=await read('data/matchdays-xi.json',validArchive);
+    if(!archive)archive=await read('data/matchdays-calibrated.json',validArchive);
     archiveLocal=true;
    }
    archiveAt=Date.now();
@@ -242,6 +244,7 @@
    </table>
    <details class="pr-method"><summary>Cómo se calcula</summary>
     <p>El 100 % de los puntos sale del once estimado por el Director Deportivo, incluido el multiplicador del capitán. Cada plaza sin cubrir aporta cero. El historial del participante no suma ni resta puntos.</p>
+    <p>Desde 12 puntos, cada actuación cuenta una sola vez. Para estimar con qué frecuencia se repite y cuántos puntos puede dar, se compara al futbolista con otros de su posición. Se conservan los ceros y los negativos. El multiplicador del capitán se aplica después del ajuste.</p>
     <p>Para calcular la probabilidad de ganar y de subir al podio se simulan 100.000 jornadas con los posibles puntos de cada futbolista. Los empates simulados se resuelven al azar. El podio incluye al ganador.</p>
     <p>La tabla se ordena por puntos previstos, luego por probabilidad de ganar y por identificador. La alineación real puede cambiar. El saldo es privado y solo se aplica el cero cuando Mister lo confirma.</p>
     <p>El resultado se ordena igual que en Jornada. Un puesto exacto coincide con el previsto. El acierto de podio cuenta a quienes terminaron entre los tres primeros, en cualquier orden.</p>

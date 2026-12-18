@@ -68,7 +68,7 @@ test('Equipo / Temporada opens on the XI, retains drill-downs, escapes player na
 });
 test('historical XI assets load before app, are cached offline, and are refreshed with profile publications',()=>{
  const html=read('index.html'),sw=read('sw.js'),app=read('app.js');
- for(const file of ['ideal-xi.js','ideal-xi.css','app.js']){assert.ok(html.includes(file+'?v='+(file==='app.js'?'327-20261218-puntos-once':'246-20261118-ideal-xi')));assert.ok(sw.includes(file+'?v='+(file==='app.js'?'327-20261218-puntos-once':'246-20261118-ideal-xi')));}
+ for(const file of ['ideal-xi.js','ideal-xi.css','app.js']){assert.ok(html.includes(file+'?v='+(file==='app.js'?'328-20261218-ajuste-jornada':'246-20261118-ideal-xi')));assert.ok(sw.includes(file+'?v='+(file==='app.js'?'328-20261218-ajuste-jornada':'246-20261118-ideal-xi')));}
  assert.ok(html.indexOf('<script src="ideal-xi.js')<html.indexOf('<script src="app.js'));
  assert.match(app,/if\(view==='captains'\|\|\(view==='squad'&&teamView==='team'\)\)ensureProfileSeasonData\(\{force:true\}\)/);
 });
