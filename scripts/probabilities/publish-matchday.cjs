@@ -2,8 +2,8 @@
 const {validate,nextRound,collect}=require('./matchday.cjs');
 const {api,REPO,BRANCH}=require('./publish.cjs');
 const {check}=require('./model.cjs');
-const seed=require('../../data/matchdays-xi.json');
-const file='contents/matchdays-xi.json',source=file+'?ref='+BRANCH;
+const seed=require('../../data/matchdays-calibrated.json');
+const file='contents/matchdays-calibrated.json',source=file+'?ref='+BRANCH;
 const decode=entry=>validate(JSON.parse(Buffer.from(entry.content,'base64').toString('utf8')));
 
 async function publish(request=api,find=nextRound,build=collect,clock=Date.now){
