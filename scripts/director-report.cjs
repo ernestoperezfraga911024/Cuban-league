@@ -39,7 +39,7 @@ async function readSources(){
     const data=await r.json();check(Array.isArray(data),table+'_invalid');return data;
   }
   const [rows,[market],forecasts,health,past,bans]=await Promise.all([
-    get('matchday_stats','participant_name,matchday,points,negative_balance_no_score,has_postponed_matches,lineup,updated_at',
+    get('matchday_stats','participant_name,matchday,points,goals,clean_sheets,negative_balance_no_score,has_postponed_matches,lineup,updated_at',
       {season:'eq.2026/27',published:'eq.true',order:'matchday.asc,participant_name.asc'}),
     get('mister_market_public','payload',{league_id:'eq.649733',season:'eq.2026-27',limit:1}),
     get('forecast_season_public','team,status,published_at,matchday:payload->matchday,home:payload->>home,away:payload->>away,season:payload->>season,kickoff_at:payload->>kickoff_at,players:payload->players,candidates:payload->candidates',{limit:20}),

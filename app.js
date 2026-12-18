@@ -1,4 +1,4 @@
-const APP_VERSION='325-20261217-consejos-clausulas';
+const APP_VERSION='326-20261218-pronostico-jornada';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -1063,7 +1063,7 @@ function openProbabilities(){
   }
   probabilitiesAssets.then(()=>{
     if(!$('currentProbabilitiesPanel').hidden&&document.body.dataset.section==='current'){
-      window.CubanProbabilities.open(host,activeParticipants(),LIVE_MATCHDAY_ROWS,LIVE_STATS_STATUS);
+      window.CubanProbabilities.open(host,activeParticipants(),LIVE_MATCHDAY_ROWS,LIVE_STATS_STATUS,false,weeklyStandings);
     }
   },()=>{
     probabilitiesAssets=null;
@@ -7908,7 +7908,10 @@ async function init(){
   const launchSection=launchParams.get('section');
   const launchHistoryView=launchParams.get('view');
   if(['home','current','matchdays','seasons','players','history','records','cup','champions','rules','cards','second-division','forecasts','news','market'].includes(launchSection)){
-    requestAnimationFrame(()=>go(launchSection,launchHistoryView));
+    requestAnimationFrame(()=>{
+      go(launchSection,launchHistoryView);
+      if(launchSection==='current'&&launchHistoryView==='pronosticos')setStandingsView('probabilities');
+    });
   }
   window.addEventListener('cuban-viewer-change',()=>{
     if(PROFILE_SEASON_STATE&&!$('playerModal').hidden)showProfileDirector(PROFILE_SEASON_STATE.participantId);

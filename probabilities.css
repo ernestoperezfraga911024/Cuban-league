@@ -85,3 +85,57 @@
  #current.is-projecting #currentProbabilitiesPanel{margin-block-start:-15px}
  #probContent .pb-hero{margin-inline:-16px;padding-left:19px}
 }
+
+/* Round and season share one lazy panel and a common back button. */
+#currentProbabilitiesPanel #probModes:not([hidden]){
+ display:grid;grid-template-columns:1fr 1.65fr;margin-left:60px;border-bottom:1px solid var(--pb-line);
+}
+#probContent .pb-head>span{margin-left:0}
+#probModes button,#probContent .pr-toggle button{
+ min-width:0;color:#b8cabf;font:700 clamp(.75rem,3.1vw,.94rem)/1.18 Manrope,system-ui,sans-serif;
+ padding:5px;box-shadow:inset 0 -2px transparent;
+}
+#probModes button[aria-pressed=true],#probContent .pr-toggle button[aria-pressed=true]{
+ box-shadow:inset 0 -2px var(--pb-gold);color:var(--pb-gold)
+}
+#probContent .pr-head,#probContent .pr-lead,#probContent .pr-score{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+#probContent .pr-head{padding:20px 0 14px}
+#probContent .pr-head small{font-size:clamp(10px,2.7vw,12px);font-weight:750;color:var(--pb-mint);letter-spacing:.1em}
+#probContent .pr-head h2{margin:5px 0 0}
+#probContent #prDay{font:700 15px Manrope,system-ui,sans-serif;color:var(--pb-ink);background:#143726;
+ border:1px solid #40654e;border-radius:12px;min-height:44px;padding:0 10px}
+#probContent .pr-toggle{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}
+#probContent .pr-lead{
+ background:radial-gradient(ellipse at 0 0,#20523b,transparent 95%),#0d281c;
+ border:1px solid #30543c;border-radius:16px;padding:clamp(12px,3.4vw,22px);
+}
+#probContent .pr-lead img{width:clamp(38px,10vw,54px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:30%}
+#probContent .pr-lead div{flex:1;overflow-wrap:anywhere;min-width:0}
+#probContent .pr-lead b{display:block;font:800 clamp(1rem,4vw,1.35rem)/1.18 Manrope,system-ui,sans-serif}
+#probContent .pr-lead small{color:#c2dac8;font-size:clamp(.68rem,2.9vw,.86rem);font-weight:600}
+#probContent .pr-lead strong{color:var(--pb-gold);font:800 clamp(1.25rem,6vw,2rem) Manrope,system-ui,sans-serif;letter-spacing:-.035em}
+#probContent .pr-score{justify-content:space-evenly;font-size:clamp(.74rem,3.3vw,.95rem);padding:12px 0;border-bottom:1px solid var(--pb-line)}
+#probContent .pr-score b{color:var(--pb-mint);font-size:1.18em}
+#probContent .pr-surprise{font-size:.85rem;margin:12px 0;color:var(--pb-mint)}
+#probContent .pr-note,#probContent .pr-method p{font-size:clamp(.75rem,3.1vw,.89rem);line-height:1.45;color:#bed0c6;margin:12px 0}
+#probContent .pr-table{width:100%;table-layout:fixed;border-spacing:0;letter-spacing:-.015em;font-size:clamp(.77rem,3.35vw,1rem)}
+#probContent .pr-table :is(th,td){height:46px;border-bottom:1px solid var(--pb-line);text-align:center;padding:5px 0;font-weight:650}
+#probContent .pr-table thead th{height:32px;font-size:clamp(.66rem,2.9vw,.84rem);color:#b9cdc0}
+#probContent .pr-table tr>:first-child{width:8%;color:#abc0b1}
+#probContent .pr-table tr>:nth-child(2){width:42%;text-align:left;padding-left:1%}
+#probContent .pr-table .pb-person{gap:clamp(5px,1.5vw,10px)}
+#probContent .pr-table tbody tr:nth-child(-n+3) td:first-child,#probContent .pr-table td:nth-child(3){color:var(--pb-gold)}
+#probContent .pr-table td small{display:block;font-size:.86em;color:#c9d5cb}
+#probContent .pr-table .pr-up,#probContent .pr-table .pr-equal{color:var(--pb-mint)}
+#probContent .pr-table .pr-down{color:var(--pb-red)}
+#probContent .pr-method{margin:12px 0;font-size:.88rem}
+#probContent .pr-method summary{padding:12px 0;cursor:pointer;color:var(--pb-mint);font-weight:700}
+@media(max-width:370px){
+ #currentProbabilitiesPanel #probModes:not([hidden]){margin-left:47px}
+ #probModes button{font-size:.69rem}
+ #probContent .pr-table{font-size:.7rem}
+ #probContent .pr-table .pb-person img{width:21px}
+ #probContent .pr-lead{gap:8px;padding:10px}
+}

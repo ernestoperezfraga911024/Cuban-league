@@ -1,0 +1,34 @@
+name: Cuban League · Pronóstico de la jornada
+on:
+  schedule:
+    - cron: '50 6,14 * * *'
+      timezone: America/New_York
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/matchday-prediction.yml'
+      - 'data/matchdays.json'
+permissions:
+  contents: read
+concurrency:
+  group: matchday-prediction
+  cancel-in-progress: false
+jobs:
+  predict:
+    if: github.repository == 'ernestoperezfraga911024/Cuban-league' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Comprobar el calendario y guardar solo una previa nueva
+        run: node scripts/probabilities/publish-matchday.cjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

@@ -76,5 +76,5 @@ async function collect(previous=null){
  }
  return validate(result);
 }
-module.exports={build,collect,validate,snapshot,readStats,MODEL};
+module.exports={build,collect,validate,snapshot,readStats,read,MODEL};
 if(require.main===module)collect().then(result=>process.stdout.write(JSON.stringify(result)+'\n'));
