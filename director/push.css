@@ -1,0 +1,11 @@
+#playerModal .director .dd-push{border-block:1px solid var(--dd-line);margin:4px 0 10px;padding:0 2px}
+#playerModal .director .dd-push summary{gap:8px;color:var(--dd-forest);min-height:43px;cursor:pointer}
+#playerModal .director .dd-push small{font-size:11px;color:var(--dd-muted)}
+#playerModal .director .dd-push p{margin:2px 0 8px;color:var(--dd-muted);font-size:12px;line-height:1.5}
+#playerModal .director .dd-push fieldset{margin:0;padding:0;border:0;min-width:0}
+#playerModal .director .dd-push legend{padding:6px 0 3px;color:var(--dd-forest);font-size:12px;font-weight:800}
+#playerModal .director .dd-push label{display:flex;gap:12px;align-items:center;min-height:44px;color:var(--dd-ink);font-size:13px;font-weight:600;line-height:1.4;cursor:pointer}
+#playerModal .director .dd-push input{appearance:auto;width:19px;height:19px;min-width:19px;min-height:0;padding:0;margin:0;accent-color:var(--dd-forest)}
+#playerModal .director .dd-push-actions{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0 12px}
+#playerModal .director .dd-push-actions button{white-space:normal;min-height:44px;flex:auto}
+#playerModal .director .dd-push-actions button:first-child{background:var(--dd-forest);color:#11271b;font-weight:800}

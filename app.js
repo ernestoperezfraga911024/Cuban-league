@@ -1,4 +1,4 @@
-const APP_VERSION='321-20261217-acciones';
+const APP_VERSION='322-20261217-avisos';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5560,6 +5560,10 @@ function profileDirectorAccess(participantId,mode){
   const [label,notice,buttons]=options[mode];
   gate.innerHTML=`<summary>Director deportivo<small>${label}</small></summary>
     <p role="status">${notice}</p><div>${buttons}</div>`;
+  // Stay inside the installed app's session when signing in on a phone.
+  if(mode==='private'&&(window.navigator?.standalone||window.matchMedia?.('(display-mode: standalone)').matches)){
+    gate.querySelector('a[href="admin.html"]')?.removeAttribute('target');
+  }
   gate.querySelector('[data-director-choose]')?.addEventListener('click',()=>$('viewerChoose')?.click());
   gate.querySelector('[data-director-own]')?.addEventListener('click',()=>{
     const player=activeParticipants().find(person=>person.id===window.CubanLeagueViewer?.getChoice()?.participantId);
@@ -5613,7 +5617,7 @@ function connectDirector(participantId,access=()=>{}){
       }
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
-    const route=privatePilot?import('./director/access.mjs?v=321'):import('./director/league.mjs?v=321');
+    const route=privatePilot?import('./director/access.mjs?v=322'):import('./director/league.mjs?v=321');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
         host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
@@ -7909,6 +7913,13 @@ async function init(){
   });
   window.CubanLeagueViewer?.init(activeParticipants());
   window.CubanMonthAward?.init();
+  const openPrivateDirector=()=>{
+    if(window.CubanLeagueViewer?.getChoice()?.participantId===1)$('stadiumDirector')?.click();
+  };
+  if(launchParams.get('notice')==='director')requestAnimationFrame(openPrivateDirector);
+  navigator.serviceWorker?.addEventListener?.('message',event=>{
+    if(event.data==='cl-open-director')openPrivateDirector();
+  });
 }
 init();
 

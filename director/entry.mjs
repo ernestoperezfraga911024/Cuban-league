@@ -50,6 +50,7 @@ export function entry(options){
         panel.dataset.week=week;
         if(!panel.hidden)subtitle.textContent=week||label;
       }});
+      if(!participant)options.attachAlerts?.(panel,current.signal);
     }catch{
       if(current.signal.aborted)return;
       close();

@@ -1,0 +1,108 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {PGlite}=require('@electric-sql/pglite'),fs=require('node:fs');
+const {evaluate,kinds,owner}=require('../director/alerts.mjs');
+const {subscription,preferences}=require('../director/push-validation.mjs');
+const {deployment}=require('../scripts/director-last-package.cjs');
+
+function team(){
+  const own=Array.from({length:12},(_,i)=>({id:String(i),name:'Player'+i,probability:85}));
+  return {round:{day:17},own,participantId:1,scoredAt:1,xi:{lineup:own.slice(0,11),captain:own[0]}};
+}
+const event={from:owner,playerId:'9',to:'2',amount:100,date:'2026-12-17',name:'Nueve'};
+const packet={date:'2026-12-17',events:[event]};
+const start=evaluate(null,packet,team(),kinds);
+
+test('six alerts together, no older activity or repeats, order independent',()=>{
+  assert.equal(start.lines.length,0);
+  const t=team();
+  t.xi.lineup.reverse();
+  assert.deepEqual(evaluate(start.state,packet,t,kinds).lines,[]);
+  t.own[0].status='injured';t.own[1].status='suspended';t.own[2].probability=65;
+  t.xi.lineup[10]=t.own[11];t.xi.captain=t.own[3];
+  const news={...packet,events:[{...event,reference:'changed'},{...event,amount:200},
+    {...event,from:'2',to:owner},{...event,date:'2026-12-10'}]};
+  const result=evaluate(start.state,news,t,kinds);
+  assert.equal(result.lines.length,6);
+  assert.match(result.lines.join(' '),/Sale Player0. Entra Player11/);
+  for(const key of kinds)assert.equal(evaluate(start.state,news,t,[key]).lines.length,1);
+  assert.deepEqual(evaluate(result.state,news,t,kinds).lines,[]);
+  const gap=evaluate(result.state,{...news,events:[]},null,kinds);
+  assert.deepEqual(evaluate(gap.state,news,t,kinds).lines,[]);
+});
+test('ignore incomplete signals, a different matchday, bench, small dips, invalid owner and settings',()=>{
+  const t=team();t.own[11].status='injured';t.own[1].probability=66;t.own[0].probability=null;
+  const interim=evaluate(start.state,packet,t,kinds);
+  assert.deepEqual(interim.lines,[]);
+  t.own[0].probability=65;
+  assert.equal(evaluate(interim.state,packet,t,kinds).lines.length,1);
+  t.round.day++;t.xi.captain=t.own[6];t.xi.lineup[2]=t.own[11];
+  assert.deepEqual(evaluate(start.state,packet,t,kinds).lines,[]);
+  t.participantId=2;
+  assert.throws(()=>evaluate(start.state,packet,t,kinds));
+  for(const bad of [[],['balance'],['matchday'],['xi','xi'],null])assert.equal(preferences(bad),false);
+  assert.equal(preferences(kinds),true);
+});
+test('subscriptions are limited to web push services and the package uses the real model',()=>{
+  const keys={auth:'a'.repeat(22),p256dh:'b'.repeat(87)};
+  for(const endpoint of ['http://web.push.apple.com/device','https://example.org/device',
+      'https://web.push.apple.com.example.org/device','https://user@fcm.googleapis.com/device'])
+    assert.equal(subscription({endpoint,keys}),null);
+  assert.ok(subscription({endpoint:'https://web.push.apple.com/device',keys}));
+  const files=deployment('director-push');
+  assert.ok(files.some(f=>f.name==='director/projection.mjs'));
+  assert.ok(files.every(f=>!f.content.includes('.mjs?v=')));
+});
+test('private pilot: service only, pinned administrator, one-use ticket, revision, disable and idle timer',async t=>{
+  const db=new PGlite();t.after(()=>db.close());
+  await db.exec(`
+    create role anon;create role authenticated;create role service_role;
+    create schema private;create schema net;create schema cron;
+    create table private.league_admins(user_id uuid);
+    insert into private.league_admins values(gen_random_uuid());
+    create table private.director_calendar(day int,kickoff timestamptz);
+    create function private.director_lock_inputs(int,timestamptz) returns jsonb language sql as $$select null::jsonb$$;
+    create function net.http_post(url text,body jsonb,timeout_milliseconds int) returns bigint language sql as $$select 42::bigint$$;
+    create function cron.schedule(text,text,text) returns int language sql as $$select 1$$;
+    create table public.director_daily(created_at timestamptz);
+    create table public.forecast_season_public(published_at timestamptz);
+    create table public.forecast_health_public(published_at timestamptz);
+    create table public.director_league_sports(venue_at timestamptz);
+    create table public.mister_market_public(league_id text,season text,visible boolean,published_at timestamptz,captured_at timestamptz,payload jsonb);
+    insert into public.mister_market_public values('649733','2026-27',true,now(),now(),
+      '{"managers":[{"participantId":1,"id":"4776132","name":"Ernesto"}],"history":{"reconciliation":"minimum_confirmed","events":[]},"players":[]}');
+  `);
+  await db.exec(fs.readFileSync(require.resolve('../supabase/migrations/20261218012750_director_push_pilot.sql'),'utf8'));
+  const q=async(sql,...args)=>(await db.query(sql,args)).rows[0]?.v;
+  const call=(action,args)=>q('select public.director_push_io($1,$2) v',action,JSON.stringify(args));
+  const uid=await q('select user_id v from private.league_admins');
+  assert.equal(await q('select director_notify.queue() v'),null);
+  for(const role of ['anon','authenticated']){
+    await db.exec('set role '+role);
+    await assert.rejects(call('account',{uid}),/permission denied/);
+    await assert.rejects(q('select * from director_notify.pilot'),/permission denied/);
+    await db.exec('reset role');
+  }
+  await db.exec('insert into private.league_admins values(gen_random_uuid())');
+  const other=await q('select user_id v from private.league_admins where user_id<>$1',uid);
+  await db.exec('set role service_role');
+  assert.equal(await call('account',{uid:other}),null);
+  const config=await call('account',{uid,keys:{test:true},inputs:true});
+  assert.deepEqual(config.packet.events,[]);
+  const args={uid,rev:config.rev,enabled:kinds,device:{test:true},baseline:start.state,at:config.packet.at};
+  assert.equal(await call('activate',args),true);
+  assert.equal(await call('activate',args),null);
+  await db.exec('reset role');
+  assert.equal(await q('select director_notify.queue() v'),null);
+  await db.exec('insert into public.director_daily values(now())');
+  assert.equal(await q('select director_notify.queue() v'),42);
+  const ticket=await q('select token v from director_notify.pilot');
+  assert.equal(await call('claim',{ticket:'wrong'}),null);
+  const claim=await call('claim',{ticket});
+  assert.ok(claim.device);
+  assert.equal(await call('claim',{ticket}),null);
+  assert.equal(await call('disable',{uid,rev:claim.rev}),true);
+  assert.equal(await call('commit',{...args,rev:claim.rev}),null);
+  assert.equal((await call('account',{uid})).device,null);
+  assert.equal(await q('select director_notify.queue() v'),null);
+});

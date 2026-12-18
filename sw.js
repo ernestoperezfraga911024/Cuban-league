@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v321-acciones';
+const CACHE_NAME = 'cuban-league-v322-avisos';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=321-20261217-acciones',
+  './app.js?v=322-20261217-avisos',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -239,6 +239,32 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('message', event => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('push',event=>{
+  let data;
+  try{data=event.data?.json();}catch{}
+  const icon=new URL('./icon-f05-192.png',self.registration.scope).href;
+  event.waitUntil(self.registration.showNotification(data?.title||'Cuban League',{
+    body:data?.body||'Revisa tu Director Deportivo.',icon,tag:data?.tag||'cl-director',
+    data:{source:'cl-director'}
+  }));
+});
+
+self.addEventListener('notificationclick',event=>{
+  if(event.notification.data?.source!=='cl-director')return;
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const url=new URL('./?notice=director',self.registration.scope);
+    const windows=await self.clients.matchAll({type:'window'});
+    const existing=windows.find(c=>{
+      const u=new URL(c.url);
+      return u.origin===url.origin&&(u.pathname===url.pathname||u.pathname===url.pathname+'index.html');
+    });
+    if(!existing)return self.clients.openWindow(url.href);
+    await existing.focus();
+    existing.postMessage('cl-open-director');
+  })());
 });
 
 
