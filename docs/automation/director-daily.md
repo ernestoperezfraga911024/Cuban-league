@@ -252,7 +252,59 @@ ceros los campos ausentes. La actualización de acciones exige un histórico
 normalizado autorizado. No hay descarga directa desde Sofascore ni llamadas
 a modelos externos.
 
-Para renovar el perfil después de un cierre completo, trabajar en una rama
+### Histórico automático de acciones de Mister · Primera 2026/27
+
+Desde la J17 el programa de base de datos `cuban-league-director-actions-2627`
+comprueba cada cinco minutos si hay un cierre nuevo. No consulta a Mister
+cada cinco minutos. La J16 es la única carga inicial y se contrasta con los
+partidos fechados de `director/fixtures.mjs`. Los adelantos de la J23 esperan
+al cierre de la jornada completa.
+
+- Solo se aceptan diez partidos terminados, veinte clubes, los 19 puestos
+  publicados, sin aplazados ni borradores, con la revisión y restauración
+  vigentes. Se reutiliza el cierre confirmado por dos lecturas del importador.
+- Los detalles de las fichas abiertas por el importador se guardan aparte.
+  Exigen coincidencia de las dos lecturas, jugador y club. Si faltan, la
+  publicación de la liga sigue su curso. No se guardan páginas ni sesiones
+  en el histórico. La puntuación sin multiplicador y los iconos de eventos
+  provienen del gráfico individual de Mister, incluidos los suplentes.
+- Se usa el lector de puntos existente, tras el cierre, para todos los
+  futbolistas del mercado. Si quedan huecos se seleccionan las fichas
+  pendientes o los clubes sin once titulares. Máximo de cuatro envíos
+  propios, con esperas de 45 minutos, dos horas y seis horas. Una lectura
+  ordinaria posterior también puede completar el lote. Requiere que siga
+  vigente la autorización del programador ya instalado.
+- Los datos válidos se conservan por jornada en `private.director_action_days`.
+  Los 19 perfiles reciben las ocho jornadas cerradas más recientes en
+  `scoring.actionHistory`. La aplicación verifica jugador, equipo, rival,
+  puntuación, titularidad y fecha antes de mostrar las acciones. Una
+  restauración o cambio de revisión deja fuera la captura anterior.
+- El histórico y su publicación usan SQL y JavaScript, sin llamadas a IA.
+  No repiten la revisión de las 11 ni suman goles o asistencias por segunda
+  vez. La cobertura de minutos, pases, remates y otras mediciones
+  depende de lo que muestre la ficha. Solo se acepta una nota identificada
+  como Sofascore. Una nota de reparto de puntos no sirve como sustituto.
+
+Control del último cierre con acceso de mantenimiento
+
+```sql
+select day,active,ready_at,attempts,last_error,ai_calls,
+  jsonb_array_length(pending_ids) as pendientes,
+  (select count(*) from jsonb_each(players)) as actuaciones,
+  (select count(*) from jsonb_each(players) e where e.value->5 ? 'sofa') as con_sofa
+from private.director_action_days order by closed_at desc limit 5;
+```
+
+Para pausar los nuevos envíos, desactivar el trabajo de cron de acciones.
+No desactivar el cierre de jornadas ni las lecturas ordinarias. El proceso
+es idempotente y se pone al día al reanudarlo.
+
+### Calibración del modelo avanzado
+
+El histórico de eventos y el modelo completo tienen fechas independientes.
+Una ficha parcial no renueva los coeficientes ni el peso del perfil. Para
+reentrenar hacen falta las 20 variables, la nota, el rol y la previsión previa
+al partido. Para renovar el perfil, trabajar en una rama
 desde main y conservar la captura y el histórico fuera del repositorio.
 El formato se documenta en `scripts/director-actions.py`. Comprobar los nuevos
 identificadores, titulares, minutos, rol, partidos aplazados y el corte de

@@ -45,10 +45,40 @@ function performance(p,a){
     ${five?`<p>Al menos 5 puntos en el <b>${percent(a.five)}</b> de sus ${num(a.pointsN,0)} titularidades con nota.</p>`:''}
     <small>${clean?'La media sin gol ni asistencia exige 60 minutos, sin expulsión ni autogol. ':'La media sin gol ni asistencia requiere tres partidos comparables. '}
       ${five?'':'La frecuencia de 5 puntos requiere seis notas. '}Puntos de Mister sin brazalete.</small>
-    ${a.age>0?'<p>Perfil anterior a la J'+num(a.sourceDay,0)+'. Su peso disminuye cada jornada hasta disponer de nuevas acciones.</p>':''}
+    ${a.age>0?'<p>Perfil anterior a la J'+num(a.sourceDay,0)+'. Su peso disminuye cada jornada hasta completar los datos del modelo.</p>':''}
     <p>De ${num(a.before,2)} a <b>${num(p.base,2)} pts</b>${rival}. El ajuste combina equipo, rival y función (${change(a.contextDelta)}) con sus acciones habituales (${change(a.actionDelta)}). Ya tiene en cuenta sus opciones de ser titular.</p>
   </details>`;
 }
+
+const events={g:'Gol',p:'Gol de penalti',a:'Asistencia',o:'Autogol',m:'Penalti fallado',
+  s:'Penalti parado',y:'Amarilla',d:'Doble amarilla',r:'Roja',u:'Sustituido'};
+const detailLabels={minutes:'Minutos',sofa:'Sofascore',xg:'Goles esperados',keypasses:'Pases clave',
+  saves:'Paradas',target:'Tiros a puerta',offtarget:'Tiros fuera',tackles:'Entradas',clr:'Despejes',
+  dribbles:'Regates completados',accurate:'Centros precisos',intercepted:'Intercepciones',rec:'Recuperaciones',
+  lost:'Pérdidas',fouls:'Faltas cometidas',suffered:'Faltas recibidas',longballs:'Balones largos precisos',
+  bc:'Ocasiones claras creadas',miss:'Ocasiones claras falladas'};
+function observations(a){
+  if(!a?.rows?.length)return '';
+  const lines=a.rows.map(r=>{
+    const notes=Object.entries(events).flatMap(([key,label])=>{
+      const count=r.flags.split(key).length-1;
+      return count?[label+(count>1?' ×'+count:'')]:[];
+    });
+    for(const [key,label] of Object.entries(detailLabels)){
+      const n=r.metrics[key];
+      if(Number.isFinite(n))notes.push(label+' '+num(n,key==='xg'?2:key==='sofa'?1:0));
+    }
+    return `<p><b>J${r.day} · ${r.role==='s'?'Titular':'Suplente'} · ${num(r.points,0)} pts</b>
+      ${notes.length?'<br>'+notes.join(' · '):''}</p>`;
+  });
+  return `<details class="dd-break"><summary>Acciones registradas · J${a.rows[0].day}</summary>
+    ${a.rows.length>1?`<b>${a.rows.length} partidos · Goles ${a.goals} · Asistencias ${a.assists}</b>`:''}
+    ${a.quietN>=3?`<p>${num(a.quietMean,2)} pts de media en ${a.quietN} titularidades de 60 min o más sin gol, asistencia, autogol ni expulsión.</p>`:''}
+    ${lines.join('')}
+    <small>Últimas jornadas cerradas con nota de Mister, sin multiplicador. Solo se muestran los datos disponibles. Las acciones no suman puntos extra.</small>
+  </details>`;
+}
+
 
 export function breakdown(p){
   if(!p?.parts)return '';
@@ -58,7 +88,7 @@ export function breakdown(p){
   const profile=p.actionProfile;
   const fields=p.parts.map(part=>`<div><span>${part.key==='venue'?(p.fixture.home?'En casa':'Fuera de casa'):label[part.key]}</span>
     <span>${part.weight.toLocaleString('es-ES',{maximumFractionDigits:2})} %</span><span>${num(part.value,2)}</span><b>${num(part.value*part.weight/100,2)}</b></div>`).join('');
-  return `${profile?performance(p,profile):''}<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
+  return `${profile?performance(p,profile):''}${observations(p.closedActions)}<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
     <b>${total} puntos ÷ ${p.scores.length} ${p.scores.length===1?'partido':'partidos'} = ${num(p.average,2)} de media</b>
     <div class="dd-bars" aria-label="Puntos de Mister por fecha de partido">${bars}</div>
     <small>Por fecha de partido. El guion indica una jornada sin nota. El cero y los negativos cuentan.</small>

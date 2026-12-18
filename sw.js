@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v320-fichajes';
+const CACHE_NAME = 'cuban-league-v321-acciones';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=320-20261217-fichajes',
+  './app.js?v=321-20261217-acciones',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',

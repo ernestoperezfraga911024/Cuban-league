@@ -8,6 +8,7 @@ const { randomUUID } = require('node:crypto');
 const { ORIGIN, fail, MarketError } = require('./core.cjs');
 const { waitStable } = require('./collector.cjs');
 const { selectLeague } = require('./league-context.cjs');
+const { extraActions } = require('./scorecard.cjs');
 const { withdrawal, isRemaining } = require('../../league-roster.js');
 const { validOfficialXiPlayers } = require('../../mister-import-core.js');
 const extension = file => fs.readFileSync(path.join(__dirname, '../../mister-extension', file), 'utf8');
@@ -16,8 +17,48 @@ const readerSource = extension('collector.js');
 
 // Executed inside the page. Like the mobile importer, provide a lexical
 // runtime to the unmodified extension, never replace the site's globals.
-function bridge(job, core) {
+function bridge(job, core, extras) {
   let onMessage, ready, finish;
+  const observations = [];
+  if (extras) {
+    // Only observe a card the extension already opened. No additional clicks,
+    // requests or waits. The core belongs to this lexical runtime alone.
+    let clicked;
+    const selector = '#overlay.show #popup-content [data-stats]';
+    document.addEventListener('click', event => {
+      clicked = event.target.closest?.('.team-lineup .lineup-starting a.lineup-player.btn-player-gw');
+      if (clicked && document.querySelector(selector)) clicked = null;
+    }, true);
+    const statistics = core.statistics;
+    core.statistics = (detailed, position) => {
+      const result = statistics(detailed, position);
+      const card = clicked;
+      clicked = null;
+      try {
+        const week = String(job.discovery.gameweekId);
+        const id = card?.dataset.id_player;
+        const club = card?.querySelector('img.team-logo')?.src.match(/teams\/(\d+)/)?.[1];
+        const buttons = [...document.querySelectorAll(selector)].filter(b => Number(b.dataset.id_gameweek) === job.discovery.gameweekId);
+        const button = buttons[0];
+        if (card?.dataset.id_gameweek !== week || !/^[1-9]\d{0,19}$/.test(id) || !/^[1-9]\d{0,19}$/.test(club)
+            || buttons.length !== 1 || !(button.offsetWidth || button.offsetHeight || button.getClientRects().length)
+            || button.closest('[hidden]') || getComputedStyle(button).visibility === 'hidden'
+            || (button.getAttribute('data-marca_stats_rating_detailed_filtered') || '').length > 16384) return result;
+        const raw = button.getAttribute('data-stats');
+        let stats = null;
+        if (raw && raw.length <= 16384) try { stats = JSON.parse(raw); } catch {}
+        // Some popups only identify the gameweek. Reject any explicit mismatch.
+        for (const source of [button.dataset, detailed, stats]) {
+          if (!source) continue;
+          for (const [key, expected] of Object.entries({id_player:id,id_gameweek:week,id_team:club,id_club:club}))
+            if (Object.hasOwn(source,key) && String(source[key]) !== expected) return result;
+        }
+        const fields = extras(detailed, stats);
+        if (fields.minutes > 0) observations.push([id, {club, ...fields}]);
+      } catch {} // Optional evidence cannot block the official import.
+      return result;
+    };
+  }
   const discovered = new Promise(resolve => { ready = resolve; });
   // A short block is the retry unit. Each block uses the same collector and
   // the same ordered table, with a new statistics cache. Never retain a failed XI.
@@ -34,6 +75,7 @@ function bridge(job, core) {
           table: () => standings(job.discovery.gameweekId),
           run(start, end, xi) {
             return new Promise(resolve => {
+              observations.length = 0;
               finish = resolve;
               const discovery = {...job.discovery, managers:job.discovery.managers.slice(start,end)};
               const part = {...job, discovery, readOfficialXi:xi};
@@ -42,7 +84,8 @@ function bridge(job, core) {
           }
         });
       }
-      if (type === 'RESULT') finish(input.payload);
+      if (type === 'RESULT') finish(observations.length
+        ? {...input.payload, observations} : input.payload);
       if (type === 'FAIL') {
         const reason = String(input.error || '');
         const failure = /leer la ficha|cerrar la ficha/.test(reason) ? 'stats_timeout'
@@ -77,7 +120,7 @@ function bridge(job, core) {
   return {runtime, discovered};
 }
 
-function source(matchday, season) {
+function source(matchday, season, includeActions) {
   // Only a validated round number, fixed season/league and generated ID enter
   // this script. Neither content received from Mister nor session data do.
   const job = {id: randomUUID(), matchday, season, leagueId: withdrawal.leagueId, readOfficialXi: true};
@@ -86,10 +129,27 @@ function source(matchday, season) {
     if (location.origin !== ${JSON.stringify(ORIGIN)} || location.pathname !== '/standings') return null;
     const globalThis = {}, module = undefined;
     ${coreSource}
-    const chrome = (${bridge.toString()})(${JSON.stringify(job)}, globalThis.CubanMisterImportCore);
+    const chrome = (${bridge.toString()})(${JSON.stringify(job)}, globalThis.CubanMisterImportCore,
+      ${includeActions && extraActions ? extraActions.toString() : 'null'});
     ${readerSource}
     return chrome.discovered;
   })()`;
+}
+
+function verifiedActions(managers, observations) {
+  const verified = new Map();
+  for (const [id, fields] of observations) {
+    if (verified.has(id) && JSON.stringify(verified.get(id)) !== JSON.stringify(fields)) verified.set(id, null);
+    else verified.set(id, fields);
+  }
+  const actions = {};
+  for (const manager of managers) for (const slot of manager.lineup) {
+    const id = slot.misterPlayerId, fields = verified.get(id);
+    if (!fields) continue;
+    if (slot.status === 'scored' && slot.didPlay === true && slot.misterClubId === fields.club) actions[id] = fields;
+    else { verified.delete(id); delete actions[id]; }
+  }
+  return actions;
 }
 
 function compareTable(rows, baseline) {
@@ -135,6 +195,10 @@ async function readPass(page, script, {verify = false, progress, resume}) {
           || part.gameweekId !== discovery.gameweekId || !Array.isArray(part.managers)
           || part.managers.length!==end-start) fail('matchday_capture_failed');
       compareTable(part.managers.map(m=>({id:m.misterManagerId,points:m.points,negative:m.negativeBalanceNoScore})),active.slice(start,end));
+      if (part.observations) {
+        resume.observations.push(...part.observations);
+        delete part.observations;
+      }
       if(!start)resume.started=part.capturedStartedAt;
       resume.rows.push(...part.managers);
       resume.pending ||= part.provisional;
@@ -152,14 +216,14 @@ async function readPass(page, script, {verify = false, progress, resume}) {
   }
 }
 
-async function readMatchday(page, {matchday, season = '2026/27', progress = () => {}, timeoutMs = 540000} = {}) {
+async function readMatchday(page, {matchday, season = '2026/27', progress = () => {}, timeoutMs = 540000, includeActions = false} = {}) {
   if (season !== withdrawal.season || !Number.isInteger(matchday) || matchday < 1 || matchday > 38
       || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 540000) fail('invalid_matchday_request');
   let timer;
   async function read() {
-    const script = source(matchday, season);
+    const script = source(matchday, season, includeActions === true);
     let first;
-    const resume={rows:[],pending:false,warnings:[]};
+    const resume={rows:[],pending:false,warnings:[],observations:[]};
     for(let attempt=0; !first; attempt++){
       try { first=await readPass(page,script,{progress,resume}); }
       catch(error){
@@ -176,6 +240,10 @@ async function readMatchday(page, {matchday, season = '2026/27', progress = () =
     const after = await readPass(page, script, {verify: true, progress});
     if (after.gameweekId !== payload.gameweekId) fail('matchday_context_changed');
     compareTable(after.table, table);
+    if (resume.observations.length && payload.officialXi && !payload.provisional) {
+      const details = verifiedActions(payload.managers, resume.observations);
+      if (Object.keys(details).length) payload.actionDetails = details;
+    }
     return payload;
   }
   try {

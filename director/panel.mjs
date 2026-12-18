@@ -7,11 +7,11 @@ import {statusFor,changedXI} from './review-status.mjs?v=311';
 import {decisionContent} from './decision-view.mjs?v=316';
 export {readUpdates} from './daily.mjs?v=311';
 import {activeBans} from './suspensions.mjs?v=293';
-import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=318';
-import {breakdown,comparison,equation} from './insights.mjs?v=318';
-import {pitch,playerReport} from './pitch.mjs?v=318';
+import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=321';
+import {breakdown,comparison,equation} from './insights.mjs?v=321';
+import {pitch,playerReport} from './pitch.mjs?v=321';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=318';
+import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=321';
 import {styles,coach,coachAvailable} from './coach.mjs?v=288';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=300';
