@@ -79,6 +79,10 @@ class SeasonGateway {
           AND s->>'url' ~ '^https://www\\.predicted11\\.com/es/laliga/partido/[0-9]+-[a-z0-9-]+$'
         ORDER BY h.published_at DESC,h.id DESC LIMIT 1)) ORDER BY ord)
       FROM jsonb_array_elements(p->'teams') WITH ORDINALITY t(item,ord)),'[]'::jsonb)) AS result FROM plan;`,{phase:'plan'}); }
+  fairProfile(team,day) {
+    if(!Number.isInteger(day)||day<22||day>38)throw Error('Jornada de pesos inválida');
+    return this.query(`SELECT forecast_fair.profile(${literal(team)},${day}) AS result;`,{phase:'plan',team});
+  }
   roster(team) { return this.query(`SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'team',team) ORDER BY id),'[]'::jsonb) AS result FROM forecast_league.roster WHERE team=${literal(team)};`,{phase:'roster',team}); }
   guard(team, allowed='missing') {
     if (!/^[a-z0-9-]+$/.test(team)) throw Error('Invalid team ID');
@@ -93,6 +97,7 @@ class SeasonGateway {
     END $guard$;`;
   }
   async validate(team, fixture, payload, {discovering=false}={}) {
+    const assess = fixture.matchday>=22?`forecast_fair.assess(x->'assessment',${literal(team)},${literal(SIGNAL_POLICY)},${literal(payload.source_weights)}::jsonb)`:`forecast_publish.assess_club_v1(x->'assessment',${literal(team)},${literal(SIGNAL_POLICY)})`;
     const assessments = [...payload.proposal.players,...payload.proposal.candidates].map(p => ({id:p.id,assessment:p.assessment}));
     return this.query(`${this.guard(team)}
       ${discovering ? `DO $before$ BEGIN
@@ -106,7 +111,7 @@ class SeasonGateway {
           WHERE t->>'team'=${literal(team)} AND t->'fixture'->>'key'=${literal(fixture.key)})
         THEN RAISE EXCEPTION 'Discovered fixture is not next in the server plan' USING ERRCODE='40001'; END IF;
       END $after$;` : ''}
-      SELECT jsonb_build_object('scores',(SELECT jsonb_agg(jsonb_build_object('id',x->>'id','probability',forecast_publish.assess_club_v1(x->'assessment',${literal(team)},${literal(SIGNAL_POLICY)}))) FROM jsonb_array_elements(${literal(assessments)}::jsonb) x),
+      SELECT jsonb_build_object('scores',(SELECT jsonb_agg(jsonb_build_object('id',x->>'id','probability',${assess})) FROM jsonb_array_elements(${literal(assessments)}::jsonb) x),
       'projection',forecast_season.build_team(${literal(payload)}::jsonb,interval '2 hours')) AS result;`,{phase:'validate',team});
   }
   save(team,payload) { return this.query(`${this.guard(team)} SELECT forecast_season.save_draft(${literal(this.runKey)},${literal(payload)}::jsonb) AS result;`,{phase:'save',team}); }
@@ -125,7 +130,7 @@ class SeasonGateway {
     WHERE r.key=${literal(this.runKey)})) AS result;`,{phase:'audit'}); }
   finish() { return this.query(`SELECT forecast_season.finish_run(${literal(this.runKey)}) AS result;`,{phase:'finish'}); }
 }
-function verifyPublication(state,team,projection,{fresh=false,notBefore}={}) {
+function verifyPublication(state,team,projection,{fresh=false,notBefore,fairWeights}={}) {
   const a = state.attempts.find(a => a.team === team), p = state.public;
   if (a?.outcome !== 'published') return false;
   if (!projection || p?.status !== 'published' || !same(p.payload,projection) ||
@@ -134,7 +139,7 @@ function verifyPublication(state,team,projection,{fresh=false,notBefore}={}) {
     !Number.isFinite(Date.parse(p.published_at)) || Date.parse(p.published_at) < Date.parse(state.run.started_at) ||
     p.payload.players?.length !== 11 || new Set(p.payload.players.map(x => x.id)).size !== 11) throw Error(team + ': la fila pública no coincide con la entrega');
   if (fresh && (p.payload.method_version !== 'editorial-v6' || p.payload.weight_policy !== WEIGHT_POLICY || p.payload.signal_policy !== SIGNAL_POLICY ||
-    !same(p.payload.source_weights,clubWeights(team)) || !Array.isArray(p.payload.candidates) ||
+    !same(p.payload.source_weights,clubWeights(team,fairWeights)) || !Array.isArray(p.payload.candidates) ||
     new Set(p.payload.candidates.map(x => x.id)).size !== p.payload.candidates.length ||
     p.payload.candidates.some(x => p.payload.players.some(y => y.id === x.id)) ||
     !Number.isFinite(Date.parse(p.payload.evidence_at)) || Date.parse(p.payload.evidence_at) < Date.parse(notBefore))) throw Error(team + ': publicación nueva sin evidencia/candidatos válidos');

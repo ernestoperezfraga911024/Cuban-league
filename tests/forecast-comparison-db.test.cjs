@@ -1,0 +1,70 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {PGlite}=require('@electric-sql/pglite');
+const migration=fs.readFileSync('supabase/migrations/20261218210000_forecast_mister.sql','utf8');
+const setup=`
+create role anon;create role authenticated;create role service_role;
+create schema forecast_publish;create schema forecast_season;create schema forecast_history;
+create schema forecast_league;create schema cron;create schema net;
+create table cron.job(jobname text, active boolean);
+create function cron.schedule(text,text,text) returns int language sql as $$select 1$$;
+create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns int language sql as $$select 1$$;
+create table public.director_league_sports(season text,calendar jsonb);
+create table forecast_season.fixtures(key text primary key,season text,matchday int,home text,away text,kickoff_at timestamptz,source_urls jsonb);
+create table forecast_season.drafts(team text,fixture_key text,paused boolean,payload jsonb);
+create table forecast_league.roster(id text,name text,team text);
+create table forecast_history.snapshots(id text,fixture_key text,team text,projection jsonb,published_at timestamptz,source_starters jsonb);
+create table public.forecast_history_public(matchday int,fixture_key text,team text,official_starters jsonb,hits int,prediction_published_at timestamptz,prediction jsonb,cutoff_at timestamptz,visible boolean,season text,status text,verification_stage text);
+create function forecast_publish.club_weights_v1(text) returns jsonb language sql as $$select '{"futbolfantasy":30,"comuniate":30,"jornadaperfecta":20,"predicted11":20}'::jsonb$$;
+`;
+test('Mister closes every team together, retains final observations, excludes withdrawals and never edits original picks',async()=>{
+ const db=new PGlite();
+ try{
+ await db.exec(setup);
+ await db.exec(migration.slice(0,migration.indexOf('do $install$'))+migration.slice(migration.indexOf('revoke all on all functions')));
+ const rows=async q=>(await db.query(q)).rows;
+ await db.exec(`insert into forecast_season.fixtures values ('first','2026-27',17,'c','d',now()-interval '1 day','{}'),('second','2026-27',17,'a','b',now()+interval '1 day','{}');
+ insert into forecast_season.fixtures values('future','2026-27',18,'a','b',now()+interval '2 days','{}');
+ insert into forecast_league.roster select i::text,i::text,'a' from generate_series(1,14)i;
+ insert into forecast_season.drafts values('a','future',false,'{}');`);
+ const ids=Array.from({length:11},(_,i)=>String(i+1));
+ const xi=ids.map(id=>({id})), dates=await rows("select key,kickoff_at from forecast_season.fixtures");
+ const start=dates.find(x=>x.key==='first').kickoff_at.getTime();
+ const pred={players:xi,kickoff_at:dates.find(x=>x.key==='second').kickoff_at,sources:[{fetched_at:new Date(start-10000)}]};
+ const base=['futbolfantasy','comuniate','jornadaperfecta'].map(id=>({id,status:'read',starter_ids:ids,fetched_at:new Date(start-10000)}));
+ const sources=[...base,{id:'predicted11',status:'read',fetched_at:new Date(start-10000),rankings:[{kind:'club',authors:[{rank:1,id:'a',url:'leader'}],fetched_at:new Date(start-10000)}],predictions:[{author_id:'a',status:'read',fetched_at:new Date(start-9000),starter_ids:ids}]}];
+ const add=(key,at,p)=>db.query("insert into forecast_history.snapshots values($1,'second','a',$2,$3,$4)",[key,JSON.stringify(p),new Date(at),JSON.stringify(sources)]);
+ await add('good',start-8000,pred);
+ await add('equal',start,{...pred,players:[...xi.slice(1),{id:'12'}]});
+ await add('late',start+1,{...pred,players:[...xi.slice(1),{id:'12'}]});
+ await db.query("insert into forecast_fair.readings values('second','a','comuniate',$1,$2,$3,$1)",[new Date(start-1000),pred.kickoff_at,JSON.stringify([...ids.slice(1),'12'])]);
+ await db.exec('select forecast_fair.tick();select forecast_fair.tick();select forecast_fair.seal(18);');
+ assert.equal((await rows('select * from forecast_fair.picks')).length,5);
+ assert.equal((await rows("select origin from forecast_fair.picks where source='cuban'"))[0].origin,'good');
+ await db.query("insert into public.forecast_history_public select 17,fixture_key,team,$1,11,published_at,projection,now(),true,'2026-27','evaluated','final' from forecast_history.snapshots where id='good'",[JSON.stringify(xi)]);
+ const scores=(await rows('select public.forecast_comparison() r'))[0].r.scores;
+ assert.equal(scores.length,10);
+ assert.equal(scores.find(x=>x[0]==='round'&&x[3]==='comuniate')[4],10);
+ assert.equal(scores.find(x=>x[0]==='game'&&x[3]==='comuniate')[4],11);
+ await db.exec('update public.forecast_history_public set visible=false');
+ assert.equal((await rows('select * from forecast_fair.scores')).length,0);
+ await assert.rejects(db.exec('delete from forecast_fair.picks'),/inmutable/);
+ assert.equal((await rows("select forecast_fair.complete('[1,1,1]'::jsonb) valid"))[0].valid,false);
+ await db.exec("select forecast_fair.enqueue('future',true)");
+ const rpc=op=>"select public.forecast_final_worker('"+op+"',ticket,'[]') r from forecast_fair.jobs where fixture='future'";
+ assert.equal((await rows(rpc('claim')))[0].r.matchday,18);
+ assert.equal((await rows(rpc('claim')))[0].r,null);
+ assert.equal((await rows(rpc('finish')))[0].r,0);
+ assert.equal((await rows('select public.forecast_comparison_status() r'))[0].r.length,2);
+ assert.equal((await rows("select forecast_fair.profile('a',22) w"))[0].w.comuniate,30);
+ await db.exec(`insert into forecast_fair.rounds select i,now(),now(),false from generate_series(18,22)i;
+ insert into forecast_fair.picks
+ select i,'m'||i,'a',kind,now(),to_jsonb(array(select generate_series(startid,startid+10)::text)),'final'
+ from generate_series(18,22)i cross join (values ('futbolfantasy',1),('comuniate',5),('jornadaperfecta',2),('predicted11',2),('cuban',2)) as k(kind,startid);
+ insert into public.forecast_history_public select i,'m'||i,'a',official_starters,10,now(),prediction,now(),true,'2026-27','evaluated','final' from public.forecast_history_public cross join generate_series(18,22)i;`);
+ assert.equal((await rows("select forecast_fair.profile('a',22) w"))[0].w.comuniate,30);
+ const changed=(await rows("select forecast_fair.profile('a',23) w"))[0].w;
+ assert.equal(changed.comuniate,25);assert.equal(changed.futbolfantasy,35);
+ assert.equal(Object.values(changed).reduce((a,b)=>a+b),100);
+ }finally{await db.close()}
+});

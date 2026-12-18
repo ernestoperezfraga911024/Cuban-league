@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v330-disciplina';
+const CACHE_NAME = 'cuban-league-v331-eficacia';
 const APP_SHELL = [
   './',
   './index.html',
@@ -54,7 +54,9 @@ const APP_SHELL = [
   './forecast-context.css?v=298-20261215-once',
   './forecast-season-admin.js?v=212-20261112',
   './forecast-history-core.js?v=209-20261112',
-  './forecast-history.js?v=330-20261218-disciplina',
+  './forecast-comparison.js?v=331',
+  './forecast-comparison.css?v=331',
+  './forecast-history.js?v=331-20261218-eficacia',
   './forecast-history-admin.js?v=209-20261112',
   './forecast-history.css?v=302-20261216-escudos',
   './club-stats.js?v=306-20261216-jornadas',

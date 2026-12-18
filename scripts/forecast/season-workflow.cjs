@@ -29,7 +29,7 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
   const event = value => onEvent({...value,metrics:{...timing,wall_ms:Date.now()-startMs}});
   try {
     for (const team of selected) {
-      let fresh=false, projection, formationComparison;
+      let fresh=false, projection, formationComparison, fairWeights;
       try {
         let state = await gateway.state(team), attempt = state.attempts.find(a => a.team === team);
         if (['published','ready','blocked'].includes(attempt?.outcome)) {
@@ -57,6 +57,10 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
           }
           const packet = await timed('read_ms',()=>collector.collect(item));
           if (discovering) packet.calendar_discovered = true;
+          if (item.fixture.matchday>=22 && gateway.fairProfile) {
+            fairWeights = await gateway.fairProfile(team,item.fixture.matchday);
+            packet.fair_weights = fairWeights;
+          }
           let roster = await gateway.roster(team);
           const identity_names = [...new Set([
             ...Object.values(packet.observations||{}).flat().map(p=>p.name),
@@ -160,7 +164,7 @@ async function runSeason({gateway,teams=null,makeCollector,reviewTeam,onEvent=()
         attempt = state.attempts.find(a => a.team === team);
         if (!['published','ready','blocked'].includes(attempt?.outcome)) throw Error('Delivery did not finish');
         if (attempt.outcome==='ready' && (state.draft?.run_key!==gateway.runKey+'-'+team || !same(state.draft.projection,projection) || !['ready','withdrawn'].includes(state.public?.status))) throw Error('Private ready draft could not be verified');
-        const published=verifyPublication(state,team,projection,{fresh,notBefore});
+        const published=verifyPublication(state,team,projection,{fresh,notBefore,fairWeights});
         const uncovered=fresh?projection.players.filter(p=>p.alternative_status==='no_supported_option').map(p=>p.id):[];
         rows.push({team,outcome:attempt.outcome,new_publication:published,reason:attempt.reason || null,
           ...(fresh?{formation_comparison:formationComparison}:{}),

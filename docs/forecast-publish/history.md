@@ -1,3 +1,9 @@
+## Eficacia al cierre de Mister · 18/12/2026
+
+La referencia de eficacia y calibración es el primer saque de la jornada en UTC. El control privado cuban-league-forecast-final compara el calendario y los partidos registrados cada minuto. El lector forecast-final-reader revisa las cuatro fuentes por partido, dos encuentros por minuto desde doce minutos antes del límite. Para evitar incluir onces confirmados, el lector directo termina al menos dos horas antes del saque de cada encuentro. Si falta una fuente hay un reintento y se conserva la última lectura válida anterior al corte. La captura se sella una sola vez al primer saque, aunque el reloj despierte después. Usar la última publicación real de Cuban League, sin regenerarla. Ningún proceso de Work debe abrir un turno adicional, cambiar fechas ni editar las capturas. Las lecturas por partido y el histórico oficial siguen su curso.
+
+Desde la J22 el runner consulta forecast_fair.profile para cada lectura nueva. Se usan las cinco últimas jornadas anteriores con las cinco fuentes completas, once real definitivo y visible y cierre no reconstruido desde J17. Con una mejor y una peor fuente únicas y una ventaja de tres titulares o más en 55, se transfieren cinco puntos de peso de la peor a la mejor respecto al perfil original. No se acumulan ajustes. El primer perfil publicado para el club y jornada queda fijo. La evaluación de consulta por partido nunca modifica los pesos. Si no hay muestra suficiente se conserva el perfil original. No tocar publicaciones guardadas.
+
 # Historial de alineaciones: LaLiga 2026/27, J13–J38
 
 El historial conserva el pronóstico publicado y compara sus once jugadores con los titulares reales verificados en FutbolFantasy. No modifica el cálculo editorial, las publicaciones vigentes, los puntos, el catálogo ni las jornadas fantasy.
@@ -45,3 +51,9 @@ history.sql es aditivo y se aplica al proyecto existente una vez revisado el PR.
 
 La validación visual con navegador real requiere un navegador de pruebas autorizado disponible; no se sustituye por una sesión privada del usuario. Una prueba DOM/CSS no equivale a una captura visual de escritorio y móvil.
 
+
+### Verificación de las dos referencias
+
+La clasificación usa los mismos clubes y jornadas para los cinco métodos y los once titulares oficiales finales. El reloj del primer partido cuenta también adelantos. Las capturas de antes de la activación son reconstrucciones y no participan en el aprendizaje. Predicted11 exige al líder del club y once identidades distintas. Los casos incompletos se muestran en cobertura y no cuentan como cero. La pestaña por partido conserva la publicación del historial y sus propias evidencias. El escudo sigue midiendo el pronóstico del partido.
+
+La migración 20261218210000_forecast_mister revisa las firmas de las funciones deportivas antes de adaptar los pesos. Solo se ofrecen recuentos, aciertos y horas al cliente. La función final acepta una capacidad temporal de un solo uso generada por el reloj para ese encuentro. Su RPC es exclusiva del servicio. Una prueba con forecast_fair.enqueue(clave,true) termina sin insertar lecturas y nunca sustituye un trabajo real. Ante una incidencia desactivar solo el reloj cuban-league-forecast-final y conservar las tablas. Comprobar public.forecast_comparison_status y public.forecast_comparison antes de reanudar.
