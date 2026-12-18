@@ -91,19 +91,35 @@ test('one compact disclosure, isolated proposals and safe player names',t=>{
 // Render the same disclosure with the shipped styles. Runs offline on the
 // Linux CI image with Chrome, without installing a browser on contributors' PCs.
 const chrome='/usr/bin/google-chrome';
-test('Chrome layout of all guide sections at phone and desktop widths',{skip:!fs.existsSync(chrome)},t=>{
-  const {root}=view(t);
+test('Chrome layout of guide sections and private clauses at phone and desktop widths',{skip:!fs.existsSync(chrome)},t=>{
+  const {host}=view(t);
+  const {renderWatch}=require('../director/clause-view.mjs');
+  const player={name:'Titular con nombre largo',position:'DF',clause:87500000};
+  const peer={player:{name:'Relevo de nombre largo',owner:'Otro participante'},points:52,cost:135000000,delta:-.7};
+  const item={player,points:52.8,reference:peer,peers:[peer],gap:peer.cost-player.clause,
+    risk:'high',appearances:5,captain:3,loss:24};
+  const watch=host.ownerDocument.createElement('details');
+  watch.className='cw-watch';
+  watch.innerHTML=renderWatch({items:[item],horizon:5,status:'open'},{cutoff:now},
+    {portrait:()=>'',time:()=>'18 dic',escape:String});
+  host.prepend(watch);
+  const root=host.ownerDocument.body.innerHTML;
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'director-layout-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-  const css=['director','market-intelligence','market-results'].map(f=>
+  const css=['director','market-intelligence','market-results','clause-watch'].map(f=>
     fs.readFileSync(path.join(__dirname,'../director',f+'.css'),'utf8')).join('\n');
   const file=path.join(dir,'layout.html');
   const verify=()=>{
     const frame=document.querySelector('.director'),guide=document.querySelector('.mi-guide');
     guide.open=true;
+    const watch=document.querySelector('.cw-watch');
+    watch.open=true;
+    for(const fold of watch.querySelectorAll('details'))fold.open=true;
     let checks=0;
     for(const width of [320,390,768,1440]){
       frame.style.width=Math.min(940,width-68)+'px';
+      if(watch.querySelector('table').offsetWidth<120||watch.scrollWidth>watch.clientWidth+1)
+        throw Error('clause layout '+width);
       for(const page of guide.querySelectorAll('[data-mg-page]')){
         for(const n of guide.querySelectorAll('[data-mg-page]'))n.hidden=n!==page;
         if(page.offsetWidth<120||guide.scrollWidth>guide.clientWidth+1)throw Error('width '+width);

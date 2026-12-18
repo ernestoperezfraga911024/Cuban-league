@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v323-mercado-push';
+const CACHE_NAME = 'cuban-league-v324-mis-clausulas';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=323-20261217-mercado-push',
+  './app.js?v=324-20261217-mis-clausulas',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',

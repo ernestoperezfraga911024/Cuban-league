@@ -126,6 +126,7 @@ test('modo de liga ignora informes y saldo hasta con datos inesperados, no trans
   assert.doesNotMatch(el.textContent,/secret|Usar saldo de Mister|\bIA\b/);
   showMarket(el,'clause');
   assert.ok(!find('[data-act=auto]'));
+  assert.ok(!find('[data-mi=clauses]'));
   assert.doesNotMatch(el.textContent,/secret|Usar saldo de Mister/);
   const balance=find('[data-field=balance]');assert.equal(balance.value,'');
   balance.value='7,2354';balance.dispatchEvent(new w.Event('input',{bubbles:true}));
@@ -403,6 +404,7 @@ test('Ernesto mantiene la IA común y descarta informes privados incluso al simu
   assert.equal(el.querySelectorAll('.dd-armband').length,1);
   showMarket(el,'clause');clean();
   assert.ok(find('[data-act=auto]'));
+  await t.waitFor(()=>assert.match(find('[data-mi=clauses]').textContent,/Cómo se calcula|Pulsa Actualizar para volver/));
   assert.equal(JSON.stringify(report),before);
 });
 

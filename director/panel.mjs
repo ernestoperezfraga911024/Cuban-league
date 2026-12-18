@@ -1,5 +1,5 @@
 import {pricesFor} from './future.mjs?v=319';
-import {mount as marketPanel} from './market-intelligence.mjs?v=320';
+import {mount as marketPanel} from './market-intelligence.mjs?v=324';
 import {watchMarket} from './market-watch.mjs?v=320';
 import {outlook} from './market-view.mjs?v=300';
 import {dailyReview,readReviews} from './daily.mjs?v=311';
