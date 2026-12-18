@@ -100,14 +100,18 @@ test('Chrome layout of five tabs, guide sections and clause recommendations at p
     risk:'high',appearances:5,captain:3,loss:24};
   const watch=host.ownerDocument.createElement('section');
   watch.className='cw-watch';
-  watch.innerHTML=renderWatch({items:[item],horizon:5,status:'open'},{cutoff:now},
+  const low={...item,risk:'low',player:{...player,name:'Otro titular',clause:peer.cost},gap:0};
+  const render=status=>renderWatch({items:[item,low],horizon:5,status},{day:17,cutoff:now},
     {portrait:()=>'',time:()=>'18 dic',escape:String});
+  watch.innerHTML=render('open');
+  const closed=watch.cloneNode(false);
+  closed.innerHTML=render('closed');
   const tabs=fs.readFileSync(path.join(__dirname,'../director/panel.mjs'),'utf8').match(/<div class="dd-tabs"[^>]*>[\s\S]*?<\/div>/)[0];
   const panel=host.ownerDocument.createElement('div');
   panel.id='dd-content';
   panel.innerHTML=tabs;
   host.before(panel);
-  panel.append(watch,host);
+  panel.append(watch,closed,host);
   const root=host.ownerDocument.body.innerHTML;
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'director-layout-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -117,19 +121,24 @@ test('Chrome layout of five tabs, guide sections and clause recommendations at p
   const verify=()=>{
     const frame=document.querySelector('.director'),guide=document.querySelector('.mi-guide');
     guide.open=true;
-    const watch=document.querySelector('.cw-watch');
+    const watches=document.querySelectorAll('.cw-watch');
     const tabs=[...document.querySelectorAll('.dd-tabs button')];
     if(tabs.length!==5)throw Error('missing tabs');
-    for(const fold of watch.querySelectorAll('details'))fold.open=true;
+    for(const watch of watches)watch.querySelector('.cw-player').open=true;
     let checks=0;
     for(const width of [320,390,768,1440]){
       frame.style.width=Math.min(940,width-68)+'px';
       if(tabs.some(b=>b.offsetTop!==tabs[0].offsetTop||b.scrollWidth>b.clientWidth+1||b.offsetHeight<40))
         throw Error('director tabs '+width);
-      const advice=watch.querySelector('.cw-target');
-      if(!advice.offsetHeight||advice.scrollWidth>advice.clientWidth+1)throw Error('clause advice '+width);
-      if(watch.querySelector('table').offsetWidth<120||watch.scrollWidth>watch.clientWidth+1)
-        throw Error('clause layout '+width);
+      for(const watch of watches){
+        const badges=[...watch.querySelectorAll('.cw-badge')];
+        if(badges.map(b=>b.textContent).join()!=='Riesgo alto,Riesgo bajo'||
+          badges.some(b=>!b.offsetHeight||b.scrollWidth>b.clientWidth+1))throw Error('clause badges '+width);
+        const advice=watch.querySelector('.cw-target');
+        if(!advice.offsetHeight||advice.scrollWidth>advice.clientWidth+1)throw Error('clause advice '+width);
+        if(watch.querySelector('table').offsetWidth<120||watch.scrollWidth>watch.clientWidth+1)
+          throw Error('clause layout '+width);
+      }
       for(const page of guide.querySelectorAll('[data-mg-page]')){
         for(const n of guide.querySelectorAll('[data-mg-page]'))n.hidden=n!==page;
         if(page.offsetWidth<120||guide.scrollWidth>guide.clientWidth+1)throw Error('width '+width);

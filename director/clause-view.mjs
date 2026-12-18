@@ -6,10 +6,10 @@ const labels={high:'Riesgo alto',medium:'Riesgo medio',low:'Riesgo bajo',uncover
 const price=n=>n<10000?euro(n):num(n/1e6,2)+' M';
 const signed=n=>Math.abs(n)<.05?'0,0':(n>0?'+':'')+num(n);
 const alert=item=>item.risk==='high'||item.risk==='medium';
+const closedNotice='Cláusulas cerradas. Usa estos riesgos y recomendaciones para planificar la próxima apertura.';
 
-function recommendation(item,escape,closed){
+function recommendation(item,escape){
   const {risk,reference,gap,peers,captain}=item;
-  if(closed)return 'Vuelve a comparar las cláusulas cuando se abra el plazo.';
   if(alert(item)){
     const action=risk==='high'?'Prioriza subir la cláusula a ':'Valora subir la cláusula a ';
     return action+euro(reference.cost)+'. Así cubrirías el fichaje de '+escape(reference.player.name)+'.';
@@ -28,9 +28,8 @@ function recommendation(item,escape,closed){
   return 'Consérvalo y vigila el mercado. Faltan jugadores comparables para justificar una subida.';
 }
 
-function playerView(item,horizon,{escape,portrait},closed,partial){
+function playerView(item,horizon,{escape,portrait},partial){
   const {player:p,reference,alternative,auction,points,peers,loss,captain,appearances,risk,gap}=item;
-  const badge=closed?'Cerrado':labels[risk];
   const impact=loss===null?(partial?'Sin él quedaría otra plaza vacía en este esquema.':'Sin él no podrías completar el once en alguna jornada.'):
     'Sin fichar, perderías unos '+num(loss)+' puntos en '+horizon+' J.';
   const role=horizon===1?'Titular esta jornada'+(captain?' y capitán':''):
@@ -48,40 +47,37 @@ function playerView(item,horizon,{escape,portrait},closed,partial){
   const note=alternative?`<p>${escape(alternative.player.name)} (${price(alternative.cost)}) también puntúa a ese nivel. ${why}</p>`:'';
   const free=auction&&(!reference||auction.cost<reference.cost)?
     `<p>Libre comparable · ${escape(auction.player.name)} desde ${price(auction.cost)}. Precio de salida sujeto a subasta.</p>`:'';
-  return `<details class="cw-player" data-level="${closed?'closed':risk}">
+  return `<details class="cw-player" data-level="${risk}">
     <summary><span class="dd-face">${portrait(p)}</span>
       <span><b>${escape(p.name)}</b><small>${escape(p.position)} · ${price(p.clause)}</small></span>
-      <span class="cw-badge">${badge}</span>${icon('next')}
-      ${!closed&&alert(item)?'<span class="cw-gap">'+reason+'</span>':''}</summary>
+      <span class="cw-badge">${labels[risk]}</span>${icon('next')}
+      ${alert(item)?'<span class="cw-gap">'+reason+'</span>':''}</summary>
     <div class="cw-info">
       <b>Cláusula actual · ${euro(p.clause)}</b>
       <p>${role}. ${impact}</p>
-      <p class="cw-target"><b>Recomendación</b><br>${recommendation(item,escape,closed)}</p>
+      <p class="cw-target"><b>Recomendación</b><br>${recommendation(item,escape)}</p>
       ${table}${note}${free}
     </div></details>`;
 }
 
 export function renderWatch(result,round,ui){
-  const {items=[],horizon,status,partial}=result,closed=status==='closed';
+  const {items=[],horizon,status,partial}=result;
   if(status==='hidden')return '';
   const alerts=items.filter(alert);
   const note=status==='stale'?'Datos pendientes de actualizar':status==='incomplete'?'Falta un once completo':
-    closed?'Cláusulas cerradas':!items.length?'Sin jugadores que cumplan el filtro':
+    !items.length?'Sin jugadores que cumplan el filtro':
     alerts.length?'Vigila a '+ui.escape(alerts[0].player.name)+(alerts.length>1?' y '+(alerts.length-1)+' más':''):
     items.every(i=>!i.reference)?'Sin referencias fiables':'Sin riesgo alto o medio por precio';
   const head=`<div class="cw-head">${icon('shield')}<div><h3>Mis cláusulas</h3><small>${note}</small></div></div>`;
   if(!horizon)return head+'<p>Pulsa Actualizar para volver a comprobar el mercado, los puntos de Mister y tu once.</p>';
-  const intro=closed?'El plazo terminó. Comparación orientativa para la próxima apertura.':
+  const intro=status==='closed'?closedNotice:
     'Cierre · '+ui.time(round.cutoff)+' Miami. Comprueba los blindajes en Mister.';
   const period=horizon>1?'J'+round.day+' a J'+(round.day+horizon-1):'Solo J'+round.day;
   const scope=partial?'Comparación parcial de '+partial.size+' puestos. Mantenemos las mismas vacantes ('+partial.gaps.join(', ')+') en cada cambio.':
     horizon===1&&round.day<38?'Faltan datos para proyectar un once completo en las jornadas siguientes.':'';
-  const render=i=>playerView(i,horizon,ui,closed,partial);
-  const other=items.filter(i=>i.risk==='low');
-  const rest=other.length&&other.length!==items.length?`<details class="cw-other"><summary>Riesgo bajo (${other.length})${icon('next')}</summary>${other.map(render).join('')}</details>`:'';
-  const list=closed||!rest?items.map(render).join(''):items.filter(i=>i.risk!=='low').map(render).join('')+rest;
+  const list=items.map(i=>playerView(i,horizon,ui,partial)).join('');
   return head+`<div class="cw-body"><small><b>${period}</b>${ui.capturedAt?' · Mercado del '+ui.time(ui.capturedAt)+' Miami':''}</small>
-    ${scope?'<small>'+scope+'</small>':''}<small>${intro}</small>
+    ${scope?'<small>'+scope+'</small>':''}<small class="cw-window" role="status">${intro}</small>
     ${list||'<p>Ningún titular cumple ahora los criterios de importancia y disponibilidad.</p>'}
     <details class="cw-method"><summary>${icon('info')}Cómo se calcula${icon('next')}</summary>
       <p>Tomamos hasta cinco titulares del once equilibrado con mayor impacto en ${horizon} J. Deben entrar en al menos el 60 % de los onces y, si salen, dejar un once incompleto o costarte al menos un punto por jornada de media.</p>
@@ -103,8 +99,12 @@ export function mountWatch(host,r,ui){
   return function refresh(now){
     const status=watchStatus(r,now);
     if(status===previous||ui.signal.aborted)return;
+    const justClosed=previous==='open'&&status==='closed';
     previous=status;
     try{
+      // At cutoff only the trading window changes. Keep open details and focus.
+      const notice=justClosed&&host.querySelector('.cw-window');
+      if(notice){notice.textContent=closedNotice;return;}
       host.innerHTML=renderWatch(clauseWatch(r,ui,now),r.round,{...ui,capturedAt:r.capturedAt});
     }catch{
       host.innerHTML='<p>No se pudo comparar. Pulsa Actualizar para reintentar.</p>';
