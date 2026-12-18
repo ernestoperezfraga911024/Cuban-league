@@ -1,4 +1,4 @@
-import {entry} from './entry.mjs?v=329';
+import {entry} from './entry.mjs?v=330';
 // A public profile selection is a preference, never a credential.
 // The sole administrator is verified by the existing server-side RPC.
 // Revisit this grant before onboarding another administrator. No account

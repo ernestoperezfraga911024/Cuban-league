@@ -20,6 +20,7 @@
   const symbols={
     pitch:'M4 3h16v18H4zM4 12h16 M12 9a3 3 0 1 0 .01 0M9 3v2.5h6V3M9 21v-2.5h6V21',
     swap:'M3 8h17l-4-4 M21 16H4l4 4',
+    discipline:'M5 3h10v15H5zM18 6h2v15H9v-1',
     pieces:'M5 21V3l14 4-14 4M3 21h6M17 14a3.5 3.5 0 1 0 .01 0',
     squad:'M9 4a3.6 3.6 0 1 0 .01 0 M2.5 20v-1.3c0-3 2.5-4.4 6.5-4.4s6.5 1.4 6.5 4.4V20M16 4c4.2.3 4.4 6.8.1 7.1M18 14q4 1.2 3.6 6',
     next:'M9 5l7 7-7 7',
@@ -386,6 +387,11 @@
     }
     if(!preview&&window.CubanSetPieces?.mount){
       panels.push({name:'pieces',label:'Balón parado',node:el('section',null,'fp-set-pieces')});
+    }
+    if(!preview&&p.matchday>=17&&window.CubanDiscipline){
+      const cards=el('section',null,'cl-discipline');
+      panels.push({name:'discipline',label:'Disciplina',node:cards});
+      window.CubanDiscipline.mount(cards,layout,p,catalog);
     }
     shell.append(layout);arrange(layout,panels,sheetSequence);layout.append(detail);
     const footer=el('div',null,'fp-evidence');const context=el('details',null,'fp-context');context.append(el('summary','Criterio y contexto del once'),el('p',p.note));footer.append(context);

@@ -349,7 +349,7 @@ export function mount(host,r,ui){
     const show=async o=>{
       if(signal.aborted||ticket!==version)return;
       if(o.error){el('status').textContent=o.error;return;}
-      const {showResults}=await import('./market-results.mjs?v=320');
+      const {showResults}=await import('./market-results.mjs?v=330');
       if(signal.aborted||ticket!==version)return;
       if(boundary&&Date.now()>=boundary){refresh();return;}
       el('status').textContent='';

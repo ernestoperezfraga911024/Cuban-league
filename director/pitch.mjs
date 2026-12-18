@@ -81,6 +81,7 @@ export function playerReport(result,p,venues,{escape,portrait,match,limits,milli
     <div class="dd-verdict"><b>${num(estimate(p,xi))} pts estimados</b><small>${points}</small></div>
     <h4>${match(p)}</h4>
     <p>${escape(availability(p))}</p>
+    ${p.oneAway?'<p>4 de 5 amarillas · Si recibe otra, podría perderse el siguiente partido de Liga.</p>':''}
     ${game?'<p>'+escape(game)+'</p>':''}
     ${result.xi?'<h4>Plan B</h4><p>'+escape(replacement(result,p))+'</p>':'<p>Completa el once para comparar sustituciones.</p>'}
     ${p.parts?breakdown(p):p.recent.length?'<h4>Últimas puntuaciones de base</h4><p>'+p.recent.map(r=>'J'+r.day+' <b>'+r.base+'</b>').join(' · ')+'</p>':''}

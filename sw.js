@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v329-estilos-director';
+const CACHE_NAME = 'cuban-league-v330-disciplina';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=329-20261218-estilos-director',
+  './app.js?v=330-20261218-disciplina',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -43,7 +43,9 @@ const APP_SHELL = [
   './forecast-round-config.js?v=206-20261111',
   './forecast-round-core.js?v=282-20261215-alternative',
   './forecast-layout-repair.js?v=225-20261114',
-  './forecast-pitch.js?v=301-20261216-suplentes',
+  './discipline.css?v=330',
+  './discipline.js?v=330',
+  './forecast-pitch.js?v=330-20261218-disciplina',
   './forecast-season-public.js?v=301-20261216-suplentes',
   './set-pieces-core.js?v=226-20261114',
   './set-pieces.js?v=226-20261114',
@@ -52,7 +54,7 @@ const APP_SHELL = [
   './forecast-context.css?v=298-20261215-once',
   './forecast-season-admin.js?v=212-20261112',
   './forecast-history-core.js?v=209-20261112',
-  './forecast-history.js?v=301-20261216-suplentes',
+  './forecast-history.js?v=330-20261218-disciplina',
   './forecast-history-admin.js?v=209-20261112',
   './forecast-history.css?v=302-20261216-escudos',
   './club-stats.js?v=306-20261216-jornadas',

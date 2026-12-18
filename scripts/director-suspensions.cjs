@@ -1,5 +1,6 @@
 'use strict';
-// One public, competition-specific page per matchday. No model, account or medical data.
+// Discipline only. No model, account, medical or participant data.
+const {enrich,readWarnings,banDetail}=require('./discipline-source.cjs');
 const {JSDOM,VirtualConsole}=require('jsdom');
 const fs=require('node:fs');
 const {upcoming}=require('../director/round.mjs');
@@ -41,7 +42,7 @@ function parse(html,day,at=new Date().toISOString(),players=catalog.players){
       if(!p){unmatched.push(team+'/'+slug);continue;}
       if(seen.has(p.id))throw Error('duplicate_player');
       seen.add(p.id);
-      rows.push({season:'2026-27',matchday:day,team,player_id:p.id,status:'suspended',reason});
+      rows.push({season:'2026-27',matchday:day,team,player_id:p.id,status:'suspended',reason,...banDetail(el,reason)});
     }
     if(!rows.length&&unmatched.length)throw Error('no_matching_ids');
     return {season:'2026-27',day,at,rows,unmatched};
@@ -58,12 +59,12 @@ async function collect(){
   if(!round||!calendar?.some(x=>x.day===round.day&&Date.parse(x.kickoff)===round.start))throw Error('no_confirmed_round');
   const resp=await fetch(url(round.day),{signal:AbortSignal.timeout(30000),redirect:'error'});
   if(!resp.ok)throw Error('source_'+resp.status);
-  const data=parse(await resp.text(),round.day);
+  const data=await enrich(parse(await resp.text(),round.day),calendar,{identify,clubs,players:catalog.players});
   if(Date.now()>=round.start)throw Error('closed');
   return data;
 }
 if(require.main===module)collect().then(data=>{
   fs.writeFileSync(process.argv[2],JSON.stringify(data)+'\n');
-  console.log(JSON.stringify({day:data.day,count:data.rows.length,unmatched:data.unmatched}));
+  console.log(JSON.stringify({day:data.day,count:data.rows.length,warnings:data.warnings?.length,pending:!!data.warningsPending,unmatched:data.unmatched}));
 }).catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={parse,collect};
+module.exports={parse,collect,parseWarnings:(html,day)=>readWarnings(html,day,{identify,clubs,players:catalog.players})};
