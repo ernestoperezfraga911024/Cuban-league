@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {PGlite}=require('@electric-sql/pglite'),fs=require('node:fs');
-const {evaluate,kinds,owner}=require('../director/alerts.mjs');
+const {evaluate,kinds,owner,marketKinds}=require('../director/alerts.mjs');
 const {subscription,preferences}=require('../director/push-validation.mjs');
 const {deployment}=require('../scripts/director-last-package.cjs');
 
@@ -25,7 +25,7 @@ test('six alerts together, no older activity or repeats, order independent',()=>
   const result=evaluate(start.state,news,t,kinds);
   assert.equal(result.lines.length,6);
   assert.match(result.lines.join(' '),/Sale Player0. Entra Player11/);
-  for(const key of kinds)assert.equal(evaluate(start.state,news,t,[key]).lines.length,1);
+  for(const key of kinds)assert.equal(evaluate(start.state,news,t,[key]).lines.length,marketKinds.includes(key)?0:1);
   assert.deepEqual(evaluate(result.state,news,t,kinds).lines,[]);
   const gap=evaluate(result.state,{...news,events:[]},null,kinds);
   assert.deepEqual(evaluate(gap.state,news,t,kinds).lines,[]);
@@ -51,6 +51,8 @@ test('subscriptions are limited to web push services and the package uses the re
   assert.ok(subscription({endpoint:'https://web.push.apple.com/device',keys}));
   const files=deployment('director-push');
   assert.ok(files.some(f=>f.name==='director/projection.mjs'));
+  assert.ok(files.some(f=>f.name==='director/market-notices.mjs'));
+  assert.ok(files.some(f=>f.name==='director/strategy.mjs'));
   assert.ok(files.every(f=>!f.content.includes('.mjs?v=')));
 });
 test('private pilot: service only, pinned administrator, one-use ticket, revision, disable and idle timer',async t=>{
@@ -66,13 +68,25 @@ test('private pilot: service only, pinned administrator, one-use ticket, revisio
     create function cron.schedule(text,text,text) returns int language sql as $$select 1$$;
     create table public.director_daily(created_at timestamptz);
     create table public.forecast_season_public(published_at timestamptz);
-    create table public.forecast_health_public(published_at timestamptz);
+    create table public.forecast_health_public(published_at timestamptz,team text,player_id text,payload jsonb);
+    create table public.director_price_days(day date,captured_at timestamptz,prices jsonb);
+    create table private.director_context(singleton boolean,owner_id uuid,balance bigint,display_estimate bigint,
+      display_unit bigint,market_at timestamptz,observed_at timestamptz,status text);
     create table public.director_league_sports(venue_at timestamptz);
     create table public.mister_market_public(league_id text,season text,visible boolean,published_at timestamptz,captured_at timestamptz,payload jsonb);
     insert into public.mister_market_public values('649733','2026-27',true,now(),now(),
       '{"managers":[{"participantId":1,"id":"4776132","name":"Ernesto"}],"history":{"reconciliation":"minimum_confirmed","events":[]},"players":[]}');
   `);
   await db.exec(fs.readFileSync(require.resolve('../supabase/migrations/20261218012750_director_push_pilot.sql'),'utf8'));
+  await db.exec(fs.readFileSync(require.resolve('../supabase/migrations/20261218022706_director_push_market.sql'),'utf8'));
+  await db.exec(`
+    insert into private.director_context
+      select true,gen_random_uuid(),9000000,null,null,captured_at,now(),'ok' from public.mister_market_public;
+    update public.mister_market_public set payload=jsonb_set(jsonb_set(payload,'{players}',
+      '[{"id":"17","name":"Jugador","photo":"example","position":"MC","ownerId":"2","clause":5000000}]'),
+      '{history,events}',jsonb_build_array(jsonb_build_object('playerId','17','date',(now() at time zone 'Europe/Madrid')::date,
+      'from','2','to','3','amount',21000000,'reference','old'),jsonb_build_object('date','2025-02-03')));
+  `);
   const q=async(sql,...args)=>(await db.query(sql,args)).rows[0]?.v;
   const call=(action,args)=>q('select public.director_push_io($1,$2) v',action,JSON.stringify(args));
   const uid=await q('select user_id v from private.league_admins');
@@ -89,10 +103,17 @@ test('private pilot: service only, pinned administrator, one-use ticket, revisio
   assert.equal(await call('account',{uid:other}),null);
   const config=await call('account',{uid,keys:{test:true},inputs:true});
   assert.deepEqual(config.packet.events,[]);
+  assert.equal(config.packet.board.funds,null);
+  assert.equal(config.packet.board.events.length,1);
+  assert.equal(config.packet.board.events[0].reference,undefined);
+  assert.equal(config.packet.board.players[0].photo,undefined);
+  assert.equal(config.packet.board.players[0].clause,5000000);
   const args={uid,rev:config.rev,enabled:kinds,device:{test:true},baseline:start.state,at:config.packet.at};
   assert.equal(await call('activate',args),true);
   assert.equal(await call('activate',args),null);
   await db.exec('reset role');
+  await db.query('update private.director_context set owner_id=$1',[uid]);
+  assert.equal((await call('account',{uid,inputs:true})).packet.board.funds.balance,9000000);
   assert.equal(await q('select director_notify.queue() v'),null);
   await db.exec('insert into public.director_daily values(now())');
   assert.equal(await q('select director_notify.queue() v'),42);

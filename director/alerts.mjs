@@ -2,8 +2,12 @@
 export const options={
   xi:'Cambios en el once recomendado',captain:'Cambio de capitán',
   injury:'Lesión de un titular',ban:'Sanción de un titular',
-  drop:'Bajada de titularidad de 20 puntos o más',clause:'Clausulazos recibidos'
+  drop:'Bajada de titularidad de 20 puntos o más',clause:'Clausulazos recibidos',
+  signing:'Un jugador libre mejora mi once',
+  protect:'Mi cláusula es baja frente al coste del relevo',
+  windfall:'Un rival cobra 20 M o más en un día por cláusulas'
 };
+export const marketKinds=['signing','protect','windfall'];
 export const kinds=Object.keys(options);
 export const owner='4776132';
 export function snapshot(result,previous){

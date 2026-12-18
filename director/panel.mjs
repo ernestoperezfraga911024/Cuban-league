@@ -140,9 +140,9 @@ const markup=participant=>`
     <p>${participant?'Escribe tu saldo en millones para estudiar fichajes. Los importes solo se usan en esta pantalla y se borran al cerrar el Director.':'El saldo se lee sin IA con las actualizaciones del mercado. Se conserva una sola lectura privada. Actualizar consulta la última disponible. Los cambios manuales, cobros previstos y reservas se borran al cerrar el perfil.'} No se hacen pujas ni cambios en Mister.</p>
   </details></div>`;
 
-export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,readUpdates,onWeek}){
+export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,readUpdates,onWeek,initialMarket}){
   const {signal}=visit;
-  let result,base,mode='captains',loading=false,timer;
+  let result,base,mode=initialMarket&&!participant?'transfers':'captains',loading=false,timer;
   let daily=null,bans=null,reviewData={},reviewTimer,reviewRequest,due=0;
   const statusEnabled=typeof readUpdates==='function';
   let reading=null,venues=null,original;

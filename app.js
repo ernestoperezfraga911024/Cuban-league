@@ -1,4 +1,4 @@
-const APP_VERSION='322-20261217-avisos';
+const APP_VERSION='323-20261217-mercado-push';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5586,6 +5586,7 @@ function showProfileDirector(participantId){
 
 // Reject unselected profiles and missing private sessions before mounting any UI or loading a module.
 let directorVisit=null;
+let openingDirectorMarket=false;
 function connectDirector(participantId,access=()=>{}){
   directorVisit?.abort();
   directorVisit=null;
@@ -5617,10 +5618,11 @@ function connectDirector(participantId,access=()=>{}){
       }
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
-    const route=privatePilot?import('./director/access.mjs?v=322'):import('./director/league.mjs?v=321');
+    const initialMarket=privatePilot&&openingDirectorMarket;
+    const route=privatePilot?import('./director/access.mjs?v=323'):import('./director/league.mjs?v=321');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
-        host,visit,config,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
+        host,visit,config,initialMarket,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
         catalog:()=>PLAYER_CATALOG,...(team?{participant:{id:team.id,name:team.name},selected:own}:{})
       });
     }).catch(()=>{
@@ -7913,12 +7915,16 @@ async function init(){
   });
   window.CubanLeagueViewer?.init(activeParticipants());
   window.CubanMonthAward?.init();
-  const openPrivateDirector=()=>{
-    if(window.CubanLeagueViewer?.getChoice()?.participantId===1)$('stadiumDirector')?.click();
+  const openPrivateDirector=(market=false)=>{
+    if(window.CubanLeagueViewer?.getChoice()?.participantId!==1)return;
+    openingDirectorMarket=market;
+    try{$('stadiumDirector')?.click();}finally{openingDirectorMarket=false;}
   };
-  if(launchParams.get('notice')==='director')requestAnimationFrame(openPrivateDirector);
+  const notice=launchParams.get('notice');
+  if(notice==='director'||notice==='director-market')requestAnimationFrame(()=>openPrivateDirector(notice==='director-market'));
   navigator.serviceWorker?.addEventListener?.('message',event=>{
     if(event.data==='cl-open-director')openPrivateDirector();
+    if(event.data==='cl-open-director-market')openPrivateDirector(true);
   });
 }
 init();

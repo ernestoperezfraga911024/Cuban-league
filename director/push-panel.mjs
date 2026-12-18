@@ -1,4 +1,4 @@
-import {options,kinds} from './alerts.mjs?v=322';
+import {options,kinds,marketKinds} from './alerts.mjs?v=323';
 
 function publicBytes(encoded){
   const text=encoded.replace(/-/g,'+').replace(/_/g,'/');
@@ -17,7 +17,8 @@ export function mountAlerts(panel,signal,client,config){
   box.innerHTML=`<summary><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0"/></svg>Notificaciones<small></small></summary>
     <p role="status" aria-live="polite"></p>
     <fieldset hidden><legend>Avisos de mi equipo</legend>
-    ${kinds.map(key=>'<label><input type="checkbox" value="'+key+'">'+options[key]+'</label>').join('')}
+    ${kinds.map(key=>(key===marketKinds[0]?'<strong>Mercado</strong>':'')+'<label><input type="checkbox" value="'+key+'">'+options[key]+'</label>').join('')}
+    <p>Se comparan hasta 5 jornadas. Los libres requieren una mejora de 3 puntos y saldo verificado. Para proteger a un titular, el relevo debe costar al menos un 30 % y 2 M más. Comprueba las subastas en Mister.</p>
     </fieldset>
     <div class="dd-push-actions"></div>`;
   panel.querySelector('.dd-head').after(box);
@@ -40,7 +41,7 @@ export function mountAlerts(panel,signal,client,config){
     const r=await fetch(config.url+'/functions/v1/director-push',{
       method:'POST',credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(32000)]),
       headers:{apikey:config.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify({action,endpoint:sub?.endpoint,...extra})
+      body:JSON.stringify({action,endpoint:sub?.endpoint,marketSettings:true,...extra})
     });
     if(!r.ok)throw Error(({403:'access',409:'refresh',410:'expired'})[r.status]||'network');
     return r.json();
@@ -88,7 +89,7 @@ export function mountAlerts(panel,signal,client,config){
     }
     group.hidden=false;
     for(const c of checks)c.checked=info.enabled.includes(c.value);
-    status.textContent=note||'Se usa el once Equilibrado. Los avisos pueden mostrar nombres en la pantalla bloqueada.';
+    status.textContent=note||'Se usa el once Equilibrado. La pantalla bloqueada puede mostrar nombres e importes de mercado.';
     button(info.same?'Guardar cambios':'Activar en este teléfono',info.same?save:activate);
     if(info.same){
       button('Enviar prueba',async()=>{await api('test');status.textContent='Prueba enviada. Revisa tus notificaciones.';});
