@@ -47,14 +47,14 @@ async function main(){
  if(process.env.GITHUB_REPOSITORY!==REPO||process.env.GITHUB_REF!=='refs/heads/main'||!process.env.GITHUB_TOKEN)
   throw Error('La publicación requiere la rama principal de Cuban League');
  if(!['schedule','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME))throw Error('Evento no permitido');
- const api=async(method,path,data)=>{
+ console.log(await publish(api,process.env.GITHUB_SHA,collect,Date.now(),process.env.GITHUB_EVENT_NAME==='workflow_dispatch'?process.env.CL_PANEL_DUE:''));
+}
+async function api(method,path,data){
   const response=await fetch('https://api.github.com/repos/'+REPO+'/'+path,{
    method,headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json','Content-Type':'application/json'},
    body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000)});
   if(!response.ok)throw Object.assign(Error('GitHub '+method+' '+path+' HTTP '+response.status),{status:response.status});
   return response.json();
- };
- console.log(await publish(api,process.env.GITHUB_SHA,collect,Date.now(),process.env.GITHUB_EVENT_NAME==='workflow_dispatch'?process.env.CL_PANEL_DUE:''));
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={publish,weeklySlot,panelSlot};
+module.exports={publish,weeklySlot,panelSlot,api,REPO,BRANCH};

@@ -2,6 +2,16 @@
 
 La vista de Clasificación muestra una estimación experimental para los 19 participantes activos. Al abrirla se consulta un resumen público generado en GitHub Actions. Solo se acepta una versión que coincida con las jornadas públicas de la página, incluidas las revisiones y las marcas de aplazados. Si falta una actualización se informa en la pestaña. El recurso estático de respaldo pasa por la misma comprobación.
 
+## Pronóstico de la jornada desde la J17
+
+En Clasificación → Probabilidades → Pronóstico de la jornada se comparan los puestos de esa fecha. El enlace directo termina en `?section=current&view=pronosticos`. El selector conserva las jornadas pronosticadas. Los 19 puestos se ordenan por puntos estimados, probabilidad de ganar e identificador. Los porcentajes de victoria y podio proceden de 100.000 simulaciones de una jornada con el marcador a cero. Un equipo más irregular puede ganar más simulaciones que otro con más puntos previstos.
+
+Se ponderan al 60 % las diferencias entre los onces del Director Deportivo, centradas en la media de Primera, y al 40 % el rendimiento histórico regularizado. Son pesos iniciales experimentales. El capitán ya está incluido en cada estimación. Los puestos sin cubrir aportan cero al subtotal del once estimado. Se descuenta la probabilidad histórica de quedarse sin puntuar por saldo negativo. Solo se utilizan datos públicos. No se guarda ningún once, saldo ni decisión privada.
+
+El flujo independiente `matchday-prediction.yml` comprueba el calendario a las 06:50 y 14:50 de Miami. En las 30 horas anteriores al primer partido guarda la primera previsión válida de los 19. Si faltan datos del Director, reintenta y en las últimas 18 horas puede utilizar solo el historial para todos. No se crea una previa si faltan horarios fiables, la jornada ha comenzado o ya hay resultados, incluso de partidos adelantados como los de la J23. La fecha del martes a las 15:00 corresponde exclusivamente a la proyección de temporada.
+
+La J17 inicial se conserva en `data/matchdays.json`. El publicador añade cada jornada una sola vez a `matchdays.json` en la rama `probabilities-feed`, comprueba el SHA al escribir y relee el resultado. La vista usa la clasificación oficial de cada jornada con sus desempates y solo evalúa aciertos al cerrarse las 19 filas. Los avances, los aplazamientos y la verificación final quedan marcados como provisionales. Las correcciones posteriores cambian los resultados y los aciertos, sin reescribir el pronóstico.
+
 ## Modelo 2026-27.1
 
 - Se conservan los puntos, goles y porterías a cero oficiales. Se necesita un mínimo de cuatro jornadas cerradas. Cada fecha publicada debe tener una fila válida por participante activo. Se excluye la baja según el directorio vigente, sin modificar las filas de origen.
@@ -16,7 +26,7 @@ La vista de Clasificación muestra una estimación experimental para los 19 part
 
 `node --test tests/probabilities*.test.cjs` verifica los cálculos, la interfaz y la escritura aislada. `node scripts/probabilities/backtest.cjs` reproduce los cortes con las filas públicas disponibles, sin escribir en la liga. Para generar el resumen local se ejecuta `node scripts/probabilities/feed.cjs` y se guarda su salida JSON. La validación de los datos se repite antes de publicar. El publicador solo escribe `probabilities.json` en la rama `probabilities-feed`. No utiliza claves de administración de Supabase.
 
-## Turno semanal
+## Turno semanal de temporada
 
 La única cita automática es el martes a las 15:00 de Miami (`America/New_York`). Publicar resultados, integrar código o abrir la pestaña no lanza el cálculo. Si cambia la clasificación antes del martes, el panel explica el horario y mantiene oculta cualquier proyección incompatible.
 

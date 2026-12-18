@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v325-consejos-clausulas';
+const CACHE_NAME = 'cuban-league-v326-pronostico-jornada';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=325-20261217-consejos-clausulas',
+  './app.js?v=326-20261218-pronostico-jornada',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -208,7 +208,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (url.pathname.endsWith('/data/set-pieces.json') || url.pathname.endsWith('/data/probabilities.json')) {
+  if (url.pathname.endsWith('/data/set-pieces.json') || url.pathname.endsWith('/data/probabilities.json') || url.pathname.endsWith('/data/matchdays.json')) {
     event.respondWith(fetch(request, {cache:'no-store'}));
     return;
   }
