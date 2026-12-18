@@ -1,0 +1,73 @@
+#playerModal .director .cw-watch {
+  background:linear-gradient(120deg,#1e4735,#102d24 78%);
+  border:1px solid #446751;
+  border-radius:15px;
+  margin:0 0 12px;
+  padding:0 clamp(10px,3cqi,17px);
+  color:var(--dd-ink);
+}
+#playerModal .director .cw-watch summary {gap:8px;color:var(--dd-ink)}
+#playerModal .director .cw-watch summary::after {display:none}
+#playerModal .director .cw-watch summary>.dd-icon:last-of-type {color:var(--dd-muted);margin-left:auto}
+#playerModal .director .cw-watch[open]>summary>.dd-icon:last-of-type,
+#playerModal .director .cw-watch details[open]>summary>.dd-icon:last-of-type {transform:rotate(90deg)}
+#playerModal .director .cw-watch>summary {padding:11px 0;font-size:15px;line-height:1.35}
+#playerModal .director .cw-watch>summary>.dd-icon:first-child {width:24px;height:24px;margin-right:2px}
+#playerModal .director .cw-watch small {display:block;color:var(--dd-muted);font-size:12px;font-weight:550;line-height:1.45}
+#playerModal .director .cw-watch>summary small {color:var(--dd-forest)}
+#playerModal .director .cw-body>small {padding:0 0 10px}
+#playerModal .director .cw-watch details {border-top:1px solid #ffffff21}
+#playerModal .director .cw-watch p {margin:6px 0 10px;color:#d0e3d8;font-size:13px;line-height:1.5}
+#playerModal .director .cw-watch .cw-player>summary {
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr) auto 15px;
+  padding:11px 0;
+  line-height:1.3;
+  font-size:14px;
+}
+#playerModal .director .cw-watch .dd-face {width:34px;height:34px}
+#playerModal .director .cw-badge {
+  font-size:11.5px;
+  line-height:1.25;
+  padding:5px 8px;
+  border-radius:9px;
+  text-align:center;
+  background:#c1d5ca16;
+  color:#d7e6df;
+  max-width:110px;
+}
+#playerModal .director [data-level=high] .cw-badge {background:#67302d;color:#ffd7cf}
+#playerModal .director [data-level=medium] .cw-badge {background:#584326;color:#ffe2a6}
+#playerModal .director [data-level=low] .cw-badge {background:#21553c;color:#c0f8d0}
+#playerModal .director .cw-gap {grid-column:2/-1;color:#ffe3ab;font-size:12px;font-weight:600}
+#playerModal .director .cw-info {padding:3px 0 7px}
+#playerModal .director .cw-watch .cw-target {padding:8px 10px;background:#0a211aa6;color:#f6da97;border-radius:9px}
+#playerModal .director .cw-watch table {width:100%;min-width:0;table-layout:auto;background:none;border:0;border-collapse:collapse;font-size:12px;margin:0 0 6px}
+#playerModal .director .cw-watch caption {color:var(--dd-ink);font-weight:800;text-align:left;padding:4px 0}
+#playerModal .director .cw-watch :is(th,td) {
+  position:static;
+  min-width:0;
+  width:auto;
+  height:auto;
+  text-transform:none;
+  font-size:inherit;
+  letter-spacing:normal;
+  background:none;
+  color:inherit;
+  text-align:right;
+  padding:7px 2px;
+  border:0;
+  border-bottom:1px solid #ffffff1f;
+  white-space:nowrap;
+}
+#playerModal .director .cw-watch th:first-child {text-align:left;white-space:normal;padding-left:0}
+#playerModal .director .cw-watch th small {font-size:11px}
+#playerModal .director .cw-watch thead th {color:var(--dd-muted);font-size:11px}
+#playerModal .director .cw-watch tbody tr:first-child>* {color:var(--accent);font-weight:800}
+#playerModal .director .cw-watch .cw-method summary {color:var(--dd-muted);font-size:12px}
+@container(max-width:380px){
+  #playerModal .director .cw-watch .cw-player>summary {gap:6px;font-size:13px}
+  #playerModal .director .cw-watch .cw-badge {font-size:11px;max-width:78px;padding:4px 6px}
+  #playerModal .director .cw-watch table {font-size:11.5px}
+  #playerModal .director .cw-gap {grid-column:1/-1}
+}
