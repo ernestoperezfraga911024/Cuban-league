@@ -42,11 +42,9 @@ function record(order,champion,results){
   r.positions[rank]++;
  }
 }
-function simulate(input,{runs=100000,seed=167711,squad=null,draw=null,horizon=days,baseline=false,single=null}={}){
+function simulate(input,{runs=100000,seed=167711,squad=null,draw=null,horizon=days,baseline=false}={}){
  check(Number.isSafeInteger(runs)&&runs>0&&runs<=1000000&&horizon>=Math.max(...input.byDay.keys())&&horizon<=days,'Configuración inválida');
  if(draw)check(input.closed.includes(24)&&Array.isArray(draw.quarters)&&draw.quarters.length===8&&new Set(draw.quarters).size===8&&draw.quarters.every(i=>indices.includes(i)),'Cuadro inválido');
- // Reuse the same joint draws for one fixture slate, with a clean scoreboard.
- if(single)check(!draw&&!baseline&&single.length===N&&single.every(Number.isFinite),'Previsión incompleta');
  const rng=random(seed),model=fit(input,squad),{teams,common,pool,level}=model;
  // Per-season strength uncertainty (one draw per team, not one per matchday).
  const normal=()=>Math.sqrt(-2*Math.log(1-rng()))*Math.cos(2*Math.PI*rng());
@@ -55,17 +53,17 @@ function simulate(input,{runs=100000,seed=167711,squad=null,draw=null,horizon=da
  const table=initial.map(x=>x.slice());
  const pending=[];
  const completed=new Set(input.closed);
- for(let d=1;d<=(single?1:horizon);d++){
-  const rows=single?null:input.byDay.get(d);
+ for(let d=1;d<=horizon;d++){
+  const rows=input.byDay.get(d);
   if(rows)for(let i=0;i<N;i++){
    const values=[rows[i].points,rows[i].goals,rows[i].clean_sheets];
    for(let k=0;k<3;k++){scores[k][d*N+i]=values[k];initial[k][i]+=values[k];}
   }
-  if(single||!completed.has(d)){
+  if(!completed.has(d)){
    const fractions=rows?shares(rows):Array(N).fill(1);
    pending.push({offset:d*N,observed:scores.map(a=>a.slice(d*N,(d+1)*N)),fractions,
     spreads:teams.map((t,i)=>Math.sqrt(fractions[i])*(baseline?model.pooled:t.spread)),
-    expected:single||teams.map(t=>baseline?t.mean:t.expected(pending.length)),fixed:Boolean(rows)});
+    expected:teams.map(t=>baseline?t.mean:t.expected(pending.length)),fixed:Boolean(rows)});
   }
  }
  if(draw){
@@ -98,7 +96,7 @@ function simulate(input,{runs=100000,seed=167711,squad=null,draw=null,horizon=da
   }
   for(let i=0;i<N;i++)totals[i][trial]=table[0][i];
   let champion=-1;
-  if(!single&&horizon===days){
+  if(horizon===days){
    for(const column of scores){
     column.fill(0,0,N);
     for(const d of groupDays)for(let i=0;i<N;i++)column[i]+=column[d*N+i];
@@ -111,7 +109,7 @@ function simulate(input,{runs=100000,seed=167711,squad=null,draw=null,horizon=da
   const t=totals[i].sort(),r=results[i];
   r.range=[0.1,0.5,0.9].map(q=>t[Math.floor((runs-1)*q)]);
   r.mode=r.positions.indexOf(Math.max(...r.positions))+1;
-  r.current=initial[0][i];r.next=round(single?single[i]*(1-teams[i].chance):teams[i].expected(0));r.avg=round(teams[i].mean);
+  r.current=initial[0][i];r.next=round(teams[i].expected(0));r.avg=round(teams[i].mean);
   delete r.positions;
  }
  for(const [key,count] of [['title',1],['podium',3],['down',4]])check(results.reduce((a,x)=>a+x[key],0)===count*runs,'Inconsistencia '+key);

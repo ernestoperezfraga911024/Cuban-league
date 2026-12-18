@@ -1,36 +1,75 @@
 'use strict';
 // Public aggregates only. Never persist lineups, captain choices or balances.
-const {prepare,fit,people,mean,check,season}=require('./model.cjs');
-const {simulate}=require('./simulate.cjs');
-const {readStats,read}=require('./feed.cjs');
+const {people,random,round:rounded,check,season}=require('./model.cjs');
+const {read}=require('./feed.cjs');
 const {upcoming}=require('../../director/round.mjs');
 const {incompleteTeam}=require('../../director/core.mjs');
 const HOUR=3600000,RUNS=100000;
 
-function projection(rows,round,now,group=null){
+// Reproduce the Director's discrete score distribution. Apply the captain's
+// multiplier to each possible score (including negatives), never to the mean.
+function distributions(plan,seen){
+ check(plan?.lineup?.length>0&&plan.lineup.length<=11&&
+  (!plan.captain||plan.lineup.some(p=>p.id===plan.captain.id)),'Once inválido');
+ let expected=0;
+ const players=plan.lineup.map(p=>{
+  check(p.id&&!seen.has(p.id)&&p.outcomes?.length,'Futbolista repetido o sin proyección');
+  seen.add(p.id);
+  const mult=p.id===plan.captain?.id?p.mult:1;
+  check([1,1.5,2,3].includes(mult),'Multiplicador inválido');
+  let total=0;
+  const scores=p.outcomes.map(([points,weight])=>{
+   check(Number.isInteger(points)&&Number.isFinite(weight)&&weight>=0,'Distribución inválida');
+   const value=Math.round(points*mult);
+   expected+=value*weight;
+   total+=weight;
+   return {value,until:total};
+  });
+  check(Math.abs(total-1)<1e-7,'Distribución incompleta');
+  scores.at(-1).until=1;
+  return scores;
+ });
+ check(Math.abs(plan.total-expected)<1e-6,'El total no coincide con el Director');
+ return players;
+}
+
+function simulateXI(plans,day){
+ const seen=new Set(),rng=random(167711+day);
+ const teams=plans.map((plan,i)=>{
+  const sums=new Int32Array(RUNS);
+  for(const scores of distributions(plan,seen)){
+   for(let k=0;k<RUNS;k++){
+    const draw=rng();let j=0;
+    while(scores[j].until<=draw)j++;
+    sums[k]+=scores[j].value;
+   }
+  }
+  return {id:people[i].id,points:rounded(plan.total),slots:plan.lineup.length,sums,win:0,podium:0};
+ });
+ // Goals and clean sheets are unknown before kickoff. Break simulated ties
+ // uniformly rather than rewarding a manager's ID or historical performance.
+ const order=teams.slice();
+ for(let k=0;k<RUNS;k++){
+  for(const t of teams)t.tie=rng();
+  order.sort((a,b)=>b.sums[k]-a.sums[k]||a.tie-b.tie);
+  order[0].win++;
+  for(let i=0;i<3;i++)order[i].podium++;
+ }
+ return teams.map(({id,points,slots,win,podium})=>({id,points,slots,win,podium}));
+}
+
+function projection(rows,round,now,group){
  const {day,start}=round;
  check(Number.isInteger(day)&&day>=17&&day<=38&&now<start&&start-now<=30*HOUR,'Fuera de la previa');
  check(!rows.some(r=>r.matchday===day),'Ya hay resultados de esta jornada');
- const input=prepare(rows.filter(r=>r.matchday<day)),model=fit(input);
- let expected=model.teams.map(t=>t.expected(0));
- if(group){
-  check(group.day===day&&Date.parse(group.kickoff)===start&&group.teams.length===people.length,'Otra jornada');
-  const scores=people.map(p=>{
-   const result=group.teams.find(t=>t.participant.id===p.id)?.result;
-   check(result,'Falta un participante');
-   const plan=result.xi||result.draft||incompleteTeam(result.own,result.shapes);
-   check(Number.isFinite(plan?.total)&&plan.lineup.length>=1,'Sin plantilla evaluable');
-   return plan.total;
-  });
-  // Normalize optimized XIs to the observed league level: managers may field
-  // different players. Blend the relative strength, never add two captains.
-  const center=mean(scores);
-  expected=expected.map((base,i)=>0.4*base+0.6*(model.level+scores[i]-center));
- }
- const values=simulate(input,{runs:RUNS,single:expected});
+ check(group?.day===day&&Date.parse(group.kickoff)===start&&group.teams.length===people.length,'Faltan los onces de la jornada');
+ const plans=people.map(p=>{
+  const result=group.teams.find(t=>t.participant.id===p.id)?.result;
+  check(result,'Falta un participante');
+  return result.xi||result.draft||incompleteTeam(result.own,result.shapes);
+ });
  return {day,kickoff:new Date(start).toISOString(),saved:new Date(now).toISOString(),
-  method:group?'xi-form':'form',closed:input.closed.length,
-  teams:values.map(({id,next,title,podium})=>({id,points:next,win:title,podium}))};
+  method:'xi-only',teams:simulateXI(plans,day)};
 }
 
 function validate(archive){
@@ -39,10 +78,17 @@ function validate(archive){
  const days=new Set();
  for(const d of archive.rounds){
   check(Number.isInteger(d.day)&&d.day>=17&&d.day<=38&&!days.has(d.day)&&
-   ['xi-form','form'].includes(d.method)&&Number.isInteger(d.closed)&&d.closed>=4&&d.closed<d.day&&
+   d.method==='xi-only'&&
    Date.parse(d.saved)<Date.parse(d.kickoff)&&Date.parse(d.kickoff)-Date.parse(d.saved)<=30*HOUR,'Corte inválido');
   days.add(d.day);
+  if(d.control){
+   const old=require('../../data/matchdays.json').rounds[0];
+   check(d.day===17&&d.kickoff===old.kickoff&&d.control.saved===old.saved&&
+    Date.parse(d.control.saved)<Date.parse(d.saved)&&JSON.stringify(d.control.teams)===JSON.stringify(old.teams),
+    'Referencia de J17 inválida');
+  }
   check(d.teams.length===people.length&&d.teams.every((t,i)=>t.id===people[i].id&&Number.isFinite(t.points)&&
+   Number.isInteger(t.slots)&&t.slots>=1&&t.slots<=11&&
    Number.isInteger(t.win)&&Number.isInteger(t.podium)&&t.win>=0&&t.win<=t.podium&&t.podium<=RUNS)&&
    d.teams.reduce((s,t)=>s+t.win,0)===RUNS&&d.teams.reduce((s,t)=>s+t.podium,0)===3*RUNS,'Tabla inválida');
  }
@@ -67,23 +113,16 @@ async function nextRound(now){
 }
 
 async function collect(round){
- let data,group;
- try{
-  data=await require('../director-report.cjs').readSources();
-  const packet=await require('../../director/league.mjs').sports(window.CUBAN_LEAGUE_SUPABASE,AbortSignal.timeout(20000));
-  group=require('../director-daily.cjs').league({data,packet},Date.now());
- }catch(error){
-  // Retry the full model first. Near kickoff, use the same historical model
-  // for all 19 when the current squads or official calendar are incomplete.
-  if(round.start-Date.now()>18*HOUR)throw error;
-  console.warn('Sin cobertura completa del Director. Se usará el historial de Primera.');
- }
- const rows=data?.rows||await readStats();
- if(rows.some(r=>r.matchday===round.day))return null;
- return projection(rows,round,Date.now(),group);
+ // Do not fall back to manager averages when a feed is missing. The next
+ // scheduled attempt can retry while kickoff is still in the future.
+ const data=await require('../director-report.cjs').readSources();
+ if(data.rows.some(r=>r.matchday===round.day))return null;
+ const packet=await require('../../director/league.mjs').sports(window.CUBAN_LEAGUE_SUPABASE,AbortSignal.timeout(20000));
+ const group=require('../director-daily.cjs').league({data,packet},Date.now());
+ return projection(data.rows,round,Date.now(),group);
 }
 
-module.exports={projection,validate,nextRound,collect};
+module.exports={projection,validate,nextRound,collect,distributions};
 if(require.main===module)(async()=>{
  const round=await nextRound(Date.now());
  check(round,'Sin jornada en ventana');
