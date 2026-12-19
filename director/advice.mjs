@@ -59,15 +59,20 @@ export function matchup(p,context){
 export function availability(p){
   if(p.status==='injured')return 'Figura como lesionado. Lo descartaría por ahora.';
   if(p.status==='suspended')return 'Está sancionado. Lo dejaría fuera.';
+  const excluded=p.history?.some(g=>g.forced);
+  const record=p.games?(p.games===1?(p.starts?'Fue titular':'No fue titular')+' en el último partido':
+    'Fue titular en '+p.starts+' de los últimos '+p.games+' partidos')+
+    (excluded?' en que pudo jugar. Se excluyen las bajas por lesión o sanción.':'.'):'';
   if(p.unlistedBy)return (p.status==='doubt'?'Es duda. ':'')+'Ninguna de las '+p.unlistedBy+
     ' fuentes con once lo incluye como titular ni como alternativa. Riesgo alto de suplencia. '+
     'El Director estima un '+num(p.chance*100,0)+' % de titularidad.'+
-    (p.games?' Fue titular en '+p.starts+' de los últimos '+p.games+' partidos.':'');
+    (record?' '+record:'');
   if(p.status==='doubt')return 'Es duda. Evitaría darle el brazalete.';
   if(p.probability!==null)return 'Tiene un '+p.probability+' % de probabilidad de ser titular.'+
     (p.probability<60?' El riesgo de suplencia es alto.':'');
   if(!p.games)return 'Falta confirmar si será titular.';
-  return 'Fue titular en '+p.starts+' de los últimos '+p.games+' partidos. Falta un pronóstico completo para valorar su titularidad.';
+  if(excluded&&Number.isFinite(p.chance))return record+' Sin pronóstico publicado, el Director estima un '+num(p.chance*100)+' % de titularidad.';
+  return record+' Falta un pronóstico completo para valorar su titularidad.';
 }
 
 export function priceWatch(p,alt){

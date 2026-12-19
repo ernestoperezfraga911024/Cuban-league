@@ -21,8 +21,8 @@ function events(p,now){
 function prior(h){
   let n=h.length;
   while(n&&h[n-1].role==='x')n--;
-  const played=h.slice(0,n);
-  return {n,starts:played.filter(g=>g.role==='s').length};
+  const available=h.slice(0,n).filter(g=>!g.forced);
+  return {n:available.length,starts:available.filter(g=>g.role==='s').length};
 }
 // First observed appearance of a regular starter after >=2 absences.
 // This measures the starting role *conditional* on a return, not medical odds.
