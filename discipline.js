@@ -96,11 +96,15 @@
           if(key===(yellow?'bans':'warnings'))continue;
           const selected=rows.filter(r=>r.status===status);
           const pending=yellow&&!feed.warnings;
+          const unresolved=(yellow?feed.warningsUnmatched:feed.unmatched)||[];
+          const hasPending=unresolved.some(ref=>key!=='club'||ref.startsWith(p.team+'/'));
           const h=node('h4',yellow?'cl-yellow-title':'cl-red-title',text);
           h.append(node('span','',pending?'—':String(selected.length)));
           body.append(h);
           if(yellow&&feed.warningsPending)body.append(node('p','cl-empty',pending?'Lectura pendiente.':'Última lista verificada · '+date(feed.warningsAt)+' Miami. Revisión pendiente.'));
+          if(hasPending)body.append(node('p','cl-empty','Lista parcial · Hay jugadores pendientes de identificar. Solo se muestran los confirmados.'));
           if(!selected.length){
+            if(hasPending)continue;
             if(!pending)body.append(node('p','cl-empty','Sin '+text.toLowerCase()+' en esta selección.'));
             else if(!feed.warningsPending)body.append(node('p','cl-empty','Pendiente de verificar.'));
             continue;

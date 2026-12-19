@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v336-avisos-primera';
+const CACHE_NAME = 'cuban-league-v337-disciplina';
 const APP_SHELL = [
   './',
   './index.html',
@@ -44,7 +44,7 @@ const APP_SHELL = [
   './forecast-round-core.js?v=282-20261215-alternative',
   './forecast-layout-repair.js?v=225-20261114',
   './discipline.css?v=330',
-  './discipline.js?v=330',
+  './discipline.js?v=337',
   './forecast-pitch.js?v=330-20261218-disciplina',
   './forecast-season-public.js?v=301-20261216-suplentes',
   './set-pieces-core.js?v=226-20261114',

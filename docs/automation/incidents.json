@@ -3,6 +3,16 @@
   "updated_on": "2026-12-19",
   "incidents": [
     {
+      "code": "director-discipline-unmatched",
+      "status": "regression-tested-awaiting-run",
+      "flow": "director",
+      "failure": "La ejecución 50545829972 descartó la lectura de la J18 al no identificar a Boyomo en Osasuna.",
+      "cause": "El lector no consultaba las equivalencias verificadas del once oficial y una sola identidad sin resolver bloqueaba la publicación.",
+      "prevention": "Comprobar el perfil y el club, separar los casos pendientes de cada lista y registrar la cobertura por ejecución. Mantener los controles de jornada, página, ciclos y duplicados.",
+      "tests": ["tests/director-discipline.test.cjs", "tests/director-daily.test.cjs"],
+      "evidence": "Regresión local con el perfil boyomo, identidades ambiguas, dos listas parciales, recuperación y cambio de jornada. Pendiente comprobar la siguiente publicación real."
+    },
+    {
       "code": "director-clause-between-rounds",
       "status": "regression-tested-awaiting-run",
       "flow": "director",

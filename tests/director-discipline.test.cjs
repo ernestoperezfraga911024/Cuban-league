@@ -70,3 +70,72 @@ test('Disciplina · filtros de los veinte clubes y plantilla aislada para cada u
    assert.equal(host.querySelector('[data-filter=club]').getAttribute('aria-pressed'),'true');
  }
 });
+
+const collector=require('../scripts/director-suspensions.cjs');
+const card=(slug,name)=>'<div class="elemento sancionado"><a class="jugador" href="/jugadores/'+slug+'">'+name+'</a><span class="sancion">Roja directa</span></div>';
+function banPage(cards,team='osasuna'){
+ return '<title>LaLiga 2026/27</title><h1>Sancionados - Jornada 18</h1><span class="availability-header__date"></span>'+
+  '<link rel="canonical" href="https://www.futbolfantasy.com/laliga/sancionados/18">'+
+  '<div class="lesionados_subwrapper"><section class="sancionados"><header><a href="/laliga/equipos/'+team+'">Club</a></header>'+cards+'</section></div>';
+}
+test('J18 · perfil verificado, variantes de Boyomo y conflicto entre nombre, perfil o club',()=>{
+ const html=banPage(card('boyomo','Boyomo'));
+ for(const name of ['Boyomo','F. Boyomo','Flavien Boyomo']){
+   assert.equal(collector.parse(banPage(card('boyomo',name)),18).rows[0].player_id,'f-boyomo');
+ }
+ const yellow=page.replace('Jornada 17','Jornada 18').replace('equipos/barcelona','equipos/osasuna')
+   .replace('lamine-yamal','boyomo').replace('Lamine Yamal','Boyomo');
+ assert.equal(parseWarnings(yellow,18)[0].player_id,'f-boyomo');
+ assert.throws(()=>collector.parse(html.replace('equipos/osasuna','equipos/getafe'),18),/no_matching_ids/);
+ assert.throws(()=>collector.parse(html.replace('Boyomo','A. Catena'),18),/no_matching_ids/);
+ assert.throws(()=>collector.parse(html.replace('class="jugador"','class="otro"'),18),/incomplete_page/);
+ assert.throws(()=>collector.parse(banPage(card('boyomo','Boyomo').repeat(2)),18),/duplicate_player/);
+});
+test('J18 · un pendiente por lista, aislamiento, historial y recuperación sin reintentos',async t=>{
+ const saved=process.env.GITHUB_RUN_ID;
+ t.after(()=>{if(saved===undefined)delete process.env.GITHUB_RUN_ID;else process.env.GITHUB_RUN_ID=saved});
+ process.env.GITHUB_RUN_ID='101';
+ let previous=seed,reds=card('boyomo','Boyomo')+card('dudoso','Dudoso'),yellow=page.replace('Jornada 17','Jornada 18');
+ const extra=yellow.match(/<div class="elemento sancionado">.*?<\/div>/)[0].replace('lamine-yamal','por-verificar').replace('Lamine Yamal','Por verificar');
+ yellow=yellow.replace('</section>',extra+'</section>');
+ let calls=0;
+ const kickoff='2027-01-02T13:00:00Z';
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-19T22:08Z'));
+ t.mock.method(global,'fetch',async url=>{
+   if(url.includes('/director_league_sports'))return Response.json([{calendar:[{day:18,kickoff}]}]);
+   if(url.endsWith('/sancionados/18')){calls++;return new Response(banPage(reds))}
+   if(url.endsWith('/apercibidos'))return new Response(yellow);
+   if(url.endsWith('/suspensions.json'))return Response.json(previous);
+   return new Response('',{status:404});
+ });
+ const first=await collector.collect();
+ assert.equal(calls,1);assert.equal(first.status,'partial');assert.equal(first.runId,'101');
+ assert.deepEqual(first.rows.map(r=>r.player_id),['f-boyomo']);
+ assert.deepEqual(first.warnings.map(r=>r.player_id),['l-yamal']);
+ assert.deepEqual(first.unmatched,['osasuna/dudoso']);
+ assert.deepEqual(first.warningsUnmatched,['fc-barcelona/por-verificar']);
+ assert.equal(first.pendingNames['osasuna/dudoso'],'Dudoso');
+ assert.ok(first.history[17]);assert.ok(verified(first,Date.parse(first.at)));
+ assert.match(disciplineAdvice({own:[]},first,String),/Lista parcial/);
+ const dom=new JSDOM('<section></section>',{runScripts:'outside-only'});t.after(()=>dom.window.close());
+ dom.window.eval(fs.readFileSync(require.resolve('../discipline.js'),'utf8'));
+ dom.window.CubanForecastPitch={portrait:()=>dom.window.document.createElement("span")};
+ const host=dom.window.document.querySelector('section');
+ await dom.window.CubanDiscipline.mount(host,host,{team:'fc-barcelona',matchday:18},{playersById:new Map()},true,async()=>first);
+ assert.match(host.textContent,/Lista parcial/);assert.doesNotMatch(host.textContent,/Sin apercibidos/);
+ previous=first;process.env.GITHUB_RUN_ID='102';
+ reds=card('dudoso','Dudoso');yellow=yellow.replace(extra,'');
+ const onlyWarnings=await collector.collect();
+ assert.equal(onlyWarnings.rows.length,0);assert.equal(onlyWarnings.warnings.length,1);
+ assert.equal(onlyWarnings.status,'partial');
+ previous=onlyWarnings;process.env.GITHUB_RUN_ID='103';reds=card('boyomo','Boyomo');
+ const full=await collector.collect();
+ assert.equal(full.status,'complete');assert.deepEqual(full.partialRuns.map(r=>r.id),['102','101']);
+ assert.deepEqual(full.unmatched,[]);assert.deepEqual(full.warningsUnmatched,[]);assert.deepEqual(full.pendingNames,{});
+ assert.equal(calls,3);
+ previous=seed;yellow='';reds=card('dudoso','Dudoso');
+ await assert.rejects(collector.collect(),/no_matching_ids/);
+ reds=card('boyomo','Boyomo');
+ const pending=await collector.collect();
+ assert.equal(pending.warnings,undefined);assert.ok(pending.warningsPending);assert.equal(pending.status,'partial');
+});
