@@ -2,6 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {bestXI,reprice}=require('../director/core.mjs');
 const {evaluatePilot}=require('../director/market-notices.mjs');
+const {reviewSide,sideFor}=require('../director/league-notices.mjs');
 const {kinds,marketKinds,owner}=require('../director/alerts.mjs');
 const now=Date.parse('2026-12-17T14:00:00Z'),day=86400000;
 const at=ms=>new Date(ms).toISOString();
@@ -56,6 +57,22 @@ test('first read, both upgrade paths and individual settings are silent for hist
   assert.deepEqual(disabled.lines,[]);
   assert.deepEqual(run(x,disabled.state).lines,[]);
   assert.deepEqual(run(x,run(x,run(x,quiet()).state).state).lines,[]);
+});
+test('another side gets the three market alerts with its own optional price cap and no private budget',()=>{
+  const {team,board,packet}=scene();
+  delete board.funds;
+  team.participantId=4;board.managers[0].participantId=4;
+  const side=sideFor(board,4);
+  const device={...side,enabled:marketKinds,baseline:{...quiet(),managerId:side.managerId}};
+  board.events=[sale(25e6)];
+  const run=limit=>reviewSide(packet,team,side,{...device,limit});
+  assert.equal(run(null).lines.length,3);
+  assert.equal(run(2e6).lines.length,2);
+  assert.match(run(3e6).lines.join(' '),/Comprueba saldo y subasta/);
+  assert.doesNotMatch(run(3e6).lines.join(' '),/Tope orientativo 4 M/);
+  assert.throws(()=>reviewSide(packet,team,side,{...device,id:2}),/invalid_side/);
+  team.own[0].ownerId='3';
+  assert.throws(()=>run(null),/wrong_squad/);
 });
 test('new free player has an affordable comparative bid and a multi-week gain, no invented auction',()=>{
   const x=scene(),prev=quiet(),options=['signing'];

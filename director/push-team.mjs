@@ -12,7 +12,7 @@ async function catalog(){
     players:raw.players.map(p=>({id:p.id,displayName:p.display_name,clubId:p.club_id,misterId:p.mister_id}))};
 }
 
-export async function recommendation({at,day,kickoff,data}){
+export async function sharedProjection({at,day,kickoff,data}){
   if(!data?.forecasts)return null;
   const now=Date.parse(at);
   const {market,rows,forecasts,health,past,calendar,scoring,daily}=data;
@@ -23,8 +23,15 @@ export async function recommendation({at,day,kickoff,data}){
   const [people,bans]=await Promise.all([catalog(),readBans()]);
   const confirmed=activeBans(bans,day,now);
   if(!confirmed||confirmed.unmatched.length||now-Date.parse(confirmed.at)>86400000)return null;
-  const base=prepare({market,rows,round,catalog:people,health:[...health,...confirmed.rows],past,
-    now,scoring,calendar,model:{playersByMisterId:new Map()}});
+  return {market,rows,round,catalog:people,health:[...health,...confirmed.rows],past,
+    now,scoring,calendar,daily,model:{playersByMisterId:new Map()}};
+}
+
+export async function recommendation(packet,participant,shared=sharedProjection(packet)){
+  const input=await shared;
+  if(!input)return null;
+  const {daily,now}=input;
+  const base=prepare({...input,participant});
   if(!base.scoredAt||!base.shapes.size)return null;
   const own=base.players.filter(p=>p.own).map(p=>reprice(p,p.value));
   const original=selectTeam(base,own);

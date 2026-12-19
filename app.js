@@ -1,4 +1,4 @@
-const APP_VERSION='330-20261218-disciplina';
+const APP_VERSION='336-20261219-avisos-primera';
 const DATA_VERSION='174-20261014-mister-j8-catalog';
 const ACHIEVEMENT_SEEN_KEY='cuban-league-seen-achievements-v1';
 let DATA;
@@ -5619,7 +5619,7 @@ function connectDirector(participantId,access=()=>{}){
     },{signal});
     window.addEventListener('pagehide',()=>visit.abort(),{signal});
     const initialTab=openingDirectorTab;
-    const route=privatePilot?import('./director/access.mjs?v=330'):import('./director/league.mjs?v=330');
+    const route=privatePilot?import('./director/access.mjs?v=336'):import('./director/league.mjs?v=336');
     route.then(module=>{
       if(!signal.aborted&&own()&&host?.isConnected)return module.mount({
         host,visit,config,initialTab,market:window.CubanLeagueMarket,points:window.CubanLeaguePlayerPoints?.store,
@@ -7918,17 +7918,26 @@ async function init(){
   });
   window.CubanLeagueViewer?.init(activeParticipants());
   window.CubanMonthAward?.init();
-  const openDirectorTab=(tab='captains')=>{
-    if(tab!=='clauses'&&window.CubanLeagueViewer?.getChoice()?.participantId!==1)return;
+  const openDirectorTab=(tab='captains',target=1)=>{
+    if(tab!=='clauses'){
+      if(!Number.isInteger(target)||target<1||target>19)return;
+      if(window.CubanLeagueViewer?.getChoice()?.participantId!==target){
+        $('viewerChoose')?.click();
+        return;
+      }
+    }
     openingDirectorTab=tab;
     try{$('stadiumDirector')?.click();}finally{openingDirectorTab=null;}
   };
   const notice=launchParams.get('notice');
-  if(notice==='director'||notice==='director-market')requestAnimationFrame(()=>openDirectorTab(notice==='director-market'?'transfers':'captains'));
+  if(notice==='director'||notice==='director-market')requestAnimationFrame(()=>
+    openDirectorTab(notice==='director-market'?'transfers':'captains',Number(launchParams.get('team')||1)));
   else if(launchParams.get('director')==='clauses')requestAnimationFrame(()=>openDirectorTab('clauses'));
   navigator.serviceWorker?.addEventListener?.('message',event=>{
     if(event.data==='cl-open-director')openDirectorTab();
     if(event.data==='cl-open-director-market')openDirectorTab('transfers');
+    if(event.data?.type==='cl-open-league-director'&&event.data.participant>=2)
+      openDirectorTab(event.data.market===true?'transfers':'captains',event.data.participant);
   });
 }
 init();

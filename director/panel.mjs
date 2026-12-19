@@ -147,7 +147,7 @@ const markup=participant=>`
 
 export function start(panel,{visit,config,market,points,catalog,verify,readPrivate,readSports,readChallenge,participant,readUpdates,onWeek,initialTab}){
   const {signal}=visit;
-  let result,base,mode=initialTab==='clauses'?'clauses':initialTab==='transfers'&&!participant?'transfers':'captains',loading=false,timer;
+  let result,base,mode=initialTab==='clauses'?'clauses':initialTab==='transfers'?'transfers':'captains',loading=false,timer;
   let daily=null,bans=null,reviewData={},reviewTimer,reviewRequest,due=0;
   const statusEnabled=typeof readUpdates==='function';
   let reading=null,venues=null,original;

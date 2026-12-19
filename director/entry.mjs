@@ -43,14 +43,14 @@ export function entry(options){
     const current=session=new AbortController();
     panel.innerHTML='<p role="status">Preparando tu jornada…</p>';
     try{
-      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=334')]);
+      const [ok,ui]=await Promise.all([verify(),import('./panel.mjs?v=336')]);
       if(current.signal.aborted)return;
       if(!ok||signal.aborted)return visit.abort();
       checkReview=ui.start(panel,{...options,visit:current,readUpdates:ui.readUpdates,onWeek:week=>{
         panel.dataset.week=week;
         if(!panel.hidden)subtitle.textContent=week||label;
       }});
-      if(!participant)options.attachAlerts?.(panel,current.signal);
+      options.attachAlerts?.(panel,current.signal);
     }catch{
       if(current.signal.aborted)return;
       close();

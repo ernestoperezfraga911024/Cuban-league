@@ -15,7 +15,7 @@ const byCost=(a,b)=>a.cost-b.cost||a.id.localeCompare(b.id);
 
 // Use the gross confirmed sales of each Madrid date, never a rival's balance.
 // Retain yesterday to catch a publication across midnight. One crossing per day.
-export function collections(packet,prior,managers,quotes){
+export function collections(packet,prior,managers,quotes,seller=owner){
   const {date,board,kickoff,at}=packet;
   const yesterday=new Date(Date.parse(date)-dayMs).toISOString().slice(0,10);
   const keys=Object.keys(prior||{}).filter(k=>[date,yesterday].includes(k.split('/')[0]));
@@ -26,7 +26,7 @@ export function collections(packet,prior,managers,quotes){
        !managers.has(e.from)||!managers.has(e.to)||!quotes.has(e.playerId))continue;
     const sale=e.date+'/'+e.from,buy=e.date+'/'+e.to;
     spent.set(buy,(spent.get(buy)||0)+e.amount);
-    if(e.from===owner)continue;
+    if(e.from===seller)continue;
     const group=groups.get(sale)||{id:e.from,date:e.date,total:0,positions:new Set()};
     group.total+=e.amount;
     group.positions.add(quotes.get(e.playerId).position);
@@ -41,7 +41,7 @@ export function collections(packet,prior,managers,quotes){
     const stamp=g.date.slice(8)+'/'+g.date.slice(5,7);
     let text=short(managers.get(g.id).name)+' cobró '+money(g.total)+' en cláusulas el '+stamp+'.';
     if(Date.parse(at)<Date.parse(kickoff)-dayMs&&net>0){
-      const count=[...quotes.values()].filter(q=>q.ownerId===owner&&valid(q.clause)&&q.clause<=net&&g.positions.has(q.position)).length;
+      const count=[...quotes.values()].filter(q=>q.ownerId===seller&&valid(q.clause)&&q.clause<=net&&g.positions.has(q.position)).length;
       if(count)text+=' El neto cubriría '+(count===1?'1 cláusula tuya':'cualquiera de '+count+' cláusulas tuyas')+' en esos puestos.';
     }
     hits.push({total:g.total,text});
@@ -60,14 +60,15 @@ function comparable(plan,target){
 
 // Same prices, fixture adjustments, eligibility, formations and captain bonuses as Mercado.
 // Test one change at a time. Never turn an incomplete reference XI into zero points.
-export function opportunities(packet,team,quotes,managers){
+export function opportunities(packet,team,quotes,managers,side){
   const {board}=packet,now=Date.parse(packet.at),capturedAt=Date.parse(packet.marketAt);
-  if(team?.participantId!==1||team.capturedAt!==capturedAt||!team.xi||
+  if(team?.participantId!==(side?.id??1)||team.capturedAt!==capturedAt||!team.xi||
     !(team.scoredAt>now-7*dayMs&&team.scoredAt<=now+300000)||!team.players?.length)return null;
   const {day,start,cutoff}=team.round,horizon=Math.min(5,39-day);
   if(day!==packet.day||start!==Date.parse(packet.kickoff)||!(now<start)||horizon<1)return null;
-  const reading=balanceReading(board.funds,capturedAt,now);
-  const budget=reading?Math.max(0,reading.value-reading.margin):null;
+  // Public sides can set a device-specific price filter, never use the private balance.
+  const reading=side?null:balanceReading(board.funds,capturedAt,now);
+  const budget=side?(side.limit??Number.MAX_SAFE_INTEGER):reading?Math.max(0,reading.value-reading.margin):null;
   const priced=projectMarket({...team,deals:[]},{now,calendar:packet.data?.calendar,
     priceDays:board.priceDays,health:board.health});
   const players=priced.players.map(p=>reprice(p,p.price??p.value));
@@ -94,7 +95,7 @@ export function opportunities(packet,team,quotes,managers){
     if(valid(cost))candidates.push({...p,free,cost});
   }
   candidates.sort(byCost);
-  const signing=reading?[]:null,protect=open?[]:null;
+  const signing=budget!==null?[]:null,protect=open?[]:null;
   const gains=[];
   if(budget>0)for(const q of candidates){
     if(q.cost>budget)break;
@@ -113,7 +114,7 @@ export function opportunities(packet,team,quotes,managers){
     const cap=peer?peer.q.cost:q.cost;
     signing.push({id:q.id,gain,cost:q.cost,text:short(q.name)+' libre · '+money(q.cost)+'. +'+fmt(gain)+
       ' pts estimados, mejora '+improved+' de '+horizon+'. '+(peer?'Tope orientativo '+money(cap)+'.':'Puja sugerida al valor.')+
-      ' Comprueba la subasta.'});
+      (side?' Comprueba saldo y subasta.':' Comprueba la subasta.')});
   }
   signing?.sort((a,b)=>b.gain-a.gain||byCost(a,b));
   if(open)for(const p of stay.xi.lineup){
@@ -139,8 +140,8 @@ export function opportunities(packet,team,quotes,managers){
   return {day,signing,protect};
 }
 
-export function evaluatePilot(previous,packet,team,enabled){
-  const next=evaluate(previous,packet,team,enabled);
+export function evaluatePilot(previous,packet,team,enabled,side){
+  const next=evaluate(previous,packet,team,enabled,side);
   const old=previous?.market,board=packet.board,now=Date.parse(packet.at),capture=Date.parse(packet.marketAt);
   if(old)next.state.market=old;
   const notices=[],checks={cash:false,sports:false,budget:false};
@@ -150,8 +151,8 @@ export function evaluatePilot(previous,packet,team,enabled){
       const managers=new Map(board.managers.filter(m=>m.active!==false&&Number.isInteger(m.participantId)&&
         m.participantId>=1&&m.participantId<=19).map(m=>[m.id,m]));
       const quotes=new Map(board.players.map(p=>[p.id,p]));
-      if(managers.get(owner)?.participantId!==1||quotes.size!==board.players.length)throw Error('market_identity');
-      const cash=collections(packet,old?.cash,managers,quotes);
+      if(managers.get(side?.managerId??owner)?.participantId!==(side?.id??1)||quotes.size!==board.players.length)throw Error('market_identity');
+      const cash=collections(packet,old?.cash,managers,quotes,side?.managerId);
       const state=next.state.market={...old,at:capture,cash:cash.seen};
       checks.cash=true;
       if(enabled.includes('windfall')&&cash.lines.length){
@@ -159,9 +160,9 @@ export function evaluatePilot(previous,packet,team,enabled){
         if(cash.lines.length===4)notices.push('Otro rival alcanzó los 20 M.');
         if(cash.lines.length>4)notices.push('Otros '+(cash.lines.length-3)+' rivales alcanzaron los 20 M.');
       }
-      const signals=opportunities(packet,team,quotes,managers);
+      const signals=opportunities(packet,team,quotes,managers,side);
       if(signals){
-        checks.sports=true;checks.budget=!!signals.signing;
+        checks.sports=true;checks.budget=!side&&!!signals.signing;
         for(const type of marketKinds){
           const hits=signals[type];
           if(!hits)continue;

@@ -2,7 +2,7 @@
 // Build the Edge deployment in memory from the exact browser sources at this commit.
 const fs=require('node:fs'),path=require('node:path');
 function deployment(target='director-last-xi'){
-  if(!['director-last-xi','director-push'].includes(target))throw Error('unknown_target');
+  if(!['director-last-xi','director-push','director-league-push'].includes(target))throw Error('unknown_target');
   const files=new Map();
   function add(name,source=name){
     if(files.has(name))return;

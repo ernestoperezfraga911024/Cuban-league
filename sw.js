@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v335-titularidad';
+const CACHE_NAME = 'cuban-league-v336-avisos-primera';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './mobile-navigation.css?v=178-20261015',
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
-  './app.js?v=330-20261218-disciplina',
+  './app.js?v=336-20261219-avisos-primera',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -248,10 +248,11 @@ self.addEventListener('message', event => {
 self.addEventListener('push',event=>{
   let data;
   try{data=event.data?.json();}catch{}
+  const participant=Number.isInteger(data?.participant)&&data.participant>=2&&data.participant<=19?data.participant:1;
   const icon=new URL('./icon-f05-192.png',self.registration.scope).href;
   event.waitUntil(self.registration.showNotification(data?.title||'Cuban League',{
     body:data?.body||'Revisa tu Director Deportivo.',icon,tag:data?.tag||'cl-director',
-    data:{source:'cl-director',market:data?.market===true}
+    data:{source:'cl-director',market:data?.market===true,participant}
   }));
 });
 
@@ -261,6 +262,9 @@ self.addEventListener('notificationclick',event=>{
   event.waitUntil((async()=>{
     const market=event.notification.data.market===true;
     const url=new URL(market?'./?notice=director-market':'./?notice=director',self.registration.scope);
+    const {participant}=event.notification.data;
+    const peer=Number.isInteger(participant)&&participant>=2&&participant<=19;
+    if(peer)url.searchParams.set('team',participant);
     const windows=await self.clients.matchAll({type:'window'});
     const existing=windows.find(c=>{
       const u=new URL(c.url);
@@ -268,7 +272,8 @@ self.addEventListener('notificationclick',event=>{
     });
     if(!existing)return self.clients.openWindow(url.href);
     await existing.focus();
-    existing.postMessage(market?'cl-open-director-market':'cl-open-director');
+    existing.postMessage(peer?{type:'cl-open-league-director',participant,market}:
+      market?'cl-open-director-market':'cl-open-director');
   })());
 });
 

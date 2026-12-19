@@ -1,4 +1,4 @@
-import {entry} from './entry.mjs?v=330';
+import {entry} from './entry.mjs?v=336';
 // A public profile selection is a preference, never a credential.
 // The sole administrator is verified by the existing server-side RPC.
 // Revisit this grant before onboarding another administrator. No account
@@ -61,7 +61,7 @@ export async function mount(options){
     return [...data,...(last.data||[]).map(r=>({...r,closing:true}))];
   };
   const attachAlerts=(panel,active)=>{
-    import('./push-panel.mjs?v=323').then(m=>m.mountAlerts(panel,active,client,config))
+    import('./push-panel.mjs?v=336').then(m=>m.mountAlerts(panel,active,client,config))
       .catch(()=>{}); // Push support is optional. Keep the Director usable offline.
   };
   entry({...options,verify,readPrivate,readChallenge,attachAlerts});
