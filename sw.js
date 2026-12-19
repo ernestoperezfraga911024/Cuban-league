@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v332-eficacia';
+const CACHE_NAME = 'cuban-league-v333-eficacia';
 const APP_SHELL = [
   './',
   './index.html',
@@ -54,7 +54,7 @@ const APP_SHELL = [
   './forecast-context.css?v=298-20261215-once',
   './forecast-season-admin.js?v=212-20261112',
   './forecast-history-core.js?v=209-20261112',
-  './forecast-comparison.js?v=332',
+  './forecast-comparison.js?v=333',
   './forecast-comparison.css?v=331',
   './forecast-history.js?v=331-20261218-eficacia',
   './forecast-history-admin.js?v=209-20261112',
