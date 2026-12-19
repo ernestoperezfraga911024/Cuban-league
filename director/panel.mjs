@@ -10,7 +10,7 @@ export {readUpdates} from './daily.mjs?v=330';
 import {activeBans} from './suspensions.mjs?v=330';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=321';
 import {breakdown,comparison,equation} from './insights.mjs?v=321';
-import {pitch,playerReport} from './pitch.mjs?v=330';
+import {pitch,playerReport,capturePitch,animatePitch} from './pitch.mjs?v=334';
 import {upcoming} from './round.mjs?v=285';
 import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=321';
 import {styles,coach,coachAvailable,withdrawals} from './coach.mjs?v=329';
@@ -333,28 +333,33 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   const coachBox=area('coach');
   const styleButtons=coachBox.querySelectorAll('[data-style]');
-  function showStyle(reference){
+  function showStyle(reference,from){
     const available=coachAvailable(reference);
     const current=result.style||'balanced';
+    coachBox.querySelector('#dd-style-title').textContent=mode==='team'?'Pizarra viva':'Estilo del entrenador';
     for(const b of styleButtons){
       b.disabled=!available&&b.dataset.style!=='balanced';
       b.setAttribute('aria-pressed',String(b.dataset.style===current));
     }
-    const plan=result.xi||result.draft,previous=reference.xi||reference.draft;
+    const plan=result.xi||result.draft,previous=from?.plan||reference.xi||reference.draft;
     message('projection',plan?(result.xi?'XI':'Subtotal')+' · '+num(plan.total)+' pts':'');
     message('goal',available?styles.find(s=>s.id===current).goal:'Faltan datos de riesgo para comparar estilos.');
     let change='';
-    if(result.style){
-      const incoming=plan.lineup.filter(p=>!previous.lineup.includes(p));
-      const outgoing=previous.lineup.filter(p=>!plan.lineup.includes(p));
+    if(plan&&previous&&(from||result.style)){
+      const baseline=from?styles.find(s=>s.id===from.style).label:'Equilibrado';
+      const incoming=plan.lineup.filter(p=>!previous.lineup.some(q=>q.id===p.id));
+      const outgoing=previous.lineup.filter(p=>!plan.lineup.some(q=>q.id===p.id));
       const parts=[];
-      if(incoming.length===1)parts.push('Entra '+incoming[0].name+' por '+outgoing[0].name);
-      else if(incoming.length)parts.push(incoming.length+' cambios en el once');
+      if(incoming.length===1&&outgoing.length===1)parts.push('Entra '+incoming[0].name+' por '+outgoing[0].name);
+      else if(from){
+        if(outgoing.length)parts.push((outgoing.length===1?'Sale ':'Salen ')+outgoing.map(p=>p.name).join(', '));
+        if(incoming.length)parts.push((incoming.length===1?'Entra ':'Entran ')+incoming.map(p=>p.name).join(', '));
+      }else if(incoming.length)parts.push(incoming.length+' cambios en el once');
       if(incoming.length===1&&plan.captain===incoming[0])parts[0]+=' y toma el brazalete';
-      else if(plan.captain!==previous.captain)parts.push(plan.captain?'Brazalete para '+plan.captain.name:'Sin capitán');
+      else if(plan.captain?.id!==previous.captain?.id)parts.push(plan.captain?'Brazalete para '+plan.captain.name:'Sin capitán');
       const delta=plan.total-previous.total;
-      if(Math.abs(delta)>=.05)parts.push(added(delta)+' pts frente a Equilibrado');
-      change=parts.length?parts.join(' · ')+'.':'Misma elección que en Equilibrado.';
+      if(Math.abs(delta)>=.05)parts.push(added(delta)+' pts'+(from?'':' frente a Equilibrado'));
+      change=parts.length?(from?'Desde '+baseline+' · ':'')+parts.join(' · ')+'.':'Misma elección que en '+baseline+'.';
     }
     message('difference',change);
   }
@@ -366,7 +371,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   const player=()=>result.own.find(p=>p.id===field('player').value);
   function priceInput(){field('value').value=String(player().price/1e6).replace('.',',');}
-  function render(){
+  function render(from){
     if(signal.aborted)return;
     showStatus();
     clauses.hidden=mode!=='clauses';
@@ -406,7 +411,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const reference=useDaily?report.applied:original;
     result=coach(reference,style,original);
     coachBox.hidden=false;
-    showStyle(reference);
+    showStyle(reference,from);
     const {xi,draft,captains}=result;
     const plan=xi||draft;
     if(captains.length<2)duel=false;
@@ -493,6 +498,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       if(leader)html+='</div></div>';
     }
     showOutput(html);
+    if(from&&plan)animatePitch(output,from,result);
     const box=output.querySelector('.dd-staff');
     if(box){
       const current=result,forecasts=archive.forecasts;
@@ -656,10 +662,11 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     if(button.dataset.style){
       const next=button.dataset.style;
       if(button.disabled||next===style||!styles.some(s=>s.id===next))return;
+      const from=mode==='team'?capturePitch(output,result):null;
       style=next;
       duelIds=[];
       try{panel.ownerDocument.defaultView.localStorage.setItem(styleKey,styleDay+':'+style);}catch{}
-      render();
+      render(from);
       return;
     }
     if(act==='close-report'){button.closest('.dd-report').close();return;}

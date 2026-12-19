@@ -92,3 +92,114 @@ export function playerReport(result,p,venues,{escape,portrait,match,limits,milli
     </details>
   </div>`;
 }
+
+// Take a single snapshot only on a change of style in Mi once. Positions are
+// relative to the pitch so scrolling and changes in the text above it cancel out.
+export function capturePitch(output,result){
+  const field=output.querySelector('.dd-pitch');
+  const plan=result.xi||result.draft;
+  if(!field||!plan)return null;
+  const snapshot={plan,style:result.style||'balanced',players:new Map()};
+  const view=field.ownerDocument.defaultView;
+  if(!field.animate||view.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return snapshot;
+  const box=field.getBoundingClientRect();
+  if(!box.width||!box.height)return snapshot;
+  for(const button of field.querySelectorAll('[data-starter]')){
+    const player=result.own[button.dataset.starter];
+    const kit=button.querySelector('.dd-kit');
+    const {left,top,width,height}=kit.getBoundingClientRect();
+    snapshot.players.set(player.id,{button,kit,width,x:left+width/2-box.left,y:top+height/2-box.top});
+  }
+  return snapshot;
+}
+
+const glide='cubic-bezier(.22,.8,.22,1)';
+const move=(x,y,scale=1)=>'translate('+x+'px,'+y+'px) scale('+scale+')';
+
+// The old tree is already detached. Reuse just the portrait and name for
+// the exit, never a second button, report target or captain's armband.
+function exitMarker(field,old){
+  const marker=field.ownerDocument.createElement('span');
+  marker.className='dd-exit';
+  marker.setAttribute('aria-hidden','true');
+  marker.style.left=old.x+'px';
+  marker.style.top=old.y+'px';
+  old.kit.style.width=old.width+'px';
+  old.kit.querySelector('.dd-armband')?.remove();
+  marker.append(old.kit,old.button.querySelector('.dd-surname'));
+  field.append(marker);
+  return marker;
+}
+
+function changeMarker(field,element,entering,x,y,width){
+  const distance=(x<width/2?-1:1)*Math.min(120,width*.31);
+  const lift=entering?-27:27;
+  const duration=entering?550:445,delay=entering?385:215;
+  const ns='http://www.w3.org/2000/svg';
+  const trail=field.ownerDocument.createElementNS(ns,'svg');
+  trail.setAttribute('aria-hidden','true');
+  trail.setAttribute('class','dd-trail');
+  const path=field.ownerDocument.createElementNS(ns,'path');
+  path.setAttribute('d',`M${x} ${y} q${distance*.3} ${lift*1.65} ${distance} ${lift*.6}`);
+  path.setAttribute('stroke',entering?'#9bffce':'#ffab95');
+  trail.append(path);
+  field.append(trail);
+  const fade=trail.animate([{opacity:0},{opacity:.85},{opacity:0}],{duration,delay,fill:'both'});
+  fade.onfinish=fade.oncancel=()=>trail.remove();
+  const frames=[
+    {transform:move(0,0),opacity:1},
+    {transform:move(distance*.32,lift,1.04),opacity:.94},
+    {transform:move(distance,lift*.6,.74),opacity:0}
+  ];
+  element.dataset.move=entering?'in':'out';
+  const animation=element.animate(entering?frames.reverse():frames,{
+    duration,delay,endDelay:entering?780:0,fill:entering?'backwards':'both',
+    easing:entering?glide:'cubic-bezier(.55,.05,.8,.5)'
+  });
+  animation.onfinish=animation.oncancel=()=>{
+    if(entering)delete element.dataset.move;
+    else element.remove();
+  };
+}
+
+export function animatePitch(output,from,result){
+  const field=output.querySelector('.dd-pitch');
+  const plan=result.xi||result.draft;
+  if(!field||!plan)return;
+  if(plan.formation!==from.plan.formation){
+    const label=output.querySelector('.dd-xi-head b');
+    const previous=field.ownerDocument.createElement('span');
+    previous.className='dd-old-shape';
+    previous.textContent=from.plan.formation+' → ';
+    label.prepend(previous);
+  }
+  if(!from.players.size)return;
+  const box=field.getBoundingClientRect();
+  // Finish all layout reads before starting any animations.
+  const current=[...field.querySelectorAll('[data-starter]')].map(button=>{
+    const id=result.own[button.dataset.starter].id;
+    const {left,top,width,height}=button.querySelector('.dd-kit').getBoundingClientRect();
+    return {id,button,x:left+width/2-box.left,y:top+height/2-box.top};
+  });
+  for(const {id,button,x,y} of current){
+    const old=from.players.get(id);
+    if(!old){
+      changeMarker(field,button,true,x,y,box.width);
+      continue;
+    }
+    from.players.delete(id);
+    const dx=old.x-x,dy=old.y-y;
+    if(Math.hypot(dx,dy)>1){
+      button.animate([{transform:move(dx,dy)},{transform:move(0,0)}],
+        {delay:230,duration:595,easing:glide,fill:'backwards'});
+    }
+  }
+  for(const old of from.players.values()){
+    changeMarker(field,exitMarker(field,old),false,old.x,old.y,box.width);
+  }
+  if(plan.captain?.id!==from.plan.captain?.id){
+    field.querySelector('.dd-armband')?.animate([
+      {transform:'scale(.5)',opacity:0},{transform:'scale(1.32)',opacity:1},{transform:'scale(1)',opacity:1}
+    ],{duration:410,delay:500,fill:'backwards',easing:glide});
+  }
+}
