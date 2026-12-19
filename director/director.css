@@ -565,3 +565,69 @@
 #playerModal .director .dd-staff p {font-size:13px;line-height:1.48;margin:6px 0 12px}
 #playerModal .director .dd-staff-person {border-top:1px solid var(--dd-line)}
 #playerModal .director .dd-staff-person small {margin-left:auto;text-align:right}
+
+/* Pizarra viva · only the recommended team, never a historical XI. */
+#playerModal .director [data-mode=team] .dd-pitch{
+  overflow:clip;border-color:#77ae8d88;
+  background:radial-gradient(ellipse at 37% 13%,#aae89920,transparent 68%),
+    repeating-linear-gradient(0deg,#021e1917 0 7.14%,#bcf4b305 7.14% 14.28%),
+    linear-gradient(153deg,#236142,#154934 70%,#0e382c);
+  box-shadow:inset 0 0 36px #021e1885,0 3px 0 #244d3b,0 7px 0 #082019,0 13px 21px #00161166
+}
+#playerModal .director [data-mode=team] .dd-pitch-note{margin-top:15px}
+#playerModal .director [data-mode=team] .dd-xi-head .dd-old-shape{font-size:.8em;color:var(--dd-muted);font-weight:600}
+#playerModal .director [data-mode=team] .dd-pitch .dd-kit{
+  --edge:#dcead3;
+  background:radial-gradient(ellipse at 35% 18%,#387055,#132e25);
+  box-shadow:0 0 0 1.5px var(--edge),0 0 0 3px #0a251f,0 2px 0 3px #587060,0 6px 7px #001b14a6
+}
+#playerModal .director [data-mode=team] .dd-pitch .dd-skipper .dd-kit{--edge:#ffd378}
+#playerModal .director [data-mode=team] .dd-pitch .dd-surname{margin-top:5px}
+#playerModal .director .dd-exit{
+  position:absolute;pointer-events:none;display:flex;flex-direction:column;align-items:center;
+  width:0;height:0;justify-content:center
+}
+#playerModal .director .dd-exit .dd-kit{flex:none}
+#playerModal .director .dd-exit .dd-surname{
+  position:absolute;top:clamp(21px,6cqi,31px);max-width:100px;white-space:nowrap;
+  background:#471f1bef;border-radius:6px;padding:2px 6px
+}
+#playerModal .director .dd-pitch [data-move]{z-index:5}
+#playerModal .director [data-mode=team] .dd-pitch [data-move=in] .dd-kit{--edge:#93f6be}
+#playerModal .director [data-mode=team] .dd-pitch [data-move=out] .dd-kit{--edge:#ff9f8a}
+#playerModal .director .dd-pitch [data-move] .dd-kit::before{
+  content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid var(--edge);
+  box-shadow:0 0 14px var(--edge);opacity:.72
+}
+#playerModal .director .dd-pitch [data-move] .dd-kit::after{
+  content:"+";position:absolute;left:-5px;bottom:-3px;display:grid;place-items:center;
+  width:17px;height:17px;border-radius:50%;background:var(--edge);color:#092820;
+  font:900 16px/1 system-ui;box-shadow:0 0 0 2px #0b271e
+}
+#playerModal .director .dd-pitch [data-move=out] .dd-kit::after{content:"\2212"}
+#playerModal .director .dd-trail{
+  position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
+  fill:none;stroke-width:2;stroke-linecap:round;stroke-dasharray:4 6
+}
+
+/* The selector glides between the three existing choices. */
+@supports selector(:has(*)){
+  #playerModal .director [data-mode=team] .dd-styles{position:relative;isolation:isolate}
+  #playerModal .director [data-mode=team] .dd-styles::before{
+    content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 10px)/3);
+    z-index:-1;border-radius:9px;background:var(--dd-forest);
+    transform:translateX(calc(100% + 2px));box-shadow:inset 0 1px 0 #fff6,0 2px 4px #011a165e
+  }
+  #playerModal .director [data-mode=team] .dd-styles:has([data-style=safe][aria-pressed=true])::before{
+    background:#95e3bf;transform:translateX(0)
+  }
+  #playerModal .director [data-mode=team] .dd-styles:has([data-style=bold][aria-pressed=true])::before{
+    background:#ffb58e;transform:translateX(calc(200% + 4px))
+  }
+  #playerModal .director [data-mode=team] .dd-styles [aria-pressed=true]{background:transparent}
+  @media(prefers-reduced-motion:no-preference){
+    #playerModal .director [data-mode=team] .dd-styles::before{
+      transition:transform .32s cubic-bezier(.22,.8,.22,1),background-color .32s ease
+    }
+  }
+}
