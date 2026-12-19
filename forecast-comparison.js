@@ -1,7 +1,8 @@
-/* Shared sample only. Official XIs are validated on the server. */
+/* Official XIs are validated on the server. Only Predicted11 is optional. */
 ((root)=>{
  'use strict';
  const names={cuban:'Cuban League',futbolfantasy:'FútbolFantasy',comuniate:'Comuniate',jornadaperfecta:'Jornada Perfecta',predicted11:'Predicted11'};
+ const required=Object.keys(names).filter(key=>key!=='predicted11');
  function rank(rows,mode,day,team){
   const matches=new Map();
   for(const [kind,j,id,source,hits,at] of rows){
@@ -13,12 +14,14 @@
    if(m.has(source))throw Error('Pronóstico repetido');
    m.set(source,{hits,at});
   }
-  const common=[...matches.values()].filter(m=>m.size===5);
-  const list=Object.entries(names).map(([key,name])=>({key,name,
-    hits:common.reduce((sum,m)=>sum+m.get(key).hits,0),
-    coverage:[...matches.values()].filter(m=>m.has(key)).length,
-    at:common.length===1?common[0].get(key).at:null
-  })).sort((a,b)=>b.hits-a.hits);
+  const common=[...matches.values()].filter(m=>required.every(key=>m.has(key)));
+  const list=Object.entries(names).map(([key,name])=>{
+   const sample=common.filter(m=>m.has(key));
+   const hits=sample.reduce((sum,m)=>sum+m.get(key).hits,0);
+   return {key,name,hits,coverage:sample.length,at:sample.length===1?sample[0].get(key).at:null};
+  });
+  // Compare rates across different sample sizes. Prefer more coverage on ties.
+  list.sort((a,b)=>b.hits*a.coverage-a.hits*b.coverage||b.coverage-a.coverage);
   return {list,common:common.length,total:matches.size};
  }
  if(typeof module!=='undefined'&&module.exports){module.exports={rank};return}
@@ -76,16 +79,17 @@
      const row=body.insertRow(),name=el('th','',x.name);
      name.scope='row';if(x.key==='cuban')row.className='fcmp-ours';
      if(x.at)name.append(el('small','',date(x.at)));
-     if(x.coverage<total)name.append(el('small','',x.coverage+' de '+total+' disponibles'));
-     row.append(name,el('td','',common?x.hits+'/'+(11*common):'—'),
-      el('td','',common?(x.hits*100/(11*common)).toFixed(2).replace('.',',')+' %':'—'));
+     if(x.coverage<common)name.append(el('small','',x.coverage+' de '+common+' disponibles'));
+     const possible=11*x.coverage;
+     row.append(name,el('td','',possible?x.hits+'/'+possible:'—'),
+      el('td','',possible?(x.hits*100/possible).toFixed(2).replace('.',',')+' %':'—'));
     }
-    part.append(table,el('p','fcmp-note',total?common+' de '+total+' onces con las cinco fuentes · '+(total-common)+(total-common===1?' excluido.':' excluidos.'):'Pendiente de onces oficiales definitivos.'));
+    part.append(table,el('p','fcmp-note',total?'Onces incluidos · '+common+' de '+total:'Pendiente de onces oficiales definitivos.'));
     const why=el('details','fcmp-why');
     why.append(el('summary','','Cómo se compara'),el('p','',mode==='round'?
      'Último once publicado por Cuban League y última lectura válida de cada fuente antes del primer partido. Las lecturas directas se cierran dos horas antes del encuentro de cada club para evitar onces oficiales. El historial anterior a la activación se reconstruye con las capturas guardadas.':
      'Última publicación válida de cada club antes del cierre preventivo de su partido, con las fuentes que acompañaban a esa publicación.'),
-     el('p','','Se compara cada once con los titulares reales. Predicted11 usa al líder de cada club. Los datos incompletos se excluyen del cálculo de las cinco fuentes. Las horas son de Miami.'));
+     el('p','','Se incluyen los onces con pronósticos de Cuban League, FútbolFantasy, Comuniate y Jornada Perfecta. Predicted11 solo puntúa cuando también hay un pronóstico válido del líder del club. Cada porcentaje se calcula sobre los onces evaluados para esa fuente. Las horas son de Miami.'));
     part.append(why);card.append(part);host.replaceChildren(card);
    }
    draw();
