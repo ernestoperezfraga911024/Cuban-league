@@ -101,7 +101,7 @@ test('Chrome layout of five tabs, guide sections and clause recommendations at p
   const watch=host.ownerDocument.createElement('section');
   watch.className='cw-watch';
   const low={...item,risk:'low',player:{...player,name:'Otro titular',clause:peer.cost},gap:0};
-  const render=status=>renderWatch({items:[item,low],horizon:5,status},{day:17,cutoff:now},
+  const render=status=>renderWatch({items:[item,low],horizon:5,status,provisional:true},{day:17,cutoff:now},
     {portrait:()=>'',time:()=>'18 dic',escape:String});
   watch.innerHTML=render('open');
   const closed=watch.cloneNode(false);
@@ -131,6 +131,8 @@ test('Chrome layout of five tabs, guide sections and clause recommendations at p
       if(tabs.some(b=>b.offsetTop!==tabs[0].offsetTop||b.scrollWidth>b.clientWidth+1||b.offsetHeight<40))
         throw Error('director tabs '+width);
       for(const watch of watches){
+        const notice=watch.querySelector('.cw-provisional');
+        if(!notice?.offsetHeight||notice.scrollWidth>notice.clientWidth+1)throw Error('provisional notice '+width);
         const badges=[...watch.querySelectorAll('.cw-badge')];
         if(badges.map(b=>b.textContent).join()!=='Riesgo alto,Riesgo bajo'||
           badges.some(b=>!b.offsetHeight||b.scrollWidth>b.clientWidth+1))throw Error('clause badges '+width);

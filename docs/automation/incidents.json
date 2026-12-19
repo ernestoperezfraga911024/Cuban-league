@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-18",
+  "updated_on": "2026-12-19",
   "incidents": [
+    {
+      "code": "director-clause-between-rounds",
+      "status": "regression-tested-awaiting-run",
+      "flow": "director",
+      "failure": "Al empezar la J17 desaparecieron los riesgos de cláusula de los 19 perfiles.",
+      "cause": "El filtro y la proyección de relevos exigían porcentajes publicados de la J18 antes de que hubiera alineaciones.",
+      "prevention": "Usar solo en Cláusulas la estimación histórica del Director mientras falte el pronóstico del club. Señalar el riesgo provisional, exigir el 70 % y volver a los porcentajes publicados por club sin sustituir ceros ni omisiones.",
+      "tests": ["tests/director-clause-watch.test.cjs", "tests/director-league.test.cjs"],
+      "evidence": "Prueba local de los 19 perfiles con el mercado del 19 de diciembre de 2026 a las 16:01 de Miami. Antes, cero evaluaciones. Después, 79 evaluaciones en los 19 perfiles. Pendiente observar la primera publicación de alineaciones de la J18."
+    },
     {
       "code": "forecast-final-ff-mixed-case",
       "status": "regression-tested-awaiting-run",

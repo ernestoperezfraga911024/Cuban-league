@@ -584,3 +584,51 @@ test('el panel diferencia el informe original del once vigente y del capitán re
   assert.ok(decisions.hidden);
   assert.ok([...el.querySelectorAll('.dd-starter')].some(b=>b.title.startsWith('Jugador 2 ·')));
 });
+
+test('Cláusulas actualiza el riesgo al llegar el once sin borrar la comparación si la consulta falla',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{url:'https://local.test/',pretendToBeVisual:true});
+  const w=dom.window,visit=new w.AbortController(),original=global.document;
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  const panel=w.document.querySelector('#panel');
+  const timeout=global.setTimeout;
+  let check,probes=0,published=false,fail=false;
+  t.mock.method(global,'setTimeout',(fn,ms,...args)=>{
+    if(ms===120000){check=fn;return;}
+    return timeout(fn,ms,...args);
+  });
+  const row={team:'villarreal',home:'osasuna',away:'villarreal',season:'2026-27',matchday:17,
+    kickoff_at:'2026-12-19T17:30Z',status:'published',
+    players:a.catalog.players.slice(0,11).map(p=>({id:p.id,probability:90}))};
+  const reads=[];
+  t.mock.method(global,'fetch',async(url,options)=>{
+    const forecast=url.pathname.endsWith('forecast_season_public');
+    if(forecast&&url.searchParams.get('select')==='team'){
+      probes++;reads.push({url,options});
+      if(fail)throw Error('offline');
+      return {ok:true,json:async()=>published?[{team:row.team}]:[]};
+    }
+    return {ok:true,json:async()=>forecast&&published?[row]:[]};
+  });
+  start(panel,{visit,config,initialTab:'clauses',verify:()=>true,participant:a.participant,
+    market:{read:async()=>a.market},points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},
+    catalog:()=>a.catalog,readSports:async()=>({scoring:a.scoring,calendar:[]})});
+  const find=s=>panel.querySelector(s);
+  await t.waitFor(()=>assert.ok(find('.cw-provisional')),{timeout:5000});
+  const first=find('.cw-player');
+  assert.ok(first);
+  fail=true;await check();assert.equal(find('.cw-player'),first);
+  fail=false;await check();assert.equal(find('.cw-player'),first);
+  assert.equal(probes,2);
+  assert.equal(reads[0].options.credentials,'omit');
+  assert.equal(reads[0].url.searchParams.get('payload->>matchday'),'eq.17');
+  assert.doesNotMatch(reads[0].url.href,/participant|manager|budget|owner|balance/);
+  find('[data-view=team]').click();published=true;
+  await check();assert.equal(probes,2);
+  find('[data-view=clauses]').click();await check();
+  assert.equal(probes,3);
+  assert.ok(find('.cw-badge'));
+  assert.equal(find('.cw-provisional'),null);
+  visit.abort();await check();assert.equal(probes,3);
+});
