@@ -1,4 +1,4 @@
-// Observed changes in Ernesto's published, balanced side. Never use trial prices.
+// The private pilot defaults to the original owner. Other sides use the verified market mapping.
 export const options={
   xi:'Cambios en el once recomendado',captain:'Cambio de capitán',
   injury:'Lesión de un titular',ban:'Sanción de un titular',
@@ -10,9 +10,9 @@ export const options={
 export const marketKinds=['signing','protect','windfall'];
 export const kinds=Object.keys(options);
 export const owner='4776132';
-export function snapshot(result,previous){
+export function snapshot(result,previous,participantId=1){
   const xi=result.xi;
-  if(result.participantId!==1||!result.scoredAt||!result.own.length)throw Error('projection');
+  if(result.participantId!==participantId||!result.scoredAt||!result.own.length)throw Error('projection');
   const day=result.round.day;
   const same=previous?.day===day;
   const squad=result.own.map(p=>({
@@ -27,10 +27,10 @@ export function snapshot(result,previous){
 
 // References can change after a rebuild. Count identical confirmed transactions,
 // with the original seller, buyer, date and amount, across the whole season.
-export function clauses(events,prior={},since){
+export function clauses(events,prior={},since,seller=owner){
   const counts={},added=[];
   for(const e of events){
-    if(e.from!==owner||!e.date)continue;
+    if(e.from!==seller||!e.date)continue;
     const id=JSON.stringify([e.playerId,e.to,e.amount,e.date]);
     counts[id]=(counts[id]||0)+1;
     if(counts[id]>(prior[id]||0)&&e.date>=since)added.push(e.name);
@@ -66,10 +66,10 @@ export function compare(before,after){
   else if(after.line.length===11)alerts.push(['xi','Tu once recomendado vuelve a estar completo.']);
   return alerts;
 }
-export function evaluate(previous,packet,team,enabled){
+export function evaluate(previous,packet,team,enabled,side){
   const since=previous?.since||packet.date;
-  const {seen,added}=clauses(packet.events,previous?.seen,since);
-  const current=team?snapshot(team,previous?.team):null;
+  const {seen,added}=clauses(packet.events,previous?.seen,since,side?.managerId);
+  const current=team?snapshot(team,previous?.team,side?.id):null;
   const state={seen,since,team:current||previous?.team||null};
   const notices=added.map(name=>['clause','Te han fichado a '+name+' por su cláusula.']);
   notices.push(...compare(previous?.team,current));

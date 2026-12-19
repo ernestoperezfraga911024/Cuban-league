@@ -1,4 +1,4 @@
-import {entry} from './entry.mjs?v=330';
+import {entry} from './entry.mjs?v=336';
 
 // No session, participant ID, price overrides or budget in this request.
 export async function sports(config,signal){
@@ -17,5 +17,10 @@ export function mount({host,visit,participant,selected,market,points,catalog,con
   const verify=()=>!visit.signal.aborted&&host.isConnected&&selected();
   if(!Number.isInteger(participant?.id)||participant.id<2||participant.id>19||
     !participant.name||participant.active===false||!verify())return visit.abort();
-  entry({host,visit,participant,market,points,catalog,config,verify,initialTab,readSports:signal=>sports(config,signal)});
+  const attachAlerts=(panel,signal)=>{
+    import('./push-panel.mjs?v=336').then(m=>{
+      if(verify()&&!signal.aborted)m.mountAlerts(panel,signal,null,config,participant);
+    }).catch(()=>{});
+  };
+  entry({host,visit,participant,market,points,catalog,config,verify,initialTab,attachAlerts,readSports:signal=>sports(config,signal)});
 }

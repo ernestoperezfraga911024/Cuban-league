@@ -55,7 +55,7 @@ test('subscriptions are limited to web push services and the package uses the re
   assert.ok(files.some(f=>f.name==='director/strategy.mjs'));
   assert.ok(files.every(f=>!f.content.includes('.mjs?v=')));
 });
-test('private pilot: service only, pinned administrator, one-use ticket, revision, disable and idle timer',async t=>{
+async function database(t){
   const db=new PGlite();t.after(()=>db.close());
   await db.exec(`
     create role anon;create role authenticated;create role service_role;
@@ -88,6 +88,10 @@ test('private pilot: service only, pinned administrator, one-use ticket, revisio
       'from','2','to','3','amount',21000000,'reference','old'),jsonb_build_object('date','2025-02-03')));
   `);
   const q=async(sql,...args)=>(await db.query(sql,args)).rows[0]?.v;
+  return {db,q};
+}
+test('private pilot: service only, pinned administrator, one-use ticket, revision, disable and idle timer',async t=>{
+  const {db,q}=await database(t);
   const call=(action,args)=>q('select public.director_push_io($1,$2) v',action,JSON.stringify(args));
   const uid=await q('select user_id v from private.league_admins');
   assert.equal(await q('select director_notify.queue() v'),null);
@@ -126,4 +130,65 @@ test('private pilot: service only, pinned administrator, one-use ticket, revisio
   assert.equal(await call('commit',{...args,rev:claim.rev}),null);
   assert.equal((await call('account',{uid})).device,null);
   assert.equal(await q('select director_notify.queue() v'),null);
+});
+test('Primera: device secret, opt-in, isolated pilot, single use queue, revisions and stop',async t=>{
+  const {db,q}=await database(t);
+  await db.exec(fs.readFileSync(require.resolve('../supabase/migrations/20261219205744_director_league_push.sql'),'utf8'));
+  await db.exec(`
+    update director_notify.pilot set device='{"endpoint":"old"}';
+    update public.mister_market_public set payload=jsonb_set(payload,'{managers}',
+      (select jsonb_agg(jsonb_build_object('participantId',i,'id',i::text,'name','Equipo '||i))
+        from generate_series(2,19) i));
+  `);
+  const call=(op,args)=>q('select public.director_league_push_io($1,$2) v',op,JSON.stringify(args));
+  const args={id:2,device:{endpoint:'new',keys:{auth:'proof'}},enabled:kinds,limit:5000000};
+  for(const role of ['anon','authenticated']){
+    await db.exec('set role '+role);
+    await assert.rejects(call('status',args),/permission denied/);
+    await assert.rejects(q('select device from director_notify.league_devices'),/permission denied/);
+    await db.exec('reset role');
+  }
+  await db.exec('set role service_role');
+  const info=await call('status',{id:2,keys:{publicKey:'key',privateKey:'secret'}});
+  assert.equal(info.active,false);assert.equal(info.publicKey,'key');assert.ok(!JSON.stringify(info).includes('secret'));
+  for(const id of [1,20])assert.equal(await call('activate',{...args,id}),null);
+  assert.equal(await call('activate',{...args,device:{endpoint:'old'}}),null);
+  const pending=await call('activate',args);
+  assert.ok(pending.rev);
+  assert.equal((await call('status',args)).active,false);
+  await db.exec('reset role');
+  assert.equal(await q('select director_notify.league_queue() v'),0);
+  assert.equal(await call('confirm',pending),true);
+  assert.equal(await call('confirm',pending),false);
+  assert.equal((await call('status',args)).same,true);
+  assert.equal((await call('status',{id:2})).active,false);
+  assert.equal((await call('test',args)).wait,true);
+  const other=await call('status',{...args,id:3});
+  assert.equal(other.other,2);assert.equal(other.enabled,null);assert.equal(other.limit,null);
+  for(const op of ['disable','test','settings','activate']){
+    assert.equal(await call(op,{...args,id:3}),null);
+    assert.equal(await call(op,{...args,device:{endpoint:'new'}}),null);
+  }
+  assert.equal(await q('select director_notify.league_queue() v'),1);
+  const ticket=await q('select token v from director_notify.league_jobs where bucket=0');
+  const batch=await call('claim',{ticket});
+  assert.equal(await call('claim',{ticket}),null);
+  assert.equal(batch.devices.length,1);assert.equal(batch.devices[0].managerId,'2');
+  assert.equal(batch.packet.events[0].name,'Jugador');
+  assert.doesNotMatch(JSON.stringify(batch.packet),/funds|balance|9000000|preview/);
+  const {rev}=batch.devices[0];
+  assert.equal(await call('current',{rev}),true);
+  assert.equal(await call('commit',{rev,baseline:{managerId:'3'},at:batch.packet.at}),false);
+  assert.equal(await call('commit',{rev,baseline:{managerId:'2'},at:batch.packet.at}),true);
+  assert.equal(await call('current',{rev}),false);
+  assert.equal(await call('settings',{...args,enabled:['xi'],limit:null}),true);
+  assert.deepEqual((await call('status',args)).enabled,['xi']);
+  await db.exec('update director_notify.league_jobs set queued_at=null');
+  assert.equal(await q('select director_notify.league_queue(true) v'),6);
+  const dry=await call('claim',{ticket:await q('select token v from director_notify.league_jobs where bucket=0')});
+  assert.equal(dry.dry,true);assert.deepEqual(dry.devices,[]);
+  assert.equal(await call('disable',args),true);
+  assert.equal((await call('status',args)).active,false);
+  assert.equal(await call('expire',await call('activate',args)),true);
+  assert.equal(await q("select device->>'endpoint' v from director_notify.pilot"),'old');
 });

@@ -4,7 +4,7 @@ const {JSDOM}=require('jsdom'),fs=require('node:fs'),vm=require('node:vm');
 const {mountAlerts}=require('../director/push-panel.mjs');
 const {kinds}=require('../director/alerts.mjs');
 
-test('opt-in only, nine controls, permission on tap, one test, settings and unsubscribe',async t=>{
+for(const peer of [false,true])test((peer?'league':'private')+' opt-in only, nine controls, permission on tap, one test, settings and unsubscribe',async t=>{
   const {window:w}=new JSDOM('<section><div class="dd-head"></div></section>');
   const doc=w.document,panel=doc.querySelector('section'),life=new w.AbortController();
   const requests=[];let permissions=0,removed=0;
@@ -20,8 +20,9 @@ test('opt-in only, nine controls, permission on tap, one test, settings and unsu
     AbortSignal:{any:()=>undefined,timeout:()=>undefined},
     fetch:async(url,init)=>{
       const body=JSON.parse(init.body);requests.push(body);
-      assert.equal(init.headers.Authorization,'Bearer private');
-      assert.equal(url,'https://api.test/functions/v1/director-push');
+      assert.equal(init.headers.Authorization,peer?undefined:'Bearer private');
+      assert.equal(url,'https://api.test/functions/v1/'+(peer?'director-league-push':'director-push'));
+      assert.equal(init.credentials,'omit');
       return Response.json(body.action==='status'?{publicKey:'A'.repeat(87),active:false,enabled:kinds}:{ok:true,projected:true});
     }
   };
@@ -34,21 +35,30 @@ test('opt-in only, nine controls, permission on tap, one test, settings and unsu
   const wait=()=>new Promise(resolve=>setTimeout(resolve,12));
   const button=name=>[...doc.querySelectorAll('button')].find(b=>b.textContent===name);
   mountAlerts(panel,life.signal,{auth:{getSession:async()=>({data:{session:{access_token:'private'}}})}},
-    {url:'https://api.test',publishableKey:'public'});
+    {url:'https://api.test',publishableKey:'public'},peer?{id:2,name:'Azul'}:undefined);
   assert.equal(requests.length,0);
   doc.querySelector('details').open=true;await wait();
   assert.equal(doc.querySelectorAll('input:checked').length,9);
-  assert.equal(requests[0].marketSettings,true);
+  if(peer){
+    assert.equal(requests[0].id,2);
+    const input=doc.querySelector('.dd-limit input');
+    input.value='-7';
+    button('Activar en este teléfono').click();await wait();
+    assert.equal(requests.length,1);
+    input.value='4,5';
+  }else assert.equal(requests[0].marketSettings,true);
   assert.equal(permissions,0);
   button('Activar en este teléfono').click();
   assert.equal(permissions,1);
   await wait();assert.deepEqual(requests[1].enabled,kinds);
+  if(peer)assert.equal(requests[1].limit,4500000);
   doc.querySelector('input').click();doc.querySelector('[value="protect"]').click();
   button('Guardar cambios').click();await wait();
   assert.deepEqual(requests[2].enabled,kinds.slice(1).filter(k=>k!=='protect'));
   button('Enviar prueba').click();await wait();
   button('Desactivar avisos').click();await wait();
   assert.deepEqual(requests.map(r=>r.action),['status','activate','settings','test','disable']);
+  if(peer)assert.ok(requests.every(r=>r.id===2&&!r.endpoint&&!r.marketSettings));
   assert.equal(removed,1);
   life.abort();assert.equal(doc.querySelector('details'),null);
 });
@@ -74,4 +84,10 @@ test('worker displays the received notice and opens only the trusted Director ro
   self.clients.matchAll=async()=>[];
   listeners.notificationclick({notification:{data:shown.info.data,close(){}},waitUntil});await pending;
   assert.equal(opened,scope+'?notice=director-market');
+  listeners.push({data:{json:()=>({market:true,participant:19,url:'https://example.com'})},waitUntil});await pending;
+  listeners.notificationclick({notification:{data:shown.info.data,close(){}},waitUntil});await pending;
+  assert.equal(opened,scope+'?notice=director-market&team=19');
+  self.clients.matchAll=async()=>[{url:scope,focus:async()=>{},postMessage:m=>{messaged=m;}}];
+  listeners.notificationclick({notification:{data:shown.info.data,close(){}},waitUntil});await pending;
+  assert.deepEqual({...messaged},{type:'cl-open-league-director',participant:19,market:true});
 });

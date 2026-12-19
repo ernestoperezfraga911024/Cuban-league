@@ -9,3 +9,6 @@
 #playerModal .director .dd-push-actions{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0 12px}
 #playerModal .director .dd-push-actions button{white-space:normal;min-height:44px;flex:auto}
 #playerModal .director .dd-push-actions button:first-child{background:var(--dd-forest);color:#11271b;font-weight:800}
+#playerModal .director .dd-push .dd-limit{justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:6px 0 10px}
+#playerModal .director .dd-limit input{width:104px;min-height:42px;padding:7px 10px;box-sizing:border-box;border:1px solid var(--dd-line);border-radius:10px;font-size:16px;color:var(--dd-ink)}
+#playerModal .director .dd-push strong{display:block;margin:9px 0 2px;font-size:12px;color:var(--dd-forest)}
