@@ -1,7 +1,7 @@
 // Each profile starts from its own observed squad, before trial sales,
 // manual prices or bids. A clause never determines the captain multiplier.
-import {bestXI,incompleteTeam,reprice} from './core.mjs?v=325';
-import {roles} from './continuity.mjs?v=286';
+import {bestXI,incompleteTeam,reprice} from './core.mjs?v=335';
+import {roles} from './continuity.mjs?v=335';
 import {projectMarket} from './future.mjs?v=319';
 import {ready,strategy} from './strategy.mjs?v=319';
 import {purchaseWindow} from './purchases.mjs?v=319';
@@ -46,7 +46,20 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
   const projected=projectMarket({...r,deals:[]},{now,calendar:packet.calendar,health:packet.health,
     priceDays:packet.priceDays,season:market.season});
   // r.players holds the raw model. Reprice every player, including the bench.
-  const players=projected.players.map(p=>reprice(p,p.price??p.value));
+  // The same temporary inputs must reach continuity, bench coverage and both XIs.
+  // Keep the real probabilities on the source model and on all returned players.
+  const originals=new Map();
+  const players=projected.players.map(raw=>{
+    const p=reprice(raw,raw.price??raw.value);
+    // Once the club publishes, even a zero or an omitted name is authoritative.
+    if(p.probability!==null||p.unlistedBy||p.fixture?.odds?.size!==0||
+       !p.supported||!Number.isInteger(p.games)||p.games<2||!Number.isFinite(p.chance)||p.chance<=0||p.chance>1||
+       ['injured','suspended','doubt'].includes(p.status))return p;
+    originals.set(p.id,p);
+    return {...p,probability:p.chance*100};
+  });
+  const observed=p=>originals.get(p.id)??p;
+  const provisional=projected.players.some(p=>p.fixture?.odds?.size===0&&p.probability===null);
   const own=players.filter(p=>p.own),byId=roles(players);
   let shapes=r.shapes,horizon=purchaseWindow(day),partial=null;
   if(horizon<1)return {status:'incomplete'};
@@ -118,7 +131,7 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
       if(q.free&&auction)continue;
       const after=plan(pool,q.player);
       const kind=coverage(after,stay);
-      const peer={...q,kind,delta:after?after.sum-stay.sum:null,
+      const peer={...q,player:observed(q.player),kind,delta:after?after.sum-stay.sum:null,
         alert:byId.get(q.player.id)?.alert,rotation:!!after?.rotation.length};
       if(!q.free)peers.push(peer);
       else if(kind==='match')auction=peer;
@@ -128,10 +141,10 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
     const gap=reference?reference.cost-player.clause:null;
     const risk=!reference?(peers.length?'uncovered':'unknown'):exposure(player.clause,reference.cost);
     const options=reference?reliable:peers.filter(q=>q.kind==='loss');
-    return {...item,reference,gap,risk,auction,peers:options.slice(0,3),
+    return {...item,player:observed(player),reference,gap,risk,auction,peers:options.slice(0,3),
       alternative:peers.find(q=>q.kind==='uncertain'&&(!reference||q.cost<reference.cost))??null};
   });
   const order=['high','medium','uncovered','unknown','low'];
   items.sort((a,b)=>order.indexOf(a.risk)-order.indexOf(b.risk)||(b.gap??0)-(a.gap??0));
-  return {status,horizon,partial,items};
+  return {status,horizon,partial,items,provisional};
 }

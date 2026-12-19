@@ -257,7 +257,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       }
     }
   }
-  let session,archive,historyRequest,refreshClauses;
+  let session,archive,historyRequest,refreshClauses,clauseTimer;
   async function openClauses(){
     if(!archive||signal.aborted)return;
     panel.dataset.mode=mode;
@@ -268,13 +268,59 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const source=archive;
     clauses.textContent='Comparando las cláusulas de tus jugadores clave…';
     try{
-      const {mountWatch}=await import('./clause-view.mjs?v=326');
+      const {mountWatch}=await import('./clause-view.mjs?v=337');
       if(signal.aborted||source!==archive||mode!=='clauses'||refreshClauses)return;
-      const {capture,calendar,health,priceDays}=source;
-      refreshClauses=mountWatch(clauses,prices.size?analyze(base):original,{
-        signal,escape,portrait,time,market:capture,packet:{calendar,health,priceDays}
-      });
-      refreshClauses(Date.now());
+      const {capture,calendar}=source;
+      let current=prices.size?analyze(base):original;
+      const show=({health,priceDays})=>{
+        refreshClauses=mountWatch(clauses,current,{
+          signal,escape,portrait,time,market:capture,packet:{calendar,health,priceDays}
+        });
+        refreshClauses(Date.now());
+      };
+      show(source);
+      // Only check public club names while the provisional view is on screen.
+      // Keep the visible comparison and all simulations intact during the read.
+      const live=()=>!signal.aborted&&archive===source&&Date.now()<current.round.start;
+      const visible=()=>live()&&!loading&&mode==='clauses'&&!document.hidden&&
+        clauses.isConnected&&!clauses.closest('[hidden]');
+      const missing=()=>[...current.round.clubs].filter(([,f])=>!f.odds.size).map(([team])=>team);
+      function schedule(){
+        if(live()&&missing().length)clauseTimer=setTimeout(check,120000);
+      }
+      async function check(){
+        if(!live())return;
+        const request=new AbortController();
+        const stop=()=>request.abort();
+        const timeout=setTimeout(stop,15000);
+        signal.addEventListener('abort',stop,{once:true});
+        try{
+          if(!visible())return;
+          const pending=missing();
+          const url=new URL(config.url+'/rest/v1/forecast_season_public');
+          url.search=new URLSearchParams({select:'team',status:'eq.published',
+            'payload->>season':'eq.'+capture.season,'payload->>matchday':'eq.'+current.round.day,limit:'20'});
+          const response=await fetch(url,{signal:request.signal,headers:{apikey:config.publishableKey},
+            credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+          if(!response.ok||!(await response.json()).some(row=>pending.includes(row.team))||!visible())return;
+          const context=await readContext(config,request.signal);
+          const now=Date.now(),round=upcoming(context.forecasts,now,calendar);
+          if(round?.day!==current.round.day||!pending.some(team=>round.clubs.get(team)?.odds.size)||
+            [...current.round.clubs].some(([team,f])=>f.odds.size&&!round.clubs.get(team)?.odds.size))return;
+          if(!visible()||request.signal.aborted)return;
+          if(!await verify())return visit.abort();
+          if(!visible()||request.signal.aborted)return;
+          const health=[...context.health,...(bans?.rows||[])];
+          const next=prepare({...source,market:capture,participant,round,now,health,past:context.past});
+          disciplineFor(next,bans,context.health);
+          current=analyze(next);
+          show({...context,health});
+        }catch{/* A failed check must not clear the last valid estimate. */}
+        finally{
+          clearTimeout(timeout);signal.removeEventListener('abort',stop);schedule();
+        }
+      }
+      schedule();
     }catch{
       if(!signal.aborted&&source===archive)clauses.textContent='No se pudieron comparar las cláusulas. Pulsa Actualizar para reintentar.';
     }
@@ -523,6 +569,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   function clearForLoad(){
     resetChallenge();resetTransfers();
+    clearTimeout(clauseTimer);
     refreshClauses=null;clauses.hidden=true;clauses.replaceChildren();
     result=original=null;
     reviewRequest?.abort();reviewRequest=null;
@@ -708,7 +755,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     render();
   },{signal});
-  signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(reviewTimer);reviewRequest?.abort();resetChallenge();resetTransfers();original=result=base=reading=venues=null;prices.clear();panel.replaceChildren();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(clauseTimer);clearTimeout(reviewTimer);reviewRequest?.abort();resetChallenge();resetTransfers();original=result=base=reading=venues=null;prices.clear();panel.replaceChildren();},{once:true});
   void load();
   return checkReview;
 }

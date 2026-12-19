@@ -242,3 +242,73 @@ test('al cierre conserva el detalle, el riesgo y el consejo hasta que los datos 
   assert.doesNotMatch(host.textContent,/similar|Vigila a/);
   dom.window.close();
 });
+
+function betweenRounds(){
+  const r=fixture();
+  r.round.day=18;
+  for(const p of r.players)Object.assign(p,{fixture:{odds:new Map()},probability:null,games:4,starts:4,chance:5/6});
+  return r;
+}
+
+test('sin onces publicados los 19 perfiles comparan titular y sustitutos con su historial, sin inventar porcentajes',()=>{
+  for(let id=1;id<=19;id++){
+    const r=betweenRounds();
+    r.participantId=id;
+    const managers=[{id:'me',participantId:id},{id:'them',participantId:id===1?2:1}];
+    const before=structuredClone(r);
+    const read=at=>clauseWatch(analyze(r),{market:{...market,managers}},at);
+    const result=read(now);
+    assert.equal(result.provisional,true);
+    assert.equal(result.horizon,5);
+    const [item]=result.items;
+    assert.equal(item.risk,'high');
+    assert.equal(item.player.id,'p9');
+    assert.equal(item.reference.player.id,'similar');
+    for(const p of [item.player,item.reference.player,item.auction.player,...item.peers.map(x=>x.player)])
+      assert.equal(p.probability,null);
+    assert.equal(read(r.round.cutoff).items[0].risk,item.risk);
+    assert.deepEqual(r,before);
+  }
+  const r=betweenRounds();
+  r.players=r.players.filter(p=>p.position!=='PT');
+  const result=run(r);
+  assert.equal(result.partial.size,10);
+  const view=JSDOM.fragment(renderWatch(result,r.round,{escape:String,time:()=>'',portrait:()=>''}));
+  assert.match(view.querySelector('.cw-provisional').textContent,/Riesgo provisional.*J18/);
+  assert.ok(view.querySelector('summary .cw-badge'));
+  assert.doesNotMatch(view.textContent,/Sin jugadores que cumplan|NaN|undefined/);
+});
+
+test('un pronóstico publicado manda por club, incluso con 0 %, y se retira la etiqueta al completarse',()=>{
+  const r=betweenRounds(),owner=find(r,'p9'),other=find(r,'similar');
+  const publish=(p,value)=>{p.fixture.odds.set(p.id,value);p.probability=value;p.chance=value/100;};
+  publish(other,0);
+  assert.equal(run(r).items[0].reference.player.id,'better');
+  publish(owner,69);
+  assert.equal(run(r).items.length,0);
+  publish(owner,90);
+  assert.ok(run(r).provisional);
+  assert.equal(run(r).items[0].player.probability,90);
+  for(const p of r.players)publish(p,94);
+  const result=run(r);
+  assert.equal(result.provisional,false);
+  assert.equal(result.items[0].reference.player.id,'similar');
+  assert.doesNotMatch(renderWatch(result,r.round,{escape:String,time:()=>'',portrait:()=>''}),/Riesgo provisional/);
+});
+
+test('el historial no rescata omitidos, bajas, muestras insuficientes ni opciones por debajo del 70 %',()=>{
+  for(const patch of [{probability:0},{probability:69},{unlistedBy:3},{fixture:{odds:new Map([['otro',95]])}},
+    {games:1},{scores:[8]},{chance:.69},{status:'injured'},{status:'suspended'},{status:'doubt'}]){
+    const r=betweenRounds();
+    Object.assign(find(r,'similar'),patch);
+    assert.equal(run(r).items[0].reference.player.id,'better',JSON.stringify(patch));
+    Object.assign(find(r,'p9'),patch);
+    assert.ok(!run(r).items.some(i=>i.player.id==='p9'),JSON.stringify(patch));
+  }
+  const r=betweenRounds();
+  for(const p of r.players)p.chance=.65;
+  const view=JSDOM.fragment(renderWatch(run(r),r.round,{escape:String,time:()=>'',portrait:()=>''}));
+  assert.match(view.textContent,/Riesgo pendiente/);
+  assert.equal(view.querySelector('.cw-badge'),null);
+  assert.equal(run({...r,capturedAt:now-day}).status,'stale');
+});

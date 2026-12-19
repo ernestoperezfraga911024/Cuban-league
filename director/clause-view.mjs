@@ -1,4 +1,4 @@
-import {clauseWatch,watchStatus} from './clause-watch.mjs?v=325';
+import {clauseWatch,watchStatus} from './clause-watch.mjs?v=337';
 import {num,euro} from './advice.mjs?v=300';
 import {icon} from './views.mjs?v=293';
 
@@ -61,10 +61,11 @@ function playerView(item,horizon,{escape,portrait},partial){
 }
 
 export function renderWatch(result,round,ui){
-  const {items=[],horizon,status,partial}=result;
+  const {items=[],horizon,status,partial,provisional}=result;
   if(status==='hidden')return '';
   const alerts=items.filter(alert);
   const note=status==='stale'?'Datos pendientes de actualizar':status==='incomplete'?'Falta un once completo':
+    !items.length&&provisional?'Riesgo pendiente de confirmar':
     !items.length?'Sin jugadores que cumplan el filtro':
     alerts.length?'Vigila a '+ui.escape(alerts[0].player.name)+(alerts.length>1?' y '+(alerts.length-1)+' más':''):
     items.every(i=>!i.reference)?'Sin referencias fiables':'Sin riesgo alto o medio por precio';
@@ -75,13 +76,14 @@ export function renderWatch(result,round,ui){
   const period=horizon>1?'J'+round.day+' a J'+(round.day+horizon-1):'Solo J'+round.day;
   const scope=partial?'Comparación parcial de '+partial.size+' puestos. Mantenemos las mismas vacantes ('+partial.gaps.join(', ')+') en cada cambio.':
     horizon===1&&round.day<38?'Faltan datos para proyectar un once completo en las jornadas siguientes.':'';
+  const notice=provisional?'<small class="cw-provisional"><b>Riesgo provisional</b> · Para los clubes sin alineación probable de la J'+round.day+', usamos las titularidades recientes.</small>':'';
   const list=items.map(i=>playerView(i,horizon,ui,partial)).join('');
   return head+`<div class="cw-body"><small><b>${period}</b>${ui.capturedAt?' · Mercado del '+ui.time(ui.capturedAt)+' Miami':''}</small>
-    ${scope?'<small>'+scope+'</small>':''}<small class="cw-window" role="status">${intro}</small>
-    ${list||'<p>Ningún titular cumple ahora los criterios de importancia y disponibilidad.</p>'}
+    ${notice}${scope?'<small>'+scope+'</small>':''}<small class="cw-window" role="status">${intro}</small>
+    ${list||(provisional?'<p>Con los datos disponibles, ningún titular supera todos los filtros. Volveremos a calcular el riesgo con las alineaciones probables.</p>':'<p>Ningún titular cumple ahora los criterios de importancia y disponibilidad.</p>')}
     <details class="cw-method"><summary>${icon('info')}Cómo se calcula${icon('next')}</summary>
       <p>Tomamos hasta cinco titulares del once equilibrado con mayor impacto en ${horizon} J. Deben entrar en al menos el 60 % de los onces y, si salen, dejar un once incompleto o costarte al menos un punto por jornada de media.</p>
-      <p>Comparamos la misma posición, con un 70 % o más de titularidad publicada, al menos dos notas y sin bajas ni dudas. Admitimos hasta un punto menos en todo el periodo, tanto para el jugador como para el equipo. ${partial?'Comparamos los puestos cubiertos y recalculamos el capitán.':'Recalculamos formación y capitán sin usar tus simulaciones.'}</p>
+      <p>Comparamos la misma posición, con al menos un 70 % de titularidad, dos notas o más y sin bajas ni dudas. Si falta la alineación de un club, estimamos la titularidad con hasta cuatro partidos recientes, excluyendo bajas confirmadas. En cuanto haya un pronóstico del club, usamos sus porcentajes publicados. Admitimos hasta un punto menos en todo el periodo, tanto para el jugador como para el equipo. ${partial?'Comparamos los puestos cubiertos y recalculamos el capitán.':'Recalculamos formación y capitán sin usar tus simulaciones.'}</p>
       <p>Usamos la cláusula más barata que conserve la cobertura sin riesgos de rotación detectados. Riesgo alto si cuesta al menos un 30 % y 2 M más. Medio desde un 10 % y 1 M más. Por debajo, bajo. Los libres van aparte.</p>
       <p>La referencia mide cuánto te costaría cubrir la baja. No predice las intenciones de los rivales ni cuánto cuesta subir la cláusula en Mister.</p>
     </details></div>`;
