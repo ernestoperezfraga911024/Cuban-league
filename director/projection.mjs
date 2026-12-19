@@ -30,7 +30,7 @@ function shrink(values,prior,strength){
 
 // Compact sports-only history. Explicit zero and negative results are scores.
 // Missing bars, other competitions, mismatched fixtures and live games are not.
-export function decode(card,team,games,cutoff,day){
+export function decode(card,team,games,cutoff,day,unavailable){
   if(typeof card!=='string')return [];
   const rows=[],seen=new Set();
   for(const token of card.split(',')){
@@ -41,7 +41,10 @@ export function decode(card,team,games,cutoff,day){
     if(seen.has(d))return [];
     seen.add(d);
     const role=m[2].match(/[bsxu]$/)?.[0];
-    rows.push({...game,role,base:role==='x'||role==='u'?null:parseInt(m[2],10)});
+    const row={...game,role,base:role==='x'||role==='u'?null:parseInt(m[2],10)};
+    // Keep the actual role for settlement, reserve scores and return windows.
+    if(role==='x'&&Array.isArray(unavailable)&&unavailable.includes(d))row.forced=true;
+    rows.push(row);
   }
   return rows.sort((a,b)=>a.at-b.at);
 }
@@ -60,7 +63,7 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
   const byClub=new Map();
   for(const p of players)if(p.team)byClub.set(p.club,byClub.has(p.club)&&byClub.get(p.club)!==p.team?null:p.team);
   const inputs=players.map(p=>{
-    const history=decode(scoring.cards[p.id],p.team||byClub.get(p.club),games,cutoff,round.day);
+    const history=decode(scoring.cards[p.id],p.team||byClub.get(p.club),games,cutoff,round.day,scoring.unavailable?.[p.id]);
     const starts=[],subs=[],played=[];
     for(const g of history){
       const ids=starters.get(p.team+'/'+g.day);
@@ -83,10 +86,13 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
   const projected=players.map((p,i)=>{
     const {history,played,starts,subs}=inputs[i];
     const scores=played.map(g=>g.base),recent=played.slice(-5);
-    const last=history.filter(g=>g.role&&g.role!=='u').slice(-4);
+    // Select four opportunities, in kickoff order. With only forced absences,
+    // use the neutral prior instead of re-counting them via the club's last XI.
+    const last=history.filter(g=>g.role&&g.role!=='u'&&!g.forced).slice(-4);
     const starterCount=last.filter(g=>g.role==='s').length;
-    const availability=last.length?{starts:starterCount,games:last.length}:{};
-    if(last.length&&p.probability===null&&!p.unlistedBy&&p.chance>0)
+    const hasRoles=last.length>0||history.some(g=>g.forced);
+    const availability=hasRoles?{starts:starterCount,games:last.length}:{};
+    if(hasRoles&&p.probability===null&&!p.unlistedBy&&p.chance>0)
       availability.chance=Math.min(p.status==='doubt' ? .5 : 1,(starterCount+1)/(last.length+2));
     const bare={...p,...availability,scores,recent,history,adjustment:0};
     const observed=playerActions(batches,p,played);

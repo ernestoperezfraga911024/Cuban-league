@@ -15,7 +15,7 @@ function evaluate({past,scoring,calendar},players=catalog){
     if(!p.mister_id||!p.club_id)continue;
     const verified=past.filter(g=>g.status==='evaluated'&&g.team===p.club_id&&g.official_starters?.length===11&&
       new Set(g.official_starters.map(v=>v.id).filter(Boolean)).size===11);
-    const sequence=decode(scoring.cards[p.mister_id],p.club_id,games,Date.parse(scoring.at),0);
+    const sequence=decode(scoring.cards[p.mister_id],p.club_id,games,Date.parse(scoring.at),0,scoring.unavailable?.[p.mister_id]);
     for(let i=5;i<sequence.length;i++){
       const anchor=sequence[i],r=verified.find(g=>g.matchday===anchor.day);
       if(!r||!(Date.parse(r.prediction_published_at)<anchor.at))continue;

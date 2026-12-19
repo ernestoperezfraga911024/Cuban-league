@@ -91,7 +91,7 @@ function dependency(p,c){
     const other=c.form.get(q.id);
     if(q.team!==p.team||p.id===q.id||q.position!==p.position||!other?.usual||q.chance<.7||
       other.events.at(-1)?.role==='s')continue;
-    const pairs=role.events.map(g=>[g,other.events.find(h=>h.day===g.day&&h.at===g.at)]).filter(([,g])=>g);
+    const pairs=role.events.filter(g=>!g.forced).map(g=>[g,other.events.find(h=>h.day===g.day&&h.at===g.at)]).filter(([,g])=>g);
     const withQ=pairs.filter(([,g])=>g.role==='s'),withoutQ=pairs.filter(([,g])=>g.role!=='s');
     const count=xs=>xs.filter(([g])=>g.role==='s').length;
     if(withQ.length>=4&&count(withoutQ)>=2&&count(withoutQ)/withoutQ.length-count(withQ)/withQ.length>=.35){

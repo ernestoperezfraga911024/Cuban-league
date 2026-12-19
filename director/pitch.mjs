@@ -1,6 +1,6 @@
 import {breakdown} from './insights.mjs?v=321';
 import {withoutPlayer} from './coach.mjs?v=329';
-import {num,mult,availability,matchup} from './advice.mjs?v=285';
+import {num,mult,availability,matchup} from './advice.mjs?v=335';
 
 const lines=[['DL','Delanteros'],['MC','Centrocampistas'],['DF','Defensas'],['PT','Portero']];
 const endLines='<path d="M104 10V4h112v6 M61 10v59h198V10 M115 10v22h90V10 M125 69a43 43 0 0 0 70 0 M10 19a9 9 0 0 0 9-9 M301 10a9 9 0 0 0 9 9"/><circle cx="160" cy="49" r="1.8"/>';

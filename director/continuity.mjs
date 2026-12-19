@@ -4,10 +4,12 @@ const started=g=>g.role==='s';
 export function continuity(p){
   // decode() already orders by kickoff and removes duplicate matchdays.
   const events=(p.history||[]).filter(g=>['s','b','x'].includes(g.role));
-  const n=events.length,starts=events.filter(started).length;
-  const last=events.slice(-4),recent=last.filter(started).length;
+  // Keep the full sequence for teammate absences and reserve scoring.
+  const available=events.filter(g=>!g.forced);
+  const n=available.length,starts=available.filter(started).length;
+  const last=available.slice(-4),recent=last.filter(started).length;
   const rate=n?starts/n:null;
-  const known=n>=5&&events.filter(g=>g.role!=='x').length>=2;
+  const known=n>=5&&available.filter(g=>g.role!=='x').length>=2;
   const estimate=known&&!p.unlistedBy&&!['injured','suspended','doubt'].includes(p.status)&&Number.isFinite(p.probability)&&p.probability>=0&&p.probability<=100?
     (.75*p.probability+25*rate)/100:null;
   const usual=n>=8&&rate>=.6;
@@ -25,6 +27,7 @@ function compare(self,other,q){
   // alone never establishes that two players compete for the same place.
   let withN=0,withStarts=0,withoutN=0,withoutStarts=0;
   for(const g of self.events){
+    if(g.forced)continue;
     const h=other.events.find(h=>h.day===g.day&&h.at===g.at);
     if(!h)continue;
     if(started(h)){withN++;if(started(g))withStarts++;}

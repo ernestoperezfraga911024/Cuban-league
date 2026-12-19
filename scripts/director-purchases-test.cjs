@@ -48,7 +48,7 @@ function source(folder){
   };
   function history(id,team){
     const key=id+'/'+team;
-    if(!observed.has(key))observed.set(key,decode(scoring.cards[id],team,games,Date.parse(scoring.at),0));
+    if(!observed.has(key))observed.set(key,decode(scoring.cards[id],team,games,Date.parse(scoring.at),0,scoring.unavailable?.[id]));
     return observed.get(key);
   }
   function scenario(day,archived){
@@ -81,7 +81,7 @@ function source(folder){
       if(!archived){
         // No odds, prices or owners assumed from today's market. For this
         // separate sports test, proxy starts only from past official roles.
-        const known=history(p.id,p.team).filter(g=>g.at+2*hour<now&&['s','b','x'].includes(g.role));
+        const known=history(p.id,p.team).filter(g=>g.at+2*hour<now&&!g.forced&&['s','b','x'].includes(g.role));
         const freq=a=>a.filter(g=>g.role==='s').length/a.length;
         if(known.length>=5)clubs.get(p.team).odds.set(people.get(p.id).id,
           100*(.75*freq(known.slice(-4))+.25*freq(known)));

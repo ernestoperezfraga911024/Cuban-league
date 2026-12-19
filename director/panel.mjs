@@ -10,12 +10,12 @@ export {readUpdates} from './daily.mjs?v=330';
 import {activeBans} from './suspensions.mjs?v=330';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=321';
 import {breakdown,comparison,equation} from './insights.mjs?v=321';
-import {pitch,playerReport,capturePitch,animatePitch} from './pitch.mjs?v=334';
+import {pitch,playerReport,capturePitch,animatePitch} from './pitch.mjs?v=335';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=321';
+import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=335';
 import {styles,coach,coachAvailable,withdrawals} from './coach.mjs?v=329';
 
-import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=300';
+import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=335';
 
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const millions=n=>(n/1e6).toLocaleString('es-ES',{maximumFractionDigits:6})+' M';
