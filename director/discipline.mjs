@@ -30,7 +30,9 @@ export function statusIcons(p){
 export function disciplineAdvice(result,feed,escape){
   if(!feed?.warnings)return '<p class="dd-note">Apercibidos pendientes de verificar.</p>';
   const own=result.own.filter(p=>p.oneAway);
-  const warning=feed.warningsPending?'<p class="dd-note">Revisión pendiente · se mantiene la última lectura de esta jornada.</p>':'';
+  const incomplete=feed.warningsUnmatched?.length;
+  const warning=feed.warningsPending?'<p class="dd-note">Revisión pendiente · se mantiene la última lectura de esta jornada.</p>':incomplete?'<p class="dd-note">Lista parcial de apercibidos · Quedan identidades por comprobar.</p>':'';
+  if(!own.length&&incomplete)return warning;
   if(!own.length)return warning+'<p class="dd-note">Tu plantilla no tiene apercibidos en la J'+feed.day+'.</p>';
   const lineup=(result.xi||result.draft)?.lineup||[];
   const rows=own.map(p=>{

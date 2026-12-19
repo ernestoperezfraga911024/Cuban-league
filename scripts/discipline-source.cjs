@@ -18,7 +18,7 @@ function banDetail(el,reason){
   if(reason==='Acumulación de tarjetas'&&el.querySelector('.cicloA'))return cycle(el,5);
   return {};
 }
-function readWarnings(html,day,{clubs,players,identify}){
+function readWarnings(html,day,{clubs,players,identify},pendingNames){
   const dom=new JSDOM(html,{url:warningsURL,virtualConsole:new VirtualConsole()});
   try{
     const d=dom.window.document;
@@ -30,17 +30,24 @@ function readWarnings(html,day,{clubs,players,identify}){
     const items=[...d.querySelectorAll('section.apercibidos .elemento.sancionado')];
     if(!list||items.length!==list.querySelectorAll('a.jugador').length||items.length>250||
        (!items.length&&!/no hay (?:jugadores )?apercibidos/i.test(list.textContent)))throw Error('incomplete_warnings');
-    const seen=new Set();
-    return items.map(el=>{
+    const seen=new Set(),sources=new Set(),rows=[];
+    for(const el of items){
       const club=el.closest('section').querySelector('header a')?.href.match(/^https:\/\/www\.futbolfantasy\.com\/laliga\/equipos\/([\w-]+)$/)?.[1];
       const team=clubs[club]||club;
       const a=el.querySelector('a.jugador');
       const slug=a?.href.match(/^https:\/\/www\.futbolfantasy\.com\/jugadores\/([\w-]+)$/)?.[1];
-      const p=slug&&team&&identify(players.filter(x=>x.club_id===team),a.textContent,slug);
-      if(!p||seen.has(p.id))throw Error('warning_identity_'+(slug||'missing'));
+      if(!slug||!team||!a.textContent.trim()||!players.some(p=>p.club_id===team))throw Error('invalid_warning');
+      const ref=team+'/'+slug;
+      if(sources.has(ref))throw Error('duplicate_warning');
+      sources.add(ref);
+      const detail=cycle(el,4);
+      const p=identify(players.filter(x=>x.club_id===team),a.textContent,slug);
+      if(!p&&pendingNames){pendingNames[ref]=a.textContent.trim().slice(0,80);continue;}
+      if(!p||seen.has(p.id))throw Error('warning_identity_'+slug);
       seen.add(p.id);
-      return {season,matchday:day,team,player_id:p.id,status:'one_away',...cycle(el,4)};
-    });
+      rows.push({season,matchday:day,team,player_id:p.id,status:'one_away',...detail});
+    }
+    return rows;
   }finally{dom.window.close();}
 }
 function successors(calendar,day){
@@ -136,10 +143,14 @@ function archive(previous,data){
   if(previous.season!==season||!Array.isArray(previous.rows)||!Number.isInteger(previous.day)||previous.day>38||previous.day<17)throw Error('invalid_previous');
   data.history={...previous.history};
   if(previous.day!==data.day){
-    const {history,...snapshot}=previous;
+    const {history,partialRuns,...snapshot}=previous;
     if(Array.isArray(snapshot.warnings))data.history[previous.day]=gzipSync(JSON.stringify(snapshot)).toString('base64');
   }
   delete data.history[data.day];
+  // Keep run outcomes separate from matchday snapshots. Never displace a snapshot.
+  if(data.partialRuns){
+    while(data.partialRuns.length&&Buffer.byteLength(JSON.stringify(data))>95000)data.partialRuns.pop();
+  }
   if(Buffer.byteLength(JSON.stringify(data))>95000)throw Error('archive_size');
   return data;
 }
@@ -148,13 +159,23 @@ async function enrich(data,calendar,identity){
   const previous=await get(feedURL,'json');
   const same=previous.day===day&&previous.season===season;
   data.next=successors(calendar,day);
+  data.warningsUnmatched=[];
+  data.pendingNames??={};
   try{
-    data.warnings=readWarnings(await get(warningsURL),day,identity);
+    const names={};
+    data.warnings=readWarnings(await get(warningsURL),day,identity,names);
+    data.warningsUnmatched=Object.keys(names);
+    Object.assign(data.pendingNames,names);
     data.warningsAt=data.at;
   }catch(error){
     // A change of matchday on one page must not take down the other feed.
     console.warn('Apercibidos pendientes:',error.message);
-    if(same&&previous.warnings){data.warnings=previous.warnings;data.warningsAt=previous.warningsAt;}
+    if(same&&previous.warnings){
+      data.warnings=previous.warnings;
+      data.warningsAt=previous.warningsAt;
+      data.warningsUnmatched=previous.warningsUnmatched||[];
+      for(const ref of data.warningsUnmatched)data.pendingNames[ref]=previous.pendingNames?.[ref];
+    }
     data.warningsPending=true;
   }
   const from=day-1;
@@ -166,7 +187,20 @@ async function enrich(data,calendar,identity){
   if(liga.status==='fulfilled')leagueCheck(liga.value,data,identity);
   const appeal=appeals.status==='fulfilled'&&appealLink(appeals.value,from);
   if(appeal||same&&previous.appeal)data.appeal=appeal||previous.appeal;
-  if(data.unmatched.length)throw Error('unverified_bans_'+data.unmatched.join(','));
+  // Never replace a feed with a wholly unverified reading.
+  if(data.unmatched.length&&!data.rows.length&&(data.warningsPending||!data.warnings?.length)){
+    throw Error('no_matching_ids_'+data.unmatched.join(','));
+  }
+  const partial=!!(data.unmatched.length||data.warningsUnmatched.length||data.warningsPending);
+  data.status=partial?'partial':'complete';
+  const run=process.env.GITHUB_RUN_ID;
+  if(/^\d+$/.test(run||'')){
+    data.runId=run;
+    const past=(previous.partialRuns||[]).filter(x=>x.id!==run);
+    if(partial)past.unshift({id:run,day,unmatched:data.unmatched,warningsUnmatched:data.warningsUnmatched,
+      pendingNames:data.pendingNames,warningsPending:!!data.warningsPending});
+    data.partialRuns=past.slice(0,90);
+  }
   return archive(previous,data);
 }
 module.exports={leagueCheck,appealLink,enrich,readWarnings,banDetail,successors,archive,suspensionText,checkOfficial};
