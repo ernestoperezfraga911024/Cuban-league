@@ -59,11 +59,13 @@ async function runMatchday({request,mode,dispatchId,fixtures=readFixtures,read=r
       const context=await browser.newContext({storageState:state.storageState,locale:'es-ES',timezoneId:'America/New_York',viewport:{width:1280,height:900}});
       delete state.storageState;
       const includeActions=task.final&&!state.test;
-      const {actionDetails,...payload}=await read(await context.newPage(),{matchday:task.day,includeActions});
+      const {eligible}=state.targets.find(t=>t.day===day);
+      const timedAdvance=!state.test&&!task.final&&Array.isArray(eligible);
+      const {actionDetails,...payload}=await read(await context.newPage(),{matchday:task.day,includeActions,
+        ...(timedAdvance?{provisionalGames:task.games}:{})});
       if(task.final&&(!payload.officialXi||payload.provisional))fail('matchday_not_final');
       capture=await normalize(payload,{matchday:task.day,managers:state.managers,provisional:!task.final});
-      const {eligible}=state.targets.find(t=>t.day===day);
-      if(!task.final&&Array.isArray(eligible)){
+      if(timedAdvance){
         capture=provisionalSnapshot(capture,payload,task.games);
       }
       if(!Object.keys(capture.playerGoals.players).length)fail('matchday_no_played_slots');

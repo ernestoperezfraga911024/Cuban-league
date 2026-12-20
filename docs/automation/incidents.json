@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-19",
+  "updated_on": "2026-12-20",
   "incidents": [
+    {
+      "code": "matchday-live-card-without-stats",
+      "status": "regression-tested-awaiting-run",
+      "flow": "matchdays",
+      "failure": "La ejecución 50646886892 de la J17 devolvió matchday_block_stats_missing mientras había otro encuentro en juego. No se modificó la tabla.",
+      "cause": "El recolector pedía una ficha estadística a cada tarjeta con puntos antes de separar los clubes pendientes. Mister puede mostrar puntos sin habilitar la ficha. El registro no identifica al jugador.",
+      "prevention": "Omitir la apertura de fichas solo para clubes excluidos del avance. Contrastar los puntos brutos, eliminar las aportaciones de partidos pendientes y exigir todas las fichas puntuadas de los clubes habilitados y del cierre.",
+      "tests": ["tests/market-matchday-hour.test.cjs"],
+      "evidence": "Reproducción local del error con el recolector y una tarjeta sin ficha. El avance tolera la tarjeta en directo y en espera. El mismo caso se rechaza en un encuentro habilitado o sin filtro provisional. Falta verificar la siguiente lectura real."
+    },
     {
       "code": "director-discipline-unmatched",
       "status": "regression-tested-awaiting-run",

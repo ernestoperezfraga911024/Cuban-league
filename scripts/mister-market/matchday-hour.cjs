@@ -32,7 +32,7 @@ function provisionalSnapshot(source,payload,games){
         slot.displayed_points=0;
         continue;
       }
-      if(raw.status==='pending')fail('matchday_score_pending');
+      if(raw.deferredStats||raw.status==='pending')fail('matchday_score_pending');
       if(source.playerGoals.players[slot.player_id]!==raw.goals)fail('matchday_goals_missing');
       goals[slot.player_id]=raw.goals;
       points+=slot.displayed_points;
