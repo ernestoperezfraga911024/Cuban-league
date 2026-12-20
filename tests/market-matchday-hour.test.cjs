@@ -53,3 +53,29 @@ test('se agrupan dos finales elegibles, un tercero espera su propio reloj y un c
  t.eligible[6]={...t.eligible[6],kickoff:'2026-12-20T17:30:00Z'};
  assert.equal(plan(t,fixtures,'2026-12-20T20:45:00Z').games[6].status,'cooling');
 });
+
+test('Mister sin ficha en directo mantiene el total bruto y exige la ficha del club ya habilitado', {timeout:12000}, async()=>{
+ const {JSDOM}=require('jsdom');
+ const {source}=require('../scripts/mister-market/matchday-reader.cjs');
+ const members=Array.from({length:19},(_,i)=>'<a class="btn btn-sw-link user" href="users/'+(i+1)+'"><span class="points">8</span><span class="info"><b class="name">Equipo '+i+'</b></span></a>').join('');
+ const cards=Array.from({length:11},(_,i)=>'<a class="lineup-player" data-id_manager="1" data-id_gameweek="30" data-id_player="'+(i+1)+'"><span class="name">Jugador '+i+'</span><img class="team-logo" src="/teams/5.png"><span class="points">'+(i===0?'8':'-')+'</span></a>');
+ const lines=[cards.slice(0,3),cards.slice(3,7),cards.slice(7,10),cards.slice(10)].map(c=>'<div class="line">'+c.join('')+'</div>').join('');
+ const page='<a class="active" href="/action/change?id_community=649733">Liga</a><button class="active" data-tab="gameweek"></button><a class="selected" data-partial href="/standings?gw=30">J17</a>'+members+'<div class="team-lineup"><div class="lineup-starting">'+lines+'</div></div>';
+ async function capture(status){
+   const {window}=new JSDOM(page,{url:'https://mister.mundodeportivo.com/standings',runScripts:'outside-only'});
+   try{
+     window.document.addEventListener('click',e=>e.preventDefault());
+     Object.defineProperty(window.HTMLElement.prototype,'offsetWidth',{get(){return 12}});
+     const fixture={home:'celta-vigo',away:'atletico-madrid',status};
+     const reader=await window.eval(source(17,'2026/27',false,status?[fixture]:undefined));
+     return await reader.run(0,1,false);
+   }finally{window.close()}
+ }
+ assert.equal((await capture()).failure,'stats_missing');
+ assert.equal((await capture('finished')).failure,'stats_missing');
+ const result=await capture('live');
+ assert.equal(result.managers[0].points,8);
+ assert.equal(result.managers[0].lineup[0].deferredStats,true);
+ assert.equal(result.managers[0].lineup[0].displayedPoints,8);
+ assert.equal((await capture('cooling')).managers[0].lineup[0].deferredStats,true);
+});

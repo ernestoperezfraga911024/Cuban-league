@@ -20,6 +20,10 @@ const readerSource = extension('collector.js');
 function bridge(job, core, extras) {
   let onMessage, ready, finish;
   const observations = [];
+  if (job.deferredClubs?.length) {
+    const deferred = new Set(job.deferredClubs);
+    core.deferStatistics = club => deferred.has(club);
+  }
   if (extras) {
     // Only observe a card the extension already opened. No additional clicks,
     // requests or waits. The core belongs to this lexical runtime alone.
@@ -78,7 +82,7 @@ function bridge(job, core, extras) {
               observations.length = 0;
               finish = resolve;
               const discovery = {...job.discovery, managers:job.discovery.managers.slice(start,end)};
-              const part = {...job, discovery, readOfficialXi:xi};
+              const part = {...job, discovery, readOfficialXi:xi && !job.deferredClubs?.length};
               setTimeout(()=>onMessage({type:'RUN',job:part},{id:runtime.id},()=>{}),50);
             });
           }
@@ -120,10 +124,17 @@ function bridge(job, core, extras) {
   return {runtime, discovered};
 }
 
-function source(matchday, season, includeActions) {
+function source(matchday, season, includeActions, provisionalGames) {
   // Only a validated round number, fixed season/league and generated ID enter
   // this script. Neither content received from Mister nor session data do.
   const job = {id: randomUUID(), matchday, season, leagueId: withdrawal.leagueId, readOfficialXi: true};
+  if (provisionalGames) {
+    const clubs = require('../../catalog/players.json').clubs;
+    const pending = new Set(provisionalGames.filter(g=>['live','cooling','scheduled','postponed'].includes(g.status)).flatMap(g=>[g.home,g.away]));
+    job.deferredClubs = clubs.filter(c=>pending.has(c.id)).map(c=>c.mister_id);
+    if (includeActions || job.deferredClubs.length!==pending.size || !job.deferredClubs.every(c=>/^[1-9]\d*$/.test(c)))
+      fail('matchday_deferred_context');
+  }
   return `(() => {
     'use strict';
     if (location.origin !== ${JSON.stringify(ORIGIN)} || location.pathname !== '/standings') return null;
@@ -216,12 +227,12 @@ async function readPass(page, script, {verify = false, progress, resume}) {
   }
 }
 
-async function readMatchday(page, {matchday, season = '2026/27', progress = () => {}, timeoutMs = 540000, includeActions = false} = {}) {
+async function readMatchday(page, {matchday, season = '2026/27', progress = () => {}, timeoutMs = 540000, includeActions = false, provisionalGames} = {}) {
   if (season !== withdrawal.season || !Number.isInteger(matchday) || matchday < 1 || matchday > 38
       || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 540000) fail('invalid_matchday_request');
   let timer;
   async function read() {
-    const script = source(matchday, season, includeActions === true);
+    const script = source(matchday, season, includeActions === true, provisionalGames);
     let first;
     const resume={rows:[],pending:false,warnings:[],observations:[]};
     for(let attempt=0; !first; attempt++){
@@ -263,4 +274,4 @@ async function readMatchday(page, {matchday, season = '2026/27', progress = () =
   }
 }
 
-module.exports = {readMatchday};
+module.exports = {readMatchday,source};

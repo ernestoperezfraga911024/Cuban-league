@@ -198,7 +198,11 @@
             const captainNode = card.querySelector('.captain-badge__multiplier');
             const multiplier = captainNode ? core.number(text(captainNode).replace(/^x/i, '')) : 1;
             let stats = {goals:0,cleanSheet:0,redCard:0,fullName:''};
-            if (parsed.status === 'scored') {
+            const misterClubId = String(card.querySelector('img.team-logo')?.src||'').match(/teams\/(\d+)/)?.[1]||'';
+            // Only the provisional worker supplies this hook, scoped to the current calendar.
+            // Keep the displayed score for the full-table check even when a live card cannot open.
+            const deferred = parsed.status === 'scored' && core.deferStatistics?.(misterClubId) === true;
+            if (parsed.status === 'scored' && !deferred) {
               const cacheKey = id + ':' + gameweekId + ':' + position;
               if (cache.has(cacheKey)) stats = cache.get(cacheKey);
               else {
@@ -208,7 +212,7 @@
               }
             }
             lineup.push({slotNumber:lineup.length+1,misterPlayerId:id,playerName:text(card.querySelector('.name')),
-              fullName:stats.fullName,misterClubId:String(card.querySelector('img.team-logo')?.src||'').match(/teams\/(\d+)/)?.[1]||'',
+              fullName:stats.fullName,misterClubId,...(deferred ? {deferredStats:true} : {}),
               position,displayedPoints:parsed.value,isCaptain:Boolean(captainNode),captainMultiplier:multiplier,
               didPlay:parsed.didPlay,status:parsed.status,goals:stats.goals,cleanSheet:stats.cleanSheet,redCard:stats.redCard});
           }
