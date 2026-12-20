@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v339-duelo';
+const CACHE_NAME = 'cuban-league-v340-notas';
 const APP_SHELL = [
   './',
   './index.html',

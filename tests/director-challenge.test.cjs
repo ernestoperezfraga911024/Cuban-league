@@ -135,7 +135,7 @@ test('la vista pública compara tres equipos con el pronóstico de ese participa
   host.querySelector('[data-focus-player="1"]').click();
   assert.equal(host.querySelectorAll('.dc-half [aria-pressed=true]').length,2);
   assert.ok(!host.querySelector('[onerror]'));
-  host.querySelector('[data-focus-player="12"]').click();
+  host.querySelector('[data-focus-player="12"] .dc-rating').click();
   assert.equal(host.querySelectorAll('.dc-half [aria-pressed=true]').length,1);
   assert.match(host.querySelector('.dc-readout').textContent,/Fuera del once.*7 ×3 = 21 pts/);
   host.querySelector('.dc-readout').click();
@@ -176,6 +176,23 @@ test('la vista pública compara tres equipos con el pronóstico de ese participa
   assert.equal(podium.querySelector('.dc-medal img').getAttribute('src'),'team-01.png');
   assert.match(html,/Impacto de la IA/);
   assert.doesNotMatch(html,/a ciegas/);
+});
+
+test('en un 3-6-1 las notas tienen una fila propia bajo el nombre en Duelo y Un once',()=>{
+  const a=input(2),row=a.rows[0];
+  row.lineup[9].position='MC';
+  row.lineup[5].displayed_points=12;
+  row.points+=10;
+  a.model=build({...a,participants:[a.participant],captainAdjustment});
+  const days=season(a);
+  for(const mode of ['duel','field']){
+    const root=JSDOM.fragment(view({days,id:2,mode,metric:'total',escape:esc,portrait:()=>'<img alt="">'}));
+    const midfield=root.querySelector('.dc-rank[data-size="6"][data-position="MC"]');
+    assert.equal(midfield.querySelectorAll('.dd-starter').length,6);
+    assert.equal(midfield.querySelector('[data-focus-player="6"] .dc-rating').textContent,'12');
+    assert.equal(root.querySelectorAll('.dd-kit .dc-rating').length,0);
+    assert.equal(root.querySelectorAll('.dd-starter > .dd-kit + .dd-surname + .dc-rating').length,mode==='duel'?22:11);
+  }
 });
 
 test('el desafío nunca vuelve a la recomendación diaria ni acepta actas tardías, de otro horario o ambiguas',()=>{

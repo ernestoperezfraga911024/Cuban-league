@@ -38,8 +38,9 @@ function rows(team,ref,{escape,portrait},side){
       const compact=line.length>=4?p.person.displayName.replace(/^\p{L}\.\s+/u,''):p.person.displayName;
       const title=name+' · '+(p.captain?'Capitán · ':'')+description(p)+(diff?' · Diferencia':'');
       return `<button type="button" class="dd-starter${diff?' dc-diff':''}" data-focus-player="${escape(p.id)}" aria-pressed="false" aria-label="${title}" title="${title}">
-        <span class="dd-kit">${portrait(p)}${p.captain?'<b class="dd-armband">C</b>':''}${badge(p)}</span>
+        <span class="dd-kit">${portrait(p)}${p.captain?'<b class="dd-armband">C</b>':''}</span>
         <span class="dd-surname${compact.length>=10?' dc-long':''}">${escape(compact)}</span>
+        ${badge(p)}
       </button>`;
     }).join('')}</div>`;
   }).join('');

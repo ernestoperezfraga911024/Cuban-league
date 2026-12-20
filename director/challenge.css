@@ -95,10 +95,10 @@
 #playerModal .director .dc-grass{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;stroke:#e4ffe759;stroke-width:1;pointer-events:none}
 #playerModal .director .dc-wide{display:none}
 #playerModal .director .dc-vacant{
-  display:grid;place-items:center;min-width:45px;height:calc(var(--dc-face) + 27px);
+  display:grid;place-items:center;min-width:45px;height:calc(var(--dc-face) + 39px);
   color:#d3e6dd;font-weight:700;font-size:12px
 }
-#playerModal .director .dc-half{position:relative;display:flex;flex-direction:column;justify-content:space-around;gap:7px;padding:13px 5px 4px;min-width:0}
+#playerModal .director .dc-half{position:relative;display:flex;flex-direction:column;justify-content:space-around;gap:6px;padding:13px 5px 4px;min-width:0}
 #playerModal .director .dc-half.dc-side-second{padding:4px 5px 13px}
 #playerModal .director .dc-rank{display:flex;justify-content:space-evenly;align-items:flex-start;min-width:0}
 #playerModal .director .dc-turf .dd-starter{
@@ -107,11 +107,11 @@
   transition:opacity .15s ease
 }
 #playerModal .director .dc-turf .dd-kit{
-  width:var(--dc-face);height:var(--dc-face);margin-bottom:10px;flex:none;
+  width:var(--dc-face);height:var(--dc-face);flex:none;
   background:linear-gradient(#608776,#16392d);font-size:12px;box-shadow:0 0 0 1.5px var(--dc-team,#caf4db),0 2px 6px #001b13b3
 }
 #playerModal .director .dc-turf .dd-surname{
-  width:100%;font-size:var(--dc-name);line-height:1.25;margin:2px 0 0;
+  width:100%;font-size:var(--dc-name);line-height:1.2;margin:4px 0 0;
   letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   text-shadow:0 1px 3px #021e15,0 0 4px #021e15
 }
@@ -121,8 +121,9 @@
 }
 #playerModal .director .dc-turf .dd-armband{width:16px;height:16px;left:-6px;top:-3px;font-size:11px;z-index:1}
 #playerModal .director .dc-turf .dc-rating{
-  position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;
-  min-width:26px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:7px;
+  display:inline-flex;flex:none;align-items:center;justify-content:center;margin-top:3px;
+  width:max-content;min-width:27px;min-height:18px;padding:2px 6px;box-sizing:border-box;border-radius:6px;
+  white-space:nowrap;overflow-wrap:normal;word-break:normal;
   background:linear-gradient(#fff,#e0f0ee);color:#0d322c;
   box-shadow:0 0 0 1.5px #0c332b,0 2px 4px #06241891,inset 0 1px #ffffff52;
   font-size:clamp(13px,3.45cqi,15px);font-weight:850;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums
@@ -131,7 +132,7 @@
 #playerModal .director .dc-rating[data-grade="good"]{background:linear-gradient(#9affd4,#5be6a7);color:#063d2a}
 #playerModal .director .dc-rating[data-grade="minus"]{background:linear-gradient(#ffb7ac,#ff8c83);color:#5c0d12}
 #playerModal .director .dc-rating[data-grade="zero"]{background:#c7d4d1;color:#1c3c35}
-#playerModal .director .dc-rating[data-grade="waiting"]{background:#103a31;color:#deeee7;font-size:12px;min-width:22px;height:17px;bottom:-8px;box-shadow:0 0 0 1px #9ac4b2}
+#playerModal .director .dc-rating[data-grade="waiting"]{background:#103a31;color:#deeee7;font-size:12px;min-width:22px;box-shadow:0 0 0 1px #9ac4b2}
 #playerModal .director :is(.dc-rating,.dc-key) svg{width:12px;height:12px;flex:none}
 #playerModal .director .dc-turf .dc-diff .dd-kit{box-shadow:0 0 0 2px var(--dc-gold),0 0 0 4px #7448129c,0 1px 12px #ffc85569}
 #playerModal .director .dc-turf .dc-diff .dd-surname{color:#ffdf90}

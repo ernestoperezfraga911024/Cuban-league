@@ -1,4 +1,4 @@
-import {singlePitch,versus,spotlight} from './challenge-pitch.mjs?v=339';
+import {singlePitch,versus,spotlight} from './challenge-pitch.mjs?v=340';
 import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=338';
 import {styles} from './coach.mjs?v=288';
 
@@ -142,7 +142,7 @@ async function publicRows(config,table,params,signal){
 export async function mount(host,{signal,config,participant,readChallenge,verify,rows,model,catalog,scoring,calendar,past,escape,portrait,points}){
   if(!document.getElementById('dc-css')){
     const css=document.createElement('link');
-    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=339',import.meta.url).href;
+    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=340',import.meta.url).href;
     document.head.append(css);
   }
   if(!Array.isArray(calendar)||!await verify()||signal.aborted)throw Error('challenge_unavailable');
