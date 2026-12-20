@@ -186,22 +186,22 @@
             }
             if (!/^\d+$/.test(id) || String(card.dataset.id_manager) !== manager.id || Number(card.dataset.id_gameweek) !== gameweekId) throw new Error('Un puesto de ' + manager.name + ' no se pudo identificar.');
             const pointNode = card.querySelector('.info .points, .points');
-            // Mister renders the red no-play icon as an empty .points.not-played
-            // element. Only this explicit marker makes empty points a known zero.
+            const misterClubId = String(card.querySelector('img.team-logo')?.src||'').match(/teams\/(\d+)/)?.[1]||'';
+            // Only the provisional worker supplies this hook for excluded clubs.
+            // A live card can have an empty score and no popup. Keep it pending,
+            // never 'did-not-play'. Numeric live scores still reconcile against the table.
+            const deferred = core.deferStatistics?.(misterClubId) === true;
             let parsed;
             try {
-              parsed = core.points(rawPoints, pointNode?.classList.contains('pending') === true,
-                pointNode?.classList.contains('not-played') === true);
+              parsed = deferred ? core.points(rawPoints, core.number(rawPoints) === null)
+                : core.points(rawPoints, pointNode?.classList.contains('pending') === true,
+                  pointNode?.classList.contains('not-played') === true);
             } catch (error) {
               throw new Error(text(card.querySelector('.name')) + ' de ' + manager.name + ': ' + error.message);
             }
             const captainNode = card.querySelector('.captain-badge__multiplier');
             const multiplier = captainNode ? core.number(text(captainNode).replace(/^x/i, '')) : 1;
             let stats = {goals:0,cleanSheet:0,redCard:0,fullName:''};
-            const misterClubId = String(card.querySelector('img.team-logo')?.src||'').match(/teams\/(\d+)/)?.[1]||'';
-            // Only the provisional worker supplies this hook, scoped to the current calendar.
-            // Keep the displayed score for the full-table check even when a live card cannot open.
-            const deferred = parsed.status === 'scored' && core.deferStatistics?.(misterClubId) === true;
             if (parsed.status === 'scored' && !deferred) {
               const cacheKey = id + ':' + gameweekId + ':' + position;
               if (cache.has(cacheKey)) stats = cache.get(cacheKey);
@@ -216,6 +216,13 @@
               position,displayedPoints:parsed.value,isCaptain:Boolean(captainNode),captainMultiplier:multiplier,
               didPlay:parsed.didPlay,status:parsed.status,goals:stats.goals,cleanSheet:stats.cleanSheet,redCard:stats.redCard});
           }
+        }
+        // The live ticker and the table can update separately. Accept only an exact
+        // reconciliation with all cards or with the entire deferred set omitted.
+        if (lineup.some(p=>p.deferredStats) &&
+            lineup.reduce((sum,p)=>sum+p.displayedPoints,0)!==officialPoints &&
+            lineup.reduce((sum,p)=>sum+(p.deferredStats?0:p.displayedPoints),0)===officialPoints) {
+          for (const p of lineup) if (p.deferredStats) Object.assign(p,{status:'pending',didPlay:null,displayedPoints:0});
         }
         const result = core.summarize(lineup, officialPoints);
         result.warnings.forEach(warning => warnings.push(manager.name + ': ' + warning));
