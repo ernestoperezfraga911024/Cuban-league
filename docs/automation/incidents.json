@@ -4,13 +4,13 @@
   "incidents": [
     {
       "code": "matchday-live-card-without-stats",
-      "status": "regression-tested-awaiting-run",
+      "status": "production-verified",
       "flow": "matchdays",
       "failure": "La ejecución 50646886892 de la J17 devolvió matchday_block_stats_missing mientras había otro encuentro en juego. No se modificó la tabla.",
       "cause": "El recolector pedía una ficha estadística a cada tarjeta con puntos antes de separar los clubes pendientes. Mister puede mostrar puntos sin habilitar la ficha. El registro no identifica al jugador.",
       "prevention": "Omitir la apertura de fichas solo para clubes excluidos del avance. Contrastar los puntos brutos, eliminar las aportaciones de partidos pendientes y exigir todas las fichas puntuadas de los clubes habilitados y del cierre.",
       "tests": ["tests/market-matchday-hour.test.cjs"],
-      "evidence": "El reintento 50647659213 avanzó hasta una puntuación ilegible (matchday_block_score). La prueba reproduce ambas incidencias, exige la puntuación del partido habilitado, mantiene pendientes las casillas en directo sin nota y contrasta el total de Mister con el once completo o sin el conjunto excluido. Falta verificar la siguiente publicación real."
+      "evidence": "El reintento 50647659213 avanzó hasta una puntuación ilegible (matchday_block_score). La prueba reproduce ambas incidencias, exige la puntuación del partido habilitado, mantiene pendientes las casillas en directo sin nota y contrasta el total de Mister con el once completo o sin el conjunto excluido. Verificación real el 20/12/2026 en la ejecución 50648958192. A las 11:16:51 de Miami se publicó una sola actualización de la J17, de cuatro a cinco encuentros, tras reintentar el turno de las 10:55:59 del Rayo–Málaga. Cuadraron los 19 totales y los 209 puestos. Los 21 puestos del Celta–Atlético en juego no aportaron puntos. El cierre definitivo se comprueba por separado."
     },
     {
       "code": "director-discipline-unmatched",
