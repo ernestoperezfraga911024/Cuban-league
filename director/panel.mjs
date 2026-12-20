@@ -108,7 +108,7 @@ const markup=participant=>`
     <button type="button" data-view="challenge">Desafío</button>
   </div>
   <section class="mi" data-area="transfers" hidden></section>
-  <section class="cw-watch" data-area="clauses" aria-label="Mis cláusulas" hidden></section>
+  <section class="co-section" data-area="clauses" aria-label="Cláusulas" hidden></section>
   <section class="dc" data-area="challenge" hidden></section>
   <section class="dd-coach" data-area="coach" hidden>
     <div><b id="dd-style-title">Estilo del entrenador</b><span data-text="projection"></span></div>
@@ -257,7 +257,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       }
     }
   }
-  let session,refreshChallenge,archive,historyRequest,refreshClauses,clauseTimer;
+  let session,refreshChallenge,archive,historyRequest,refreshClauses,clauseTimer,clauseWatch,filters;
   async function openClauses(){
     if(!archive||signal.aborted)return;
     panel.dataset.mode=mode;
@@ -268,14 +268,18 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const source=archive;
     clauses.textContent='Comparando las cláusulas de tus jugadores clave…';
     try{
-      const {mountWatch}=await import('./clause-view.mjs?v=337');
+      const {mountClauses,clauseFilters}=await import('./clause-section.mjs?v=341');
       if(signal.aborted||source!==archive||mode!=='clauses'||refreshClauses)return;
-      const {capture,calendar}=source;
+      const {calendar}=source;
+      filters??=clauseFilters();
+      let capture=source.capture,latest=source;
       let current=prices.size?analyze(base):original;
-      const show=({health,priceDays})=>{
-        refreshClauses=mountWatch(clauses,current,{
+      const show=context=>{
+        latest=context;
+        const {health,priceDays}=context;
+        refreshClauses=mountClauses(clauses,current,{
           signal,escape,portrait,time,market:capture,packet:{calendar,health,priceDays}
-        });
+        },filters);
         refreshClauses(Date.now());
       };
       show(source);
@@ -284,6 +288,24 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       const live=()=>!signal.aborted&&archive===source&&Date.now()<current.round.start;
       const visible=()=>live()&&!loading&&mode==='clauses'&&!document.hidden&&
         clauses.isConnected&&!clauses.closest('[hidden]');
+      // Refresh the observed market without resetting a transfer plan, a
+      // simulated price or any of the other tabs. No private data is requested.
+      const offersVisible=()=>visible()&&filters.view==='offers';
+      clauseWatch=new AbortController();
+      watchMarket({config,signal:clauseWatch.signal,capturedAt:current.capturedAt,active:offersVisible,
+        update:async at=>{
+          if(at<=current.capturedAt)return;
+          const fresh=await market.read(true);
+          if(!offersVisible()||!(Date.parse(fresh?.capturedAt)>=at))return;
+          if(!await verify())return visit.abort();
+          if(!offersVisible())return;
+          const next=prepare({...source,market:fresh,participant,round:current.round,now:Date.now(),
+            health:latest.health,past:latest.past});
+          disciplineFor(next,bans,latest.health);
+          current=analyze(next);
+          capture=fresh;
+          show(latest);
+        }});
       const missing=()=>[...current.round.clubs].filter(([,f])=>!f.odds.size).map(([team])=>team);
       function schedule(){
         if(live()&&missing().length)clauseTimer=setTimeout(check,120000);
@@ -572,7 +594,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
   }
   function clearForLoad(){
     resetChallenge();resetTransfers();
-    clearTimeout(clauseTimer);
+    clearTimeout(clauseTimer);clauseWatch?.abort();
     refreshClauses=null;clauses.hidden=true;clauses.replaceChildren();
     result=original=null;
     reviewRequest?.abort();reviewRequest=null;
@@ -707,7 +729,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const {view,act}=button.dataset;
     if(act==='refresh'){void load(true);return;}
     if(view==='challenge'&&archive&&!result){void openChallenge();return;}
-    if(!result||challenge.contains(button)||transfers.contains(button))return;
+    if(!result||challenge.contains(button)||transfers.contains(button)||clauses.contains(button))return;
     if(Date.now()>=result.round.start){void load(true);return;}
     if(button.dataset.style){
       const next=button.dataset.style;
@@ -758,7 +780,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     }
     render();
   },{signal});
-  signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(clauseTimer);clearTimeout(reviewTimer);reviewRequest?.abort();resetChallenge();resetTransfers();original=result=base=reading=venues=null;prices.clear();panel.replaceChildren();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(clauseTimer);clauseWatch?.abort();clearTimeout(reviewTimer);reviewRequest?.abort();resetChallenge();resetTransfers();original=result=base=reading=venues=null;prices.clear();panel.replaceChildren();},{once:true});
   void load();
   return checkReview;
 }
