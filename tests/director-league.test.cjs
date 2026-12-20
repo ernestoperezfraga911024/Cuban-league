@@ -632,3 +632,58 @@ test('Cláusulas actualiza el riesgo al llegar el once sin borrar la comparació
   assert.equal(find('.cw-provisional'),null);
   visit.abort();await check();assert.equal(probes,3);
 });
+
+test('Oportunidades actualiza precios solo al estar visible y conserva filtros y Mis cláusulas',async t=>{
+  const a=input(),dom=new JSDOM('<div id="panel"></div>',{pretendToBeVisual:true});
+  const w=dom.window,visit=new w.AbortController(),original=global.document;
+  global.document=w.document;
+  t.after(()=>{visit.abort();global.document=original;w.close();});
+  t.mock.method(Date,'now',()=>now);
+  a.market.capturedAt=new Date(now-60000).toISOString();
+  for(const id of Object.keys(a.scoring.cards))a.scoring.cards[id]+=',5:6s:4';
+  a.market.players[12].clause=600000;
+  const fresh=structuredClone(a.market);
+  fresh.capturedAt=new Date(now).toISOString();
+  fresh.players[12].clause=1500000;
+  fresh.players[14].clause=700000;
+  const timers=[],timeout=global.setTimeout;
+  t.mock.method(global,'setTimeout',(fn,ms,...args)=>{
+    if(ms===120000){timers.push(fn);return;}
+    return timeout(fn,ms,...args);
+  });
+  let probes=0,reads=0;
+  t.mock.method(global,'fetch',async(url,options)=>{
+    let reply=[];
+    if(url.pathname.endsWith('mister_market_public')){
+      probes++;
+      assert.equal(options.credentials,'omit');
+      assert.equal(url.searchParams.get('select'),'captured_at');
+      assert.doesNotMatch(url.href,/participant|manager|balance/);
+      reply=[{captured_at:fresh.capturedAt}];
+    }
+    return {ok:true,json:async()=>reply};
+  });
+  const panel=w.document.querySelector('#panel'),find=s=>panel.querySelector(s);
+  start(panel,{visit,config,initialTab:'clauses',verify:()=>true,participant:a.participant,
+    market:{read:async force=>{reads++;return force?fresh:a.market;}},
+    points:{readRows:async()=>a.rows,snapshot:()=>({model:a.model})},catalog:()=>a.catalog,
+    readSports:async()=>({scoring:a.scoring,calendar:[]}),readPrivate:()=>assert.fail('no private reads')});
+  await t.waitFor(()=>assert.ok(find('[data-clause=offers]')),{timeout:5000});
+  const tick=async()=>{for(const f of timers.splice(0))await f();};
+  await tick();assert.equal(probes,0);
+  find('[data-clause=offers]').click();
+  assert.equal(find('.co-board').hidden,false);
+  assert.equal(find('.cw-watch').hidden,true);
+  assert.equal(find('.co-card').dataset.offer,'13');
+  const scope=find('[data-co=scope]');
+  scope.value='rivals';scope.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await tick();
+  assert.equal(probes,1);assert.equal(reads,2);
+  assert.equal(find('[data-co=scope]').value,'rivals');
+  assert.equal(find('.co-card').dataset.offer,'15');
+  find('[data-clause=risk]').click();
+  assert.equal(find('.cw-watch').hidden,false);
+  assert.equal(find('.co-board').hidden,true);
+  await tick();assert.equal(probes,1);
+  visit.abort();await tick();assert.equal(reads,2);
+});
