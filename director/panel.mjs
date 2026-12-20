@@ -368,7 +368,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const options=archive;
     challenge.innerHTML='<small role="status">Cargando el desafío…</small>';
     try{
-      const ui=await import('./challenge.mjs?v=338');
+      const ui=await import('./challenge.mjs?v=339');
       if(!task.signal.aborted){
         const refresh=await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,escape,portrait,points,...options});
         if(!task.signal.aborted)refreshChallenge=refresh;

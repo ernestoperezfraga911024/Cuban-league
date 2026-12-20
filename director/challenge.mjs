@@ -1,3 +1,4 @@
+import {singlePitch,versus,spotlight} from './challenge-pitch.mjs?v=339';
 import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=338';
 import {styles} from './coach.mjs?v=288';
 
@@ -60,17 +61,6 @@ function reviewBoard(days){
 const score=p=>!p?'·':p.base===null?'—':number(p.base+p.extra);
 const value=t=>t?.rated?number(t.total):'—';
 const different=(p,ref)=>ref&&!ref.players.some(q=>q.id===p.id&&q.captain===p.captain&&(!p.captain||p.mult===q.mult));
-function field(team,reference,escape,portrait){
-  return `<div class="dd-pitch dc-field">${['DL','MC','DF','PT'].map(pos=>{
-    const line=team.players.filter(p=>p.position===pos);
-    if(!line.length)return '';
-    return `<div class="dd-line" data-size="${line.length}">${line.map(p=>`<div class="dd-starter ${different(p,reference)?'dc-diff':''}" title="${escape(p.person.displayName)}">
-      <span class="dd-kit">${portrait(p)}${p.captain?'<b class="dd-armband">C</b>':''}</span>
-      <span class="dd-surname">${escape(p.person.displayName)}</span>
-      <span class="dd-estimate">${p.pending||score(p)+(p.captain?' pts':'')}</span>
-    </div>`).join('')}</div>`;
-  }).join('')}</div>`;
-}
 function matrix(data,keys,diffs,escape){
   const columns=keys.filter(k=>data[k]);
   if(!columns.length)return '';
@@ -86,32 +76,35 @@ function matrix(data,keys,diffs,escape){
     <tr><th>Total</th>${columns.map(k=>'<td>'+value(data[k])+'</td>').join('')}</tr></tbody></table>
     <small>— Pendiente &nbsp; · &nbsp; Fuera del once<br>El capitán ya incluye el bono.</small>`;
 }
-function details(day,choice,keys,escape,portrait,mode){
+function details(day,choice,keys,escape,portrait,mode,pair){
   const data=day.teams,options=[...keys,'safe','bold'].filter(k=>data[k]);
   const selected=options.includes(choice)?choice:options[0],current=data[selected];
   const other=selected==='human'?'balanced':'human',ref=data[other];
-  const note=day.reason?'<p class="dd-note">'+day.reason+'</p>':'';
+  const note=day.reason&&(!day.live||day.excluded||!data.human)?'<p class="dd-note">'+day.reason+'</p>':'';
   if(!current)return note;
+  const dual=options.length>1;
+  if(!dual&&mode==='duel')mode='field';
   const gain=ref?current.total-ref.total:null;
   const capt=current.captain;
   const cards=keys.map(k=>`<button type="button" data-xi="${k}" style="--tone:${colors[k]}" aria-pressed="${mode==='field'&&selected===k}" ${data[k]?'':'disabled'}>
     <b>${labels[k]}</b><strong>${value(data[k])}</strong><small>${data[k]?data[k].rated+'/'+data[k].players.length+' con nota':'Pendiente'}</small></button>`).join('');
-  const tabs={field:'Campo',all:'Comparar',diff:'Diferencias'};
+  const tabs={...(dual?{duel:'Duelo'}:{}),field:'Un once',all:'Tabla',diff:'Diferencias'};
   const comparable=ref&&current.rated&&ref.rated&&current.players.length===11&&ref.players.length===11;
   const advantage=comparable?`<div class="dd-tip"><b>${selected==='human'?'Tu once frente al matemático':labels[selected]+' frente a tu once'} · ${signed(gain)} pts</b>
       <p>${signed(current.base-ref.base)} por la alineación y ${signed(current.bonus-ref.bonus)} por el brazalete.</p></div>`:'';
   const info=`<small>${current.formation} · ${current.seen?current.starts+'/'+current.seen+' titulares verificados · ':''}${capt?
     'Capitán '+escape(capt.person.displayName)+' · '+(capt.pending?'×'+number(capt.mult)+' pendiente':number(capt.base)+' × '+number(capt.mult)+' → '+score(capt)+' pts'):'Sin capitán'}</small>`;
   const comparison=selected==='safe'||selected==='bold'?['human',selected]:keys;
-  return `<div class="dc-live" aria-live="polite">${cards}</div>
-    <small>${day.live?'Provisional':day.reason?'En revisión':'Final'}${Number.isFinite(day.updated)?' · Mister '+time(day.updated)+' · Miami':''}</small>
-    ${note}
-    <div class="dc-metrics dc-tabs" role="group" aria-label="Vista de la jornada">${Object.entries(tabs).map(([k,label])=>`<button type="button" data-display="${k}" aria-pressed="${mode===k}">${label}</button>`).join('')}</div>
+  const tabsView=`<div class="dc-metrics dc-tabs" role="group" aria-label="Vista de la jornada">${Object.entries(tabs).map(([k,label])=>`<button type="button" data-display="${k}" aria-pressed="${mode===k}">${label}</button>`).join('')}</div>`;
+  const helpers={labels,escape,portrait};
+  const body=mode==='duel'?versus(data,options,pair,helpers):`<div class="dc-live" aria-live="polite">${cards}</div>
     <label class="dc-options">Ver alineación<select data-dc="team">${options.map(k=>`<option value="${k}" ${k===selected?'selected':''}>${labels[k]} · ${value(data[k])} pts</option>`).join('')}</select></label>
-    ${mode==='field'?info+field(current,ref,escape,portrait)+'<small>El dorado identifica jugadores o capitanes distintos.</small>'+advantage:matrix(data,comparison,mode==='diff',escape)}
+    ${mode==='field'?info+singlePitch(current,ref,helpers)+advantage:matrix(data,comparison,mode==='diff',escape)}`;
+  return `${tabsView}${note}${body}
+    <small>${day.live?'Provisional':day.reason?'En revisión':'Final'}${Number.isFinite(day.updated)?' · Mister '+time(day.updated)+' · Miami':''}</small>
     ${day.frozen?'<p class="dd-note">Acta definitiva · '+time(day.frozen)+' Miami'+(!data.safe||!data.bold?' · Sin acta completa de Conservador y Agresivo.':'')+'</p>':''}`;
 }
-export function view({days,id,metric,day,choice,escape,portrait,next,mode='field'}){
+export function view({days,id,metric,day,choice,escape,portrait,next,mode='duel',pair=['human','review']}){
   const keys=mainKeys();
   const {ranking,count}=standings(days,keys,metric);
   const current=days.find(d=>d.day===day)||days.at(-1);
@@ -119,10 +112,9 @@ export function view({days,id,metric,day,choice,escape,portrait,next,mode='field
   const ties=ranking.filter(r=>r.points===ranking[0].points).length;
   const lead=n=>number(n)+(n===1?' punto':' puntos');
   const summary=gap?'Estás a '+lead(gap)+' del primer puesto.':ties>1?'Compartes el primer puesto.':'Lideras por '+lead(ranking[0].points-ranking[1].points)+'.';
-  return `<div class="dc-head"><h3>${cup} El Desafío</h3><small>2026/27</small></div>
+  return `<div class="dc-head"><h3>${cup} Desafío</h3>${current?`<select aria-label="Jornada" data-dc="day">${[...days].reverse().map(d=>`<option value="${d.day}" ${d===current?'selected':''}>J${d.day}${d.excluded?' · Excluida':d.live?' · En curso':d.reason?' · Pendiente':' · Final'}</option>`).join('')}</select>`:'<small>2026/27</small>'}</div>
     <div class="dc-layout"><div>
-    ${current?`<div class="dc-head"><h4>Por jornada</h4><select aria-label="Jornada" data-dc="day">${[...days].reverse().map(d=>`<option value="${d.day}" ${d===current?'selected':''}>J${d.day}${d.excluded?' · Excluida':d.live?' · En curso':d.reason?' · Pendiente':' · Final'}</option>`).join('')}</select></div>
-      ${details(current,choice,keys,escape,portrait,mode)}`:`<div class="dd-tip"><b>${next?'Próximo duelo · J'+next.day:'A la espera de resultados'}</b>
+    ${current?details(current,choice,keys,escape,portrait,mode,pair):`<div class="dd-tip"><b>${next?'Próximo duelo · J'+next.day:'A la espera de resultados'}</b>
       <p>Tu once real competirá contra el algoritmo y el Director IA. Las recomendaciones se muestran tras el primer saque y tu once llega con la publicación de Mister.</p></div>`}
     </div><div>
     <div class="dc-head"><h4>Acumulado</h4><small>${rounds(count)} computadas</small></div>
@@ -150,7 +142,7 @@ async function publicRows(config,table,params,signal){
 export async function mount(host,{signal,config,participant,readChallenge,verify,rows,model,catalog,scoring,calendar,past,escape,portrait,points}){
   if(!document.getElementById('dc-css')){
     const css=document.createElement('link');
-    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=338',import.meta.url).href;
+    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=339',import.meta.url).href;
     document.head.append(css);
   }
   if(!Array.isArray(calendar)||!await verify()||signal.aborted)throw Error('challenge_unavailable');
@@ -171,13 +163,43 @@ export async function mount(host,{signal,config,participant,readChallenge,verify
   }
   if(signal.aborted)return;
   const evaluate=()=>season({participant:person,records,rows,model,catalog,scoring,calendar,past});
-  const state={days:evaluate(),id:person.id,next,escape,portrait,metric:'total',choice:'human',mode:'field'};
+  const state={days:evaluate(),id:person.id,next,escape,portrait,metric:'total',choice:'human',mode:'duel',pair:['human','review']};
   state.day=state.days.at(-1)?.day;
-  const paint=()=>{host.innerHTML=view(state);};
+  const inspect=id=>{
+    state.player=id;
+    if(id||host.querySelector('.dc-looking'))spotlight(host,state.days.find(d=>d.day===state.day)?.teams||{},id,labels);
+  };
+  const paint=()=>{
+    host.innerHTML=view(state);
+    if(state.player)inspect(state.player);
+  };
+  host.addEventListener('error',e=>{
+    const img=e.target;
+    if(img.matches?.('.dc-turf .dd-kit>img:first-child')){
+      const role=host.ownerDocument.createElement('span');
+      role.textContent=img.closest('.dc-rank').dataset.position;
+      img.replaceWith(role);
+    }
+  },{signal,capture:true});
   paint();
+  host.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||!state.player)return;
+    e.preventDefault();e.stopPropagation();
+    host.querySelector('.dd-starter[aria-pressed=true]')?.focus({preventScroll:true});
+    inspect(null);
+  },{signal});
   host.addEventListener('click',e=>{
+    const target=e.target.closest('[data-focus-player]');
+    if(target){
+      e.stopPropagation();
+      const id=target.dataset.focusPlayer;
+      inspect(state.player===id?null:id);
+      return;
+    }
     const button=e.target.closest('[data-metric],[data-display],[data-xi]');
     if(!button)return;
+    e.stopPropagation();
+    if(!button.dataset.metric)state.player=null;
     if(button.dataset.metric)state.metric=button.dataset.metric;
     if(button.dataset.display)state.mode=button.dataset.display;
     if(button.dataset.xi){state.choice=button.dataset.xi;state.mode='field';}
@@ -187,9 +209,16 @@ export async function mount(host,{signal,config,participant,readChallenge,verify
   },{signal});
   host.addEventListener('change',e=>{
     const key=e.target.dataset.dc;
-    if(!['team','day'].includes(key))return;
+    if(!['team','day','first','second'].includes(key))return;
+    state.player=null;
     if(key==='team')state.choice=e.target.value;
-    else state.day=Number(e.target.value);
+    else if(key==='day')state.day=Number(e.target.value);
+    else{
+      const i=key==='first'?0:1;
+      const pair=[...host.querySelectorAll('.dc-side select')].map(s=>s.value);
+      if(pair[0]===pair[1])pair[1-i]=e.target.querySelector('[selected]').value;
+      state.pair=pair;
+    }
     paint();
     host.querySelector('[data-dc="'+key+'"]').focus({preventScroll:true});
   },{signal});
