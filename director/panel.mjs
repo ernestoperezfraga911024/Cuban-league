@@ -257,7 +257,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
       }
     }
   }
-  let session,archive,historyRequest,refreshClauses,clauseTimer;
+  let session,refreshChallenge,archive,historyRequest,refreshClauses,clauseTimer;
   async function openClauses(){
     if(!archive||signal.aborted)return;
     panel.dataset.mode=mode;
@@ -349,7 +349,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     results.replaceChildren();record.open=false;
     area('price').before(record);
     session?.abort();
-    session=null;archive=null;
+    session=null;refreshChallenge=null;archive=null;
     challenge.replaceChildren();
     challenge.hidden=true;
     output.hidden=extras.hidden=find('text="scenario"').hidden=false;
@@ -363,13 +363,16 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     coachBox.hidden=output.hidden=extras.hidden=find('text="scenario"').hidden=true;
     challenge.hidden=false;
     challenge.after(record);
-    if(session)return;
+    if(session){void refreshChallenge?.();return;}
     const task=session=new AbortController();
     const options=archive;
     challenge.innerHTML='<small role="status">Cargando el desafío…</small>';
     try{
-      const ui=await import('./challenge.mjs?v=314');
-      if(!task.signal.aborted)await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,escape,portrait,...options});
+      const ui=await import('./challenge.mjs?v=338');
+      if(!task.signal.aborted){
+        const refresh=await ui.mount(challenge,{signal:task.signal,config,participant,verify,readChallenge,escape,portrait,points,...options});
+        if(!task.signal.aborted)refreshChallenge=refresh;
+      }
     }catch{
       if(!task.signal.aborted){
         task.abort();session=null;

@@ -76,6 +76,8 @@ test('cierre independiente y atómico, permisos, reintentos, mercado nuevo, camb
   await db.exec('set role anon');await assert.rejects(profile(),/permission denied/);
   await db.exec('reset role');
   assert.equal((await q('select count(*) n from private.director_reports')).n,1);
+  const patch=read('supabase/migrations/20261220172057_director_challenge_live.sql');
+  await db.exec(patch.split('-- Wake the existing')[0].replace(/(clock_timestamp|now)\(\)/g,"current_setting('test.clock')::timestamptz"));
   const queue=async(dry=false)=>(await q('select private.director_queue_last($1) v',dry)).v;
   const claim=async id=>(await q('select public.director_lock_claim($1) v',id)).v;
   const finish=async(id,data=history)=>(await q('select public.director_lock_finish($1,$2::jsonb) v',id,JSON.stringify(data))).v;
@@ -107,7 +109,12 @@ test('cierre independiente y atómico, permisos, reintentos, mercado nuevo, camb
   await assert.rejects(finish(changed),/inputs_changed/);
   const latest=await start('12:58');
   history[0].pick[0]='3';
+  for(const record of history){record.safe=record.model;record.bold=record.pick;}
+  const wrong=structuredClone(history);
+  wrong[0].safe=wrong[1].safe;
+  await assert.rejects(finish(latest,wrong),/invalid_squad_identity/);
   assert.equal(await finish(latest),19);
+  assert.equal((await q("select count(*) n from public.director_last_xi where daily ? 'safe' and daily ? 'bold'")).n,19);
   assert.equal((await q("select daily->'pick'->>'captain' c from public.director_last_xi where participant_id=1")).c,'3');
   const late=await start('12:59:40');
   await db.exec("set role anon");
@@ -157,6 +164,10 @@ test('el cierre reproduce el once y el capitán de los 19, respeta sanciones y e
     model:snapshot,pick:snapshot};
   const batch=lastXI(args,catalog,bans);
   for(const [i,r] of teams.entries()){
+    for(const key of ['safe','bold']){
+      const choice=require('../director/coach.mjs').coach(r,key).xi;
+      assert.deepEqual(batch[i][key],[choice.captain.id,...choice.lineup.map(p=>p.id)]);
+    }
     assert.equal(batch[i].model[0],r.xi.captain.id);
     assert.equal(batch[i].pick[0],data.daily.reports[i].captain);
     assert.deepEqual(batch[i].pick.slice(1),r.xi.lineup.map(p=>p.id));
@@ -169,4 +180,45 @@ test('el cierre reproduce el once y el capitán de los 19, respeta sanciones y e
   assert.throws(()=>lastXI({...args,at:kickoff},catalog,bans),/invalid_round/);
   data.market.capturedAt='2026-12-17T08:00Z';
   assert.throws(()=>lastXI(args,catalog,bans),/stale_market/);
+});
+
+test('el lector de fichas requiere una publicación nueva de los 19, respeta el cierre y limita los reintentos',async t=>{
+  const db=new PGlite();t.after(()=>db.close());
+  const migration=fs.readFileSync('supabase/migrations/20261220172057_director_challenge_live.sql','utf8');
+  const run=async()=> (await db.query('select private.dispatch_challenge_cards() as req')).rows[0].req;
+  await db.exec(`
+    create schema private;create role anon;create role authenticated;create role service_role;
+    create schema cron;create function cron.schedule(text,text,text) returns int language sql as $$select 1$$;
+    create table private.matchday_settings(enabled bool);
+    insert into private.matchday_settings values(true);
+    create table private.matchday_watch(day int, phase text, played int,revision uuid,generation uuid);
+    insert into private.matchday_watch values(17,'playing',5,gen_random_uuid(),gen_random_uuid());
+    create table private.matchday_write_state as select day matchday,'2026/27' as season,revision write_revision from private.matchday_watch;
+    create table private.league_backup_state as select 'league' state_key,generation restore_generation from private.matchday_watch;
+    create table public.matchday_stats(season text,matchday int,published bool,has_postponed_matches bool,updated_at timestamptz);
+    create table private.director_calendar(day int,kickoff timestamptz);
+    insert into private.director_calendar values(17,'2026-12-19T13:00Z');
+    create table public.director_last_xi as select *,kickoff-interval '1 minute' as frozen_at,
+      '{"pick":{"xi":[{"id":"1"}]}}'::jsonb daily from private.director_calendar;
+    create function private.dispatch_director_scores() returns bigint language sql as $$select 88::bigint$$;
+    create function private.director_due_regular_cards() returns jsonb language sql as $$select current_setting('test.due')::jsonb$$;
+    set test.due='["1"]';
+    insert into public.matchday_stats select '2026/27',17,true,true,'2026-12-20T16:10Z' from generate_series(1,18);
+  `);
+  await db.exec(migration.slice(migration.indexOf('-- Wake the existing')).replace(/now\(\)/g,"'2026-12-20T16:20Z'::timestamptz"));
+  assert.equal(await run(),null);
+  await db.exec("insert into public.matchday_stats select * from public.matchday_stats limit 1;set test.due='[\"2\"]'");
+  assert.equal(await run(),null);
+  await db.exec("set test.due='[\"1\"]'");
+  for(const expected of [88,88,88,null]){
+    assert.equal(Number(await run())||null,expected);
+    assert.equal(await run(),null);
+    await db.exec("update private.challenge_card_runs set requested_at=requested_at-interval '15 minutes'");
+  }
+  await db.exec("update public.matchday_stats set updated_at=updated_at+interval '3 minutes';update private.matchday_settings set enabled=false");
+  assert.equal(await run(),null);
+  await db.exec('update private.matchday_settings set enabled=true');
+  assert.equal(Number(await run()),88);
+  await db.exec("update private.matchday_watch set phase='closed';update private.challenge_card_runs set requested_at=requested_at-interval '15 minutes'");
+  assert.equal(await run(),null);
 });

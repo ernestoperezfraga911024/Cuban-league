@@ -8,10 +8,13 @@ const {view,mount}=require('../director/challenge.mjs');
 const {freeze}=require('../scripts/director-challenge.cjs');
 const {bestXI,reprice}=require('../director/core.mjs');
 const roles=['PT','DF','DF','DF','MC','MC','MC','MC','MC','DL','DL'];
-const kickoff='2026-12-19T13:00Z',frozen_at='2026-12-19T12:30Z',day=17;
+const kickoff='2026-12-19T13:00Z',frozen_at='2026-12-19T12:59Z',day=17;
 const players=[...roles,'DL'].map((position,i)=>({id:'p'+i,misterId:String(i+1),position,clubId:'villarreal',displayName:i?'Test '+i:'<img onerror=boom>'}));
 const catalog={players,playersById:new Map(players.map(p=>[p.id,p]))};
 const esc=s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;');
+function lock(plan){
+  return {captain:plan[0],xi:plan.slice(1).map(id=>({id,player:'p'+(Number(id)-1),team:'villarreal',mult:id==='2'?1.5:3}))};
+}
 function input(id=1){
   const participant={id,name:id===1?'Ernesto':'Azul'};
   const ids=players.slice(0,11).map(p=>p.misterId);
@@ -19,11 +22,10 @@ function input(id=1){
     displayed_points:i===0?-3:i===1?5:2,is_captain:i===0,captain_multiplier:i===0?3:1}));
   const rows=[{participant_name:participant.name,matchday:day,points:20,lineup}];
   const model=build({rows,catalog,participants:[participant],captainAdjustment});
-  const squad=Object.fromEntries(players.map((p,i)=>[p.misterId,[p.position,i===1?1.5:3,'villarreal']]));
   const balanced=['2',...ids];
   const pick=['12',...ids.slice(0,10),'12'];
-  const plans={balanced,safe:balanced,bold:pick};
-  const records=[{participant_id:id,day,kickoff,frozen_at,squad,plans,pick}];
+  const daily={model:lock(balanced),pick:lock(pick),safe:lock(balanced),bold:lock(pick)};
+  const records=[{participant_id:id,day,kickoff,frozen_at,daily}];
   const calendar=[{day,kickoff,games:[['osasuna','villarreal',kickoff]]}];
   const scoring={season:'2026-27',at:'2026-12-21T17:00Z',cards:{12:'17:7s:50'}};
   const past=[{matchday:17,team:'villarreal',home:'osasuna',away:'villarreal',kickoff_at:kickoff,status:'evaluated',official_starters:players.slice(0,11)}];
@@ -68,7 +70,7 @@ test('compara con el once real, incluye negativos, redondea ×1,5 y puntúa al s
 
 test('separa empates y jornadas no comparables, conserva correcciones y ausencias confirmadas',()=>{
   const a=input();
-  a.records[0].pick=a.records[0].plans.balanced;
+  a.records[0].daily.pick=a.records[0].daily.model;
   const days=season(a);
   assert.equal(impact(days).changed,0);
   const {ranking}=standings(days,mainKeys());
@@ -87,9 +89,9 @@ test('separa empates y jornadas no comparables, conserva correcciones y ausencia
   assert.equal(standings(season(b),mainKeys()).count,0);
   assert.equal(season({...a,now:Date.parse(frozen_at)}).length,0);
   a.records[0].frozen_at=kickoff;
-  assert.match(season(a)[0].reason,/Sin pronóstico/);
-  assert.match(view({days:season(a),id:1,metric:'total',day:17}),/J17 · Excluida/);
-  assert.match(view({days:season(b),id:1,metric:'total',day:17}),/J17 · Pendiente/);
+  assert.match(season(a)[0].reason,/Sin acta definitiva/);
+  assert.match(view({days:season(a),id:1,metric:'total',day:17,escape:esc,portrait:()=>''}),/J17 · Excluida/);
+  assert.match(view({days:season(b),id:1,metric:'total',day:17,escape:esc,portrait:()=>''}),/J17 · En curso/);
   assert.equal(standings(season({...a,records:[]}),styleKeys).count,0);
 });
 
@@ -104,13 +106,12 @@ test('la vista pública compara tres equipos con el pronóstico de ese participa
   let calls=0;
   t.mock.method(global,'fetch',async (url,opts)=>{
     calls++;
-    assert.equal(url.pathname,'/rest/v1/director_challenge');
+    assert.equal(url.pathname,'/rest/v1/director_last_xi');
     assert.equal(opts.credentials,'omit');
-    assert.equal(url.searchParams.get('select'),'participant_id,day,kickoff,frozen_at,squad,plans,daily:daily->pick');
+    assert.equal(url.searchParams.get('select'),'participant_id,day,kickoff,frozen_at,daily');
     assert.equal(url.searchParams.has('participant_id'),false);
-    const {pick,...record}=a.records[0];
-    const daily={captain:pick[0],xi:pick.slice(1).map(id=>({id}))};
-    return {ok:true,json:async()=>[{...record,participant_id:3,daily:null},{...record,daily,frozen_at:'2026-12-18T16:00Z'}]};
+    const record=a.records[0];
+    return {ok:true,json:async()=>[{...record,participant_id:3,daily:null},record]};
   });
   const options={...a,signal:task.signal,verify:()=>true,readChallenge:()=>assert.fail('private reader'),
     config:{url:'https://example.test',publishableKey:'test'},portrait:()=>'',escape:esc};
@@ -140,23 +141,21 @@ test('la vista pública compara tres equipos con el pronóstico de ese participa
   assert.doesNotMatch(html,/a ciegas/);
 });
 
-test('el desafío admite el pronóstico diario anterior y sigue bloqueando una captura tardía',()=>{
-  const a=input();
-  a.records[0].daily={};
-  a.records[0].frozen_at='2026-12-18T16:05Z';
-  assert.equal(season(a)[0].teams.review.total,41);
-  a.records[0].frozen_at=kickoff;
-  assert.equal(season(a)[0].excluded,true);
+test('el desafío nunca vuelve a la recomendación diaria ni acepta actas tardías, de otro horario o ambiguas',()=>{
+  const a=input(),final=a.records[0];
+  const older={...final,frozen_at:'2026-12-18T16:05Z',daily:{model:final.daily.pick,pick:final.daily.model}};
+  for(const records of [[older],[{...final,frozen_at:kickoff}],[{...final,kickoff:'2026-12-19T13:01Z'}],[final,final]]){
+    const day=season({...a,records})[0];
+    assert.equal(day.excluded,true);assert.equal(day.teams.review,undefined);assert.equal(day.teams.human.total,20);
+  }
+  assert.equal(season({...a,records:[older,final]})[0].teams.review.total,41);
 });
 
-test('los 19 usan su propio once diario y el mismo criterio de puntuación incluso si la IA coincide',()=>{
+test('los 19 usan su propia acta y el mismo criterio de puntuación incluso si la IA coincide',()=>{
   for(let id=1;id<=19;id++){
     const a=input(id),r=a.records[0];
-    r.frozen_at='2026-12-18T16:00Z';
-    const plan=id%2?r.pick:r.plans.balanced;
-    const pick={captain:plan[0],xi:plan.slice(1).map(id=>({id}))};
-    r.daily=id===1?{pick}:pick;
-    if(id!==1)delete r.pick;
+
+    if(id%2===0)r.daily.pick=r.daily.model;
     const days=season(a),table=standings(days,mainKeys());
     assert.equal(table.count,1);assert.equal(table.ranking.length,3);
     assert.equal(days[0].teams.review.total,id%2?41:25);
@@ -171,9 +170,81 @@ test('los 19 usan su propio once diario y el mismo criterio de puntuación inclu
 test('el Desafío no inventa una elección de IA si falta, es incompleta o su capitán está fuera del once',()=>{
   for(const bad of [null,{xi:[]},{captain:'12',xi:players.slice(0,11).map(p=>({id:p.misterId}))},
     {captain:'1',xi:Array(11).fill({id:'1'})}]){
-    const a=input(2);delete a.records[0].pick;a.records[0].daily=bad;
+    const a=input(2);a.records[0].daily.pick=bad;
     const days=season(a);
     assert.equal(days[0].excluded,true);assert.equal(standings(days,mainKeys()).count,0);
     assert.equal(impact(days).rounds,0);
   }
+});
+
+test('avance y corrección con acta fija, sin cero ficticio, doble bono ni ganador anticipado',()=>{
+  const a=input(),row=a.rows[0];
+  const rebuild=()=>a.model=build({...a,participants:[a.participant],captainAdjustment});
+  row.has_postponed_matches=true;
+  row.lineup[10].club_id='real-betis';
+  row.lineup[10].displayed_points=0;
+  row.points-=2;
+  a.records[0].daily.model.xi[10].team='real-betis';
+  a.calendar[0].games.push(['real-betis','athletic-club','2026-12-23T19:00Z']);
+  a.scoring.cards[2]='17:4s:50';
+  rebuild();
+  const days=season(a),{human,balanced,review}=days[0].teams;
+  assert.equal(human.total,18);assert.equal(human.rated,10);
+  assert.equal(human.players.at(-1).pending,'Por jugar');
+  assert.equal(balanced.total,23);assert.equal(balanced.rated,10);assert.equal(review.total,41);
+  assert.equal(standings(days,mainKeys()).count,0);assert.equal(impact(days).rounds,0);
+  row.lineup[1].displayed_points=4;row.points--;
+  row.lineup[10].displayed_points=0;
+  a.scoring.cards[11]='17:0s:1';a.scoring.at='2026-12-24T08:00Z';a.now=Date.parse(a.scoring.at);
+  rebuild();
+  const next=season(a);
+  assert.equal(next[0].teams.human.rated,11);
+  assert.equal(next[0].teams.balanced.total,21);
+  assert.equal(standings(next,mainKeys()).count,0);
+  row.has_postponed_matches=false;
+  rebuild();assert.equal(standings(season(a),mainKeys()).count,1);
+});
+
+test('el cierre de diez jugadores conserva la vacante y no inventa estilos, aun sin once publicado',()=>{
+  const a=input(4),entry=a.records[0].daily;
+  entry.model.xi.pop();entry.pick.xi.splice(2,1);delete entry.safe;delete entry.bold;
+  const days=season(a);
+  assert.equal(days[0].teams.review.players.length,10);
+  assert.equal(days[0].teams.human.players.length,11);
+  assert.equal(standings(days,mainKeys()).count,0);
+  assert.equal(days[0].teams.safe,undefined);
+  const pending=season({...a,rows:[],model:null});
+  assert.equal(pending[0].teams.balanced.players.length,10);
+  assert.equal(pending[0].teams.balanced.rated,0);
+});
+
+test('perfil privado refresca una publicación sin volver a pedir el acta ni cambiar la vista',async t=>{
+  const a=input(),dom=new JSDOM('<div id="host"></div>',{pretendToBeVisual:true}),w=dom.window,doc=global.document;
+  global.document=w.document;
+  const task=new w.AbortController(),host=document.querySelector('#host');
+  t.after(()=>{task.abort();global.document=doc;w.close();});
+  let n=0,stamp='2026-12-21T10:00Z',reads=0;
+  a.rows[0].updated_at=stamp;a.rows[0].has_postponed_matches=true;
+  t.mock.method(Date,'now',()=>a.now);
+  t.mock.method(global,'fetch',async(url,opts)=>{
+    assert.equal(opts.credentials,'omit');
+    assert.ok(!url.pathname.includes('director_last_xi'));
+    return {ok:true,json:async()=>url.pathname.endsWith('matchday_stats')?[{updated_at:stamp}]:[]};
+  });
+  const updated=structuredClone(a.rows);
+  updated[0].points++;updated[0].lineup[2].displayed_points++;
+  const refresh=await mount(host,{...a,participant:undefined,signal:task.signal,verify:()=>true,portrait:()=>'',escape:esc,
+    config:{url:'https://example.org'},readChallenge:async(signal,key)=>{assert.equal(key,'closing');n++;return a.records;},
+    points:{readRows:async({force})=>{assert.ok(force);reads++;return updated;},snapshot:()=>({model:build({rows:updated,catalog,participants:[a.participant],captainAdjustment})})}});
+  await new Promise(resolve=>setImmediate(resolve));
+  host.querySelector('[data-xi=review]').click();
+  host.querySelector('[data-display=diff]').click();
+  assert.equal(host.querySelectorAll('.dc-delta').length,4);
+  stamp=updated[0].updated_at='2026-12-21T12:00Z';
+  await refresh();await refresh();
+  assert.equal(host.querySelector('[data-xi=human] strong').textContent,'21');
+  assert.equal(host.querySelector('[data-dc=team]').value,'review');
+  assert.ok(host.querySelector('.dc-matrix'));
+  assert.equal(n,1);assert.equal(reads,1);
+  task.abort();await refresh();assert.equal(reads,1);
 });

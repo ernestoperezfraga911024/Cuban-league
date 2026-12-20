@@ -1,10 +1,10 @@
-import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=314';
+import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=338';
 import {styles} from './coach.mjs?v=288';
 
-const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
+const number=n=>n==null?'—':n.toLocaleString('es-ES',{maximumFractionDigits:2});
 const signed=n=>(n>0?'+':'')+number(n);
 const metrics={total:'Total',base:'Once sin bono',bonus:'Brazalete'};
-const labels={human:'Tú',balanced:'Algoritmo',review:'Director IA',safe:'Conservador',bold:'Agresivo'};
+const labels={human:'Tú',balanced:'Matemático',review:'Director IA',safe:'Conservador',bold:'Agresivo'};
 const colors={human:'#8ce6ba',balanced:'#f6ce82',review:'#b9c3ff'};
 const time=ms=>new Date(ms).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'America/New_York'});
 const rounds=n=>n===1?'1 jornada':n+' jornadas';
@@ -57,37 +57,61 @@ function reviewBoard(days){
       <div class="dc-row">Diferencia neta<b>${signed(s.net)} pts</b></div>`:''}</section>`;
 }
 
+const score=p=>!p?'·':p.base===null?'—':number(p.base+p.extra);
+const value=t=>t?.rated?number(t.total):'—';
+const different=(p,ref)=>ref&&!ref.players.some(q=>q.id===p.id&&q.captain===p.captain&&(!p.captain||p.mult===q.mult));
 function field(team,reference,escape,portrait){
-  const diff=p=>!reference.players.some(q=>q.id===p.id&&q.captain===p.captain);
   return `<div class="dd-pitch dc-field">${['DL','MC','DF','PT'].map(pos=>{
     const line=team.players.filter(p=>p.position===pos);
     if(!line.length)return '';
-    return `<div class="dd-line" data-size="${line.length}">${line.map(p=>`<div class="dd-starter ${diff(p)?'dc-diff':''}" title="${escape(p.person.displayName)}">
+    return `<div class="dd-line" data-size="${line.length}">${line.map(p=>`<div class="dd-starter ${different(p,reference)?'dc-diff':''}" title="${escape(p.person.displayName)}">
       <span class="dd-kit">${portrait(p)}${p.captain?'<b class="dd-armband">C</b>':''}</span>
       <span class="dd-surname">${escape(p.person.displayName)}</span>
-      <span class="dd-estimate">${number(p.base+p.extra)}${p.captain?' ×'+number(p.mult):''}</span>
+      <span class="dd-estimate">${p.pending||score(p)+(p.captain?' pts':'')}</span>
     </div>`).join('')}</div>`;
   }).join('')}</div>`;
 }
-function details(day,choice,keys,escape,portrait){
-  if(day.reason)return `<p class="dd-note">${day.reason}</p>`;
-  const data=day.teams,options=[...keys,'safe','bold'].filter(k=>data[k]);
-  const selected=options.includes(choice)?choice:'human';
-  const other=selected==='human'?'balanced':'human';
-  const current=data[selected],ref=data[other];
-  const gain=current.total-ref.total;
-  const rows=[['Formación',t=>t.formation],['Titulares',t=>t.seen?t.starts+'/'+t.seen:'—'],['Once',t=>number(t.base)],['Brazalete',t=>signed(t.bonus)],['Total',t=>number(t.total)]];
-  return `<small>Guardado el ${time(day.frozen)} · Miami</small>
-    <table><thead><tr><th>J${day.day}</th>${keys.map(k=>'<th>'+labels[k]+'</th>').join('')}</tr></thead>
-    <tbody>${rows.map(([name,get])=>'<tr><th>'+name+'</th>'+keys.map(k=>'<td>'+get(data[k])+'</td>').join('')+'</tr>').join('')}</tbody></table>
-    <small>Titulares sobre los que tienen once oficial verificado.</small>
-    <label class="dc-options">Ver alineación<select data-dc="team">${options.map(k=>`<option value="${k}" ${k===selected?'selected':''}>${labels[k]} · ${number(data[k].total)} pts</option>`).join('')}</select></label>
-    <div class="dd-tip"><b>${selected==='human'?'Tu once frente al algoritmo':labels[selected]+' frente a tu once'} · ${signed(gain)} pts</b>
-      <p>${signed(current.base-ref.base)} por la alineación y ${signed(current.bonus-ref.bonus)} por el brazalete.</p></div>
-    ${field(current,ref,escape,portrait)}
-    <small>El dorado destaca las diferencias de jugador o capitán. El total del capitán ya incluye el bono.</small>`;
+function matrix(data,keys,diffs,escape){
+  const columns=keys.filter(k=>data[k]);
+  if(!columns.length)return '';
+  const union=new Map(columns.flatMap(k=>data[k].players.map(p=>[p.id,p])));
+  const rows=[...union.values()].map(p=>({p,changed:columns.some(k=>different(p,data[k]))}))
+    .filter(r=>!diffs||r.changed).sort((a,b)=>Number(b.changed)-Number(a.changed));
+  if(columns.length<2)return '<p class="dd-note">Falta otra alineación para comparar.</p>';
+  if(!rows.length)return '<p class="dd-note">Coinciden todos los jugadores y el capitán.</p>';
+  const cell=p=>!p?'<span aria-label="Fuera del once">·</span>':(p.captain?'<small>C ×'+number(p.mult)+'</small>':'')+
+    (p.pending?'<span aria-label="'+p.pending+'">—</span>':score(p));
+  return `<table class="dc-matrix"><thead><tr><th>Jugador</th>${columns.map(k=>'<th>'+({balanced:'Mat.',review:'IA'}[k]||labels[k])+'</th>').join('')}</tr></thead>
+    <tbody>${rows.map(({p,changed})=>`<tr class="${changed?'dc-delta':''}"><th scope="row">${escape(p.person.displayName)}</th>${columns.map(k=>'<td>'+cell(data[k].players.find(q=>q.id===p.id))+'</td>').join('')}</tr>`).join('')}
+    <tr><th>Total</th>${columns.map(k=>'<td>'+value(data[k])+'</td>').join('')}</tr></tbody></table>
+    <small>— Pendiente &nbsp; · &nbsp; Fuera del once<br>El capitán ya incluye el bono.</small>`;
 }
-export function view({days,id,metric,day,choice,escape,portrait,next}){
+function details(day,choice,keys,escape,portrait,mode){
+  const data=day.teams,options=[...keys,'safe','bold'].filter(k=>data[k]);
+  const selected=options.includes(choice)?choice:options[0],current=data[selected];
+  const other=selected==='human'?'balanced':'human',ref=data[other];
+  const note=day.reason?'<p class="dd-note">'+day.reason+'</p>':'';
+  if(!current)return note;
+  const gain=ref?current.total-ref.total:null;
+  const capt=current.captain;
+  const cards=keys.map(k=>`<button type="button" data-xi="${k}" style="--tone:${colors[k]}" aria-pressed="${mode==='field'&&selected===k}" ${data[k]?'':'disabled'}>
+    <b>${labels[k]}</b><strong>${value(data[k])}</strong><small>${data[k]?data[k].rated+'/'+data[k].players.length+' con nota':'Pendiente'}</small></button>`).join('');
+  const tabs={field:'Campo',all:'Comparar',diff:'Diferencias'};
+  const comparable=ref&&current.rated&&ref.rated&&current.players.length===11&&ref.players.length===11;
+  const advantage=comparable?`<div class="dd-tip"><b>${selected==='human'?'Tu once frente al matemático':labels[selected]+' frente a tu once'} · ${signed(gain)} pts</b>
+      <p>${signed(current.base-ref.base)} por la alineación y ${signed(current.bonus-ref.bonus)} por el brazalete.</p></div>`:'';
+  const info=`<small>${current.formation} · ${current.seen?current.starts+'/'+current.seen+' titulares verificados · ':''}${capt?
+    'Capitán '+escape(capt.person.displayName)+' · '+(capt.pending?'×'+number(capt.mult)+' pendiente':number(capt.base)+' × '+number(capt.mult)+' → '+score(capt)+' pts'):'Sin capitán'}</small>`;
+  const comparison=selected==='safe'||selected==='bold'?['human',selected]:keys;
+  return `<div class="dc-live" aria-live="polite">${cards}</div>
+    <small>${day.live?'Provisional':day.reason?'En revisión':'Final'}${Number.isFinite(day.updated)?' · Mister '+time(day.updated)+' · Miami':''}</small>
+    ${note}
+    <div class="dc-metrics dc-tabs" role="group" aria-label="Vista de la jornada">${Object.entries(tabs).map(([k,label])=>`<button type="button" data-display="${k}" aria-pressed="${mode===k}">${label}</button>`).join('')}</div>
+    <label class="dc-options">Ver alineación<select data-dc="team">${options.map(k=>`<option value="${k}" ${k===selected?'selected':''}>${labels[k]} · ${value(data[k])} pts</option>`).join('')}</select></label>
+    ${mode==='field'?info+field(current,ref,escape,portrait)+'<small>El dorado identifica jugadores o capitanes distintos.</small>'+advantage:matrix(data,comparison,mode==='diff',escape)}
+    ${day.frozen?'<p class="dd-note">Acta definitiva · '+time(day.frozen)+' Miami'+(!data.safe||!data.bold?' · Sin acta completa de Conservador y Agresivo.':'')+'</p>':''}`;
+}
+export function view({days,id,metric,day,choice,escape,portrait,next,mode='field'}){
   const keys=mainKeys();
   const {ranking,count}=standings(days,keys,metric);
   const current=days.find(d=>d.day===day)||days.at(-1);
@@ -95,24 +119,24 @@ export function view({days,id,metric,day,choice,escape,portrait,next}){
   const ties=ranking.filter(r=>r.points===ranking[0].points).length;
   const lead=n=>number(n)+(n===1?' punto':' puntos');
   const summary=gap?'Estás a '+lead(gap)+' del primer puesto.':ties>1?'Compartes el primer puesto.':'Lideras por '+lead(ranking[0].points-ranking[1].points)+'.';
-  return `<div class="dc-head"><h3>${cup} El Desafío</h3><small>2026/27 · ${rounds(count)}</small></div>
+  return `<div class="dc-head"><h3>${cup} El Desafío</h3><small>2026/27</small></div>
     <div class="dc-layout"><div>
+    ${current?`<div class="dc-head"><h4>Por jornada</h4><select aria-label="Jornada" data-dc="day">${[...days].reverse().map(d=>`<option value="${d.day}" ${d===current?'selected':''}>J${d.day}${d.excluded?' · Excluida':d.live?' · En curso':d.reason?' · Pendiente':' · Final'}</option>`).join('')}</select></div>
+      ${details(current,choice,keys,escape,portrait,mode)}`:`<div class="dd-tip"><b>${next?'Próximo duelo · J'+next.day:'A la espera de resultados'}</b>
+      <p>Tu once real competirá contra el algoritmo y el Director IA. Las recomendaciones se muestran tras el primer saque y tu once llega con la publicación de Mister.</p></div>`}
+    </div><div>
+    <div class="dc-head"><h4>Acumulado</h4><small>${rounds(count)} computadas</small></div>
     <div class="dc-metrics" role="group" aria-label="Clasificación">${Object.entries(metrics).map(([k,v])=>`<button type="button" data-metric="${k}" aria-pressed="${metric===k}">${v}</button>`).join('')}</div>
     ${podium(ranking,count,id)}
-    ${count?`<p class="dc-status">${summary}</p>`:`<div class="dd-tip"><b>${next?'Próximo duelo · J'+next.day:'A la espera de resultados'}</b>
-      <p>Tu once real competirá contra el algoritmo y el Director IA. Cuenta el último análisis diario guardado antes del primer partido. Tu alineación llega con la publicación de la jornada.</p></div>`}
+    ${count?`<p class="dc-status">${summary}</p>`:'<small>Se suman solo jornadas cerradas y comparables.</small>'}
     ${graph(ranking,count)}
     ${styleBoard(days)}${reviewBoard(days)}
-    </div><div>
-    ${current?`<div class="dc-head"><h4>Por jornada</h4><select aria-label="Jornada" data-dc="day">${[...days].reverse().map(d=>`<option value="${d.day}" ${d===current?'selected':''}>J${d.day}${d.excluded?' · Excluida':d.reason?' · Pendiente':''}</option>`).join('')}</select></div>
-      ${details(current,choice,keys,escape,portrait)}`:''}
     <details class="dc-rules"><summary>Cómo se puntúa</summary>
-      <p>Desde la J17 se suman solo jornadas comparables. El total incluye el once y el bono del capitán una sola vez. Las otras clasificaciones separan esos dos aportes.</p>
-      <p>El capitán real conserva el multiplicador publicado. El algoritmo y el Director IA conservan los multiplicadores del pronóstico. Una ausencia confirmada suma cero. Una nota desconocida queda pendiente.</p>
-      <p>Las jornadas sin pronóstico previo quedan fuera. Los resultados se actualizan con las correcciones publicadas.</p></details>
+      <p>Desde la J17 comparamos tu once de Mister con el matemático equilibrado y el Director IA del acta definitiva anterior al primer partido. Los cambios posteriores no modifican el acta.</p>
+      <p>El capitán real conserva el multiplicador publicado. Las recomendaciones conservan el del acta. Cada bono se suma una sola vez. Una ausencia confirmada suma cero. Una nota desconocida queda pendiente.</p>
+      <p>Cada avance publicado actualiza los puntos provisionales. Solo cuentan para la clasificación los duelos completos y verificados al cierre.</p></details>
     </div></div>`;
 }
-
 async function publicRows(config,table,params,signal){
   const url=new URL(config.url+'/rest/v1/'+table);
   url.search=new URLSearchParams(params);
@@ -122,41 +146,44 @@ async function publicRows(config,table,params,signal){
   if(!Array.isArray(data))throw Error('invalid_history');
   return data;
 }
-export async function mount(host,{signal,config,participant,readChallenge,verify,rows,model,catalog,scoring,calendar,past,escape,portrait}){
+
+export async function mount(host,{signal,config,participant,readChallenge,verify,rows,model,catalog,scoring,calendar,past,escape,portrait,points}){
   if(!document.getElementById('dc-css')){
     const css=document.createElement('link');
-    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=309',import.meta.url).href;
+    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=338',import.meta.url).href;
     document.head.append(css);
   }
   if(!Array.isArray(calendar)||!await verify()||signal.aborted)throw Error('challenge_unavailable');
   const person=participant||{id:1,name:'Ernesto'};
   const now=Date.now(),next=calendar.filter(c=>Date.parse(c.kickoff)>now).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff))[0];
-  const finished=calendar.filter(c=>Date.parse(c.kickoff)<=now);
+  const finished=calendar.filter(c=>c.day>=17&&Date.parse(c.kickoff)<=now);
+  const filters={day:'in.('+finished.map(c=>c.day).join(',')+')'};
+  const official=()=>publicRows(config,'forecast_history_public',{select:'matchday,team,home,away,kickoff_at,status,official_starters',
+    matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>past);
   let records=[];
   if(finished.length){
-    // The public request is identical across member profiles. It carries no
-    // participant identifier, session, live recommendations or private pick.
-    const [history,official]=await Promise.all([
-      participant?publicRows(config,'director_challenge',{select:'participant_id,day,kickoff,frozen_at,squad,plans,daily:daily->pick',order:'day.asc'},signal):readChallenge(signal),
-      finished.length>5?publicRows(config,'forecast_history_public',{select:'matchday,team,home,away,kickoff_at,status,official_starters',
-        matchday:'gte.17',season:'eq.2026-27',status:'eq.evaluated',limit:'500'},signal).catch(()=>past):past
+    [records,past]=await Promise.all([
+      participant?publicRows(config,'director_last_xi',{select:'participant_id,day,kickoff,frozen_at,daily',...filters},signal):
+        readChallenge(signal,'closing'),
+      finished.length>5?official():past
     ]);
-    if(signal.aborted)return;
-    if(!Array.isArray(history))throw Error('missing_challenge');
-    records=history;
-    past=official;
+    if(!Array.isArray(records))throw Error('missing_challenge');
   }
   if(signal.aborted)return;
-  const days=season({participant:person,records,rows,model,catalog,scoring,calendar,past,now});
-  const state={days,id:person.id,next,escape,portrait,metric:'total',day:days.at(-1)?.day,choice:'human'};
+  const evaluate=()=>season({participant:person,records,rows,model,catalog,scoring,calendar,past});
+  const state={days:evaluate(),id:person.id,next,escape,portrait,metric:'total',choice:'human',mode:'field'};
+  state.day=state.days.at(-1)?.day;
   const paint=()=>{host.innerHTML=view(state);};
   paint();
   host.addEventListener('click',e=>{
-    const button=e.target.closest('[data-metric]');
+    const button=e.target.closest('[data-metric],[data-display],[data-xi]');
     if(!button)return;
-    state.metric=button.dataset.metric;
+    if(button.dataset.metric)state.metric=button.dataset.metric;
+    if(button.dataset.display)state.mode=button.dataset.display;
+    if(button.dataset.xi){state.choice=button.dataset.xi;state.mode='field';}
+    const attr=button.dataset.metric?'metric':button.dataset.display?'display':'xi';
     paint();
-    host.querySelector('[data-metric][aria-pressed=true]').focus({preventScroll:true});
+    host.querySelector('[data-'+attr+'][aria-pressed=true]')?.focus({preventScroll:true});
   },{signal});
   host.addEventListener('change',e=>{
     const key=e.target.dataset.dc;
@@ -166,4 +193,45 @@ export async function mount(host,{signal,config,participant,readChallenge,verify
     paint();
     host.querySelector('[data-dc="'+key+'"]').focus({preventScroll:true});
   },{signal});
+
+  // Cache checks are tiny. Rebuild the shared points model only on a new import,
+  // not once per minute. Do not touch the predictions during a refresh.
+  if(!finished.length||!points)return;
+  const doc=host.ownerDocument;
+  let busy=false;
+  const played=new Set(finished.map(c=>c.day));
+  const lastUpdate=()=>Math.max(0,...rows.filter(r=>played.has(r.matchday)).map(r=>Date.parse(r.updated_at)||0));
+  const refresh=async()=>{
+    if(signal.aborted||busy||doc.hidden||!host.isConnected||host.closest('[hidden]'))return;
+    busy=true;
+    try{
+      const [stats,sports]=await Promise.all([
+        publicRows(config,'matchday_stats',{select:'updated_at',published:'eq.true',season:'eq.2026/27',
+          matchday:filters.day,order:'updated_at.desc',limit:'1'},signal),
+        publicRows(config,'director_league_sports',{select:'at:scoring->>at',season:'eq.2026-27',limit:'1'},signal).catch(()=>[])
+      ]);
+      const changed=Date.parse(stats[0]?.updated_at)>lastUpdate();
+      const cards=Date.parse(sports[0]?.at)>(Date.parse(scoring?.at)||0);
+      if(signal.aborted||!(changed||cards)||!await verify())return;
+      const [fresh,packet,history]=await Promise.all([
+        changed?points.readRows({force:true}):rows,
+        cards?publicRows(config,'director_league_sports',{select:'scoring',season:'eq.2026-27',limit:'1'},signal).catch(()=>[]):[],
+        changed?official():past
+      ]);
+      if(signal.aborted||!host.isConnected)return;
+      if(changed){rows=fresh;model=points.snapshot().model;past=history;}
+      if(packet[0]?.scoring?.season==='2026-27')scoring=packet[0].scoring;
+      state.days=evaluate();
+      const expanded=host.querySelector('.dc-rules')?.open;
+      paint();
+      if(expanded)host.querySelector('.dc-rules').open=true;
+    }catch{
+      // A failed poll must not clear the last verified publication.
+    }finally{busy=false;}
+  };
+  const timer=setInterval(refresh,60000);
+  signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+  doc.addEventListener('visibilitychange',refresh,{signal});
+  void refresh();
+  return refresh;
 }

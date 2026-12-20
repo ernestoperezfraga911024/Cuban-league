@@ -3,6 +3,7 @@
 import {prepare,reprice,selectTeam} from './core.mjs';
 import {upcoming} from './round.mjs';
 import {activeBans} from './suspensions.mjs';
+import {coach,coachAvailable,withdrawals} from './coach.mjs';
 import {dailyReview} from './daily.mjs';
 
 function pack(result){
@@ -34,7 +35,12 @@ export function lastXI({day,kickoff,at,data},catalog,bans){
     const result=selectTeam({...base,participantId:id},own);
     const report=dailyReview(result,daily,now);
     const pick=report?.applied||result;
-    return {id,model:pack(result),pick:pack(pick),
+    // Match panel.mjs: both risk styles honor the validated withdrawals.
+    const reference=withdrawals(result,pick).length?pick:result;
+    const styles=coachAvailable(reference)?{
+      safe:pack(coach(reference,'safe',result)),bold:pack(coach(reference,'bold',result))
+    }:{};
+    return {id,model:pack(result),pick:pack(pick),...styles,
       clubs:Object.fromEntries(own.map(p=>[p.id,p.team])),
       info:Object.fromEntries(own.filter(p=>p.person).map(p=>[p.id,[p.person.id,p.probability]]))};
   });
