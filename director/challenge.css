@@ -192,6 +192,8 @@
 }
 @media (prefers-reduced-motion:reduce){
   #playerModal .director .dc-turf .dd-starter{transition:none}
+  /* The global duration rule can start transitions even on inert rows. */
+  #playerModal .director .dc-dual *{transition-property:none!important}
 }
 
 /* Radiografía · misma cancha, sin desmontar los dos onces. */
