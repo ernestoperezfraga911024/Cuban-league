@@ -76,6 +76,104 @@ function verdict(a,b,left,right){
   return margin?(a.total>b.total?left:right)+' +'+fmt(margin)+' pts':'Empate';
 }
 
+// Split each total into a shared subtotal and the decisions that can move the
+// margin. For a shared player with a different armband, only the published
+// bonus is at stake. Do not multiply again (Mister can round or correct it).
+function splitDecisions(a,b){
+  const common=[],picks=[[],[]];
+  let mismatch=false;
+  for(const p of a.players){
+    const q=player(b,p.id);
+    if(!q){picks[0].push({p,value:points(p)});continue;}
+    if(p.base!==q.base)mismatch=true;
+    const bonusOnly=changed(p,q)||p.extra!==q.extra;
+    common.push(bonusOnly?p.base:points(p));
+    if(bonusOnly){
+      if(p.captain)picks[0].push({p,value:p.extra,bonus:true});
+      if(q.captain)picks[1].push({p:q,value:q.extra,bonus:true});
+    }
+  }
+  for(const p of b.players)if(!player(a,p.id))picks[1].push({p,value:points(p)});
+  for(const list of picks)list.sort((l,r)=>Number(r.p.captain)-Number(l.p.captain));
+  return {common,picks,mismatch};
+}
+function subtotal(values){
+  const rated=values.filter(Number.isFinite);
+  if(values.length&&!rated.length)return '—';
+  const n=rated.reduce((sum,v)=>sum+v,0);
+  return fmt(n)+(Math.abs(n)===1?' pt':' pts');
+}
+function decisionPick({p,value,bonus}, {escape,portrait}){
+  const name=escape(p.person.displayName);
+  const role=p.captain?(bonus?'Bono':'Capitán')+' ×'+fmt(p.mult):'';
+  const score=p.pending||(bonus&&value>0?'+':'')+fmt(value);
+  return `<div class="dc-choice" data-choice="${escape(p.id)}" data-position="${p.position}">
+    <span class="dd-kit">${portrait(p)}${p.captain?'<b class="dd-armband">C</b>':''}</span>
+    <b>${name}</b>${role?'<small>'+role+'</small>':''}
+    <strong class="${p.pending?'dc-unrated':value<0?'dc-negative':''}">${score}</strong>
+  </div>`;
+}
+function radiograph(day,ids,helpers){
+  const [a,b]=ids.map(k=>day.teams[k]),names=ids.map(k=>helpers.labels[k]);
+  const {common,picks,mismatch}=splitDecisions(a,b);
+  const count=Math.max(...picks.map(list=>list.length));
+  const rated=common.filter(Number.isFinite).length;
+  const shared=!common.length?'Sin jugadores en común':common.length+' en común';
+  const sharedPts=common.length&&!mismatch?(rated?subtotal(common)+' por lado':'Sin notas en común'):'';
+  const incomplete=day.reason||[a,b].some(t=>t.rated<11);
+  const status=day.excluded?'Excluida':day.live?'Provisional':incomplete?'En revisión':'Final';
+  const result=mismatch?'Notas comunes en revisión':status+' · '+verdict(a,b,...names);
+  return `<section class="dc-xray" aria-label="Radiografía de las decisiones">
+    <div class="dc-x-head">
+      <b>Radiografía de las decisiones</b>
+      <span>${shared}${sharedPts?' · '+sharedPts:''}</span>
+      ${!mismatch&&rated<common.length?'<small>'+rated+' de '+common.length+' con nota</small>':''}
+    </div>
+    ${count?`<div class="dc-x-duo${count>2?' dc-x-compact':''}" ${count>2?'tabindex="0" role="group" aria-label="Elecciones distintas"':''}>
+      ${picks.map((list,i)=>`<div class="dc-side-${i?'second':'first'}">
+        <b>${names[i]}</b>
+        ${list.map(p=>decisionPick(p,helpers)).join('')||'<small>Sin cambios</small>'}
+      </div>`).join('')}
+    </div>
+    <div class="dc-x-sums">${picks.map(list=>'<strong>'+subtotal(list.map(p=>p.value))+'</strong>').join('')}</div>
+    ${picks.some(list=>list.some(p=>p.bonus))?'<small>Si el capitán está en ambos onces, solo se compara su bono.</small>':''}`:
+    '<div class="dc-x-equal">Coinciden todas las decisiones.</div>'}
+    <div class="dc-x-result" role="status">${result}</div>
+    <button type="button" data-decisions="close">Volver al campo</button>
+  </section>`;
+}
+
+// Leave the actual lineups in place, including the original photo fallbacks.
+// The animation only runs on a deliberate tap, never on a score refresh.
+export function showDecisions(host,day,helpers,open,animate=false){
+  const turf=host.querySelector('.dc-dual');
+  if(!turf)return;
+  const ids=[...host.querySelectorAll('.dc-side select')].map(s=>s.value);
+  turf.classList.toggle('dc-scanning',open&&animate);
+  turf.classList.toggle('dc-comparing',open);
+  for(const element of turf.querySelectorAll('.dc-half,.dc-mid'))element.toggleAttribute('inert',open);
+  turf.querySelector('.dc-xray')?.remove();
+  if(!open)return;
+  turf.insertAdjacentHTML('beforeend',radiograph(day,ids,helpers));
+  const win=host.ownerDocument.defaultView;
+  if(!animate||!turf.animate||win.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const moves=[];
+  turf.querySelectorAll('.dc-x-duo>div').forEach((column,i)=>{
+    const origin=turf.querySelectorAll('.dc-half')[i];
+    const starters=[...origin.querySelectorAll('.dd-starter')];
+    for(const pick of column.querySelectorAll('.dc-choice')){
+      const source=starters.find(s=>s.dataset.focusPlayer===pick.dataset.choice);
+      const face=pick.querySelector('.dd-kit');
+      const from=source.querySelector('.dd-kit').getBoundingClientRect(),to=face.getBoundingClientRect();
+      if(!from.width||!to.width)continue;
+      const x=from.left-to.left+(from.width-to.width)/2,y=from.top-to.top+(from.height-to.height)/2;
+      moves.push({face,transform:`translate(${x}px,${y}px) scale(${from.width/to.width})`});
+    }
+  });
+  for(const {face,transform} of moves)face.animate([{transform},{transform:'none'}],
+    {duration:510,delay:680,fill:'backwards',easing:'cubic-bezier(.25,.75,.24,1)'});
+}
+
 export function versus(teams,options,pair,helpers){
   const {labels,escape}=helpers;
   const left=options.includes(pair[0])?pair[0]:options[0];
@@ -97,7 +195,13 @@ export function versus(teams,options,pair,helpers){
       <div class="dc-half dc-side-first" role="group" aria-label="${labels[left]} · ${a.formation}">
         ${caption(a,labels[left])}${rows(a,b,helpers,0)}
       </div>
-      <div class="dc-mid"><span>${overlap}</span></div>
+      <div class="dc-mid"><span>${overlap}</span>
+        <button type="button" data-decisions="open">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 7V4Q2 2 4 2H7M13 2H16Q18 2 18 4V7M18 13V16Q18 18 16 18H13M7 18H4Q2 18 2 16V13M1 10H19"/>
+          </svg>Ver decisiones
+        </button>
+      </div>
       <div class="dc-half dc-side-second" role="group" aria-label="${labels[right]} · ${b.formation}">
         ${caption(b,labels[right])}${rows(b,a,helpers,1)}
       </div>
