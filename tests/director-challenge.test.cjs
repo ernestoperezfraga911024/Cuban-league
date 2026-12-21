@@ -5,6 +5,7 @@ const {build}=require('../player-points.js');
 const {captainAdjustment}=require('../scripts/director-report.cjs');
 const {season,standings,mainKeys,styleKeys,impact}=require('../director/challenge-score.mjs');
 const {view,mount}=require('../director/challenge.mjs');
+const {showDecisions}=require('../director/challenge-pitch.mjs');
 const {freeze}=require('../scripts/director-challenge.cjs');
 const {bestXI,reprice}=require('../director/core.mjs');
 const roles=['PT','DF','DF','DF','MC','MC','MC','MC','MC','DL','DL'];
@@ -135,19 +136,37 @@ test('la vista pública compara tres equipos con el pronóstico de ese participa
   host.querySelector('[data-focus-player="1"]').click();
   assert.equal(host.querySelectorAll('.dc-half [aria-pressed=true]').length,2);
   assert.ok(!host.querySelector('[onerror]'));
+  const scan=()=>host.querySelector('[data-decisions=open]').click();
+  scan();
+  assert.ok(host.querySelector('.dc-scanning'));
+  assert.equal(host.querySelectorAll('.dc-half[inert]').length,2);
+  assert.ok(!host.querySelector('.dc-readout,[onerror]'));
+  assert.equal(w.document.activeElement.dataset.decisions,'close');
+  const photo=w.document.createElement('img');
+  host.querySelector('.dc-choice .dd-kit').prepend(photo);
+  photo.dispatchEvent(new w.Event('error'));
+  assert.equal(host.querySelector('.dc-choice .dd-kit').firstElementChild.textContent,'PT');
+  w.document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  assert.equal(w.document.activeElement.dataset.decisions,'open');
+  assert.ok(!host.querySelector('.dc-xray,.dc-half[inert]'));
   host.querySelector('[data-focus-player="12"] .dc-rating').click();
   assert.equal(host.querySelectorAll('.dc-half [aria-pressed=true]').length,1);
   assert.match(host.querySelector('.dc-readout').textContent,/Fuera del once.*7 ×3 = 21 pts/);
   host.querySelector('.dc-readout').click();
   assert.ok(!host.querySelector('.dc-looking'));
+  scan();
   choose('first','balanced');
   assert.deepEqual(pair(),['balanced','review']);
   assert.match(host.querySelector('.dc-outcome').textContent,/Director IA \+16 pts/);
+  assert.match(host.querySelector('.dc-x-result').textContent,/Director IA \+16 pts/);
+  assert.equal(host.querySelectorAll('.dc-scanning').length,0);
   choose('second','balanced');
   assert.deepEqual(pair(),['review','balanced']);
   choose('first','safe');
   assert.match(host.querySelector('.dc-mid').textContent,/Mismo once y capitán/);
   assert.equal(host.querySelectorAll('.dc-diff').length,0);
+  assert.ok(host.querySelector('.dc-x-equal'));
+  host.querySelector('[data-decisions=close]').click();
   const missing=w.document.createElement('img');
   host.querySelector('.dd-kit').prepend(missing);
   missing.dispatchEvent(new w.Event('error'));
@@ -296,7 +315,7 @@ test('perfil privado refresca una publicación sin volver a pedir el acta ni cam
   updated[0].points++;updated[0].lineup[2].displayed_points++;
   const refresh=await mount(host,{...a,participant:undefined,signal:task.signal,verify:()=>true,portrait:()=>'',escape:esc,
     config:{url:'https://example.org'},readChallenge:async(signal,key)=>{assert.equal(key,'closing');n++;return a.records;},
-    points:{readRows:async({force})=>{assert.ok(force);reads++;return updated;},snapshot:()=>({model:build({rows:updated,catalog,participants:[a.participant],captainAdjustment})})}});
+    points:{readRows:async({force})=>{assert.ok(force);reads++;return structuredClone(updated);},snapshot:()=>({model:build({rows:updated,catalog,participants:[a.participant],captainAdjustment})})}});
   await new Promise(resolve=>setImmediate(resolve));
   host.querySelector('[data-xi=review]').click();
   host.querySelector('[data-display=diff]').click();
@@ -307,5 +326,65 @@ test('perfil privado refresca una publicación sin volver a pedir el acta ni cam
   assert.equal(host.querySelector('[data-dc=team]').value,'review');
   assert.ok(host.querySelector('.dc-matrix'));
   assert.equal(n,1);assert.equal(reads,1);
-  task.abort();await refresh();assert.equal(reads,1);
+  host.querySelector('[data-display=duel]').click();
+  host.querySelector('[data-decisions=open]').click();
+  assert.equal(host.querySelector('.dc-x-sums strong').textContent,'0 pts');
+  const corrected=structuredClone(updated[0]);
+  corrected.lineup[10].displayed_points+=2;corrected.points+=2;
+  stamp=corrected.updated_at='2026-12-21T14:00Z';
+  updated[0]=corrected;
+  await refresh();
+  assert.equal(host.querySelector('.dc-x-sums strong').textContent,'2 pts');
+  assert.equal(host.querySelector('.dc-x-result').textContent,'Provisional · Director IA +19 pts');
+  assert.ok(!host.querySelector('.dc-scanning'));
+  assert.equal(w.document.activeElement.dataset.decisions,'close');
+  assert.equal(n,1);assert.equal(reads,2);
+  task.abort();await refresh();assert.equal(reads,2);
+});
+
+function compareDecisions(data,pair=['human','review']){
+  const days=season(data),helpers={escape:esc,portrait:()=>'',labels:{human:'Tú',review:'Director IA',balanced:'Matemático'}};
+  const root=JSDOM.fragment(view({days,id:data.participant.id,metric:'total',...helpers,pair}));
+  showDecisions(root,days[0],helpers,true);
+  const panel=root.querySelector('.dc-xray');
+  return {
+    common:panel.querySelector('.dc-x-head').textContent,
+    picks:[...panel.querySelectorAll('.dc-choice')].map(e=>[e.dataset.choice,e.querySelector('strong').textContent]),
+    sums:[...panel.querySelectorAll('.dc-x-sums strong')].map(e=>e.textContent),
+    result:panel.querySelector('.dc-x-result').textContent
+  };
+}
+
+test('la radiografía separa las bases comunes del bono real, con negativos y redondeos, para los 19 perfiles',()=>{
+  for(let id=1;id<=19;id++){
+    const a=input(id);
+    const diff=compareDecisions(a);
+    assert.match(diff.common,/10 en común · 20 pts por lado/);
+    assert.deepEqual(diff.picks,[['1','-2'],['11','2'],['12','21']]);
+    assert.deepEqual(diff.sums,['0 pts','21 pts']);
+    assert.equal(diff.result,'Final · Director IA +21 pts');
+  }
+  const armbands=compareDecisions(input(),['balanced','human']);
+  assert.match(armbands.common,/11 en común · 22 pts por lado/);
+  assert.deepEqual(armbands.picks,[['2','+3'],['1','-2']]);
+  assert.deepEqual(armbands.sums,['3 pts','-2 pts']);
+  assert.equal(armbands.result,'Final · Matemático +5 pts');
+});
+
+test('una nota pendiente no es cero y las correcciones llegan a la radiografía sin cambiar el acta',()=>{
+  const a=input(),daily=a.records[0].daily;
+  daily.pick.captain='1';
+  a.rows[0].has_postponed_matches=true;
+  a.scoring.cards[12]='17:u:50';
+  const diff=compareDecisions(a);
+  assert.match(diff.common,/10 en común · 18 pts por lado/);
+  assert.deepEqual(diff.sums,['2 pts','—']);
+  assert.deepEqual(diff.picks,[['11','2'],['12','Sin nota']]);
+  assert.match(diff.result,/Provisional/);
+  a.scoring.cards[12]='17:x:50';
+  assert.deepEqual(compareDecisions(a).sums,['2 pts','0 pts']);
+  a.scoring.cards[12]='17:6s:50';
+  assert.equal(compareDecisions(a).result,'Provisional · Director IA +4 pts');
+  daily.pick.xi.splice(2,1);
+  assert.match(compareDecisions(a).result,/vacantes/);
 });

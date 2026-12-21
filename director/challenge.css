@@ -69,7 +69,7 @@
 }
 #playerModal .director .dc-side{display:grid;justify-items:stretch;align-content:center;min-width:0;padding:0 2px 9px}
 #playerModal .director .dc-side .dc-picker{
-  position:relative;display:flex;gap:7px;align-items:center;justify-content:center;
+  position:relative;display:flex;gap:7px;align-items:center;justify-content:center;overflow:hidden;
   min-height:42px;color:var(--dc-team);font-size:clamp(12px,3.6cqi,15px);cursor:pointer
 }
 #playerModal .director .dc-picker:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
@@ -193,3 +193,107 @@
 @media (prefers-reduced-motion:reduce){
   #playerModal .director .dc-turf .dd-starter{transition:none}
 }
+
+/* Radiografía · misma cancha, sin desmontar los dos onces. */
+#playerModal .director .dc-dual .dc-mid{flex-direction:column;gap:5px;padding:6px 0}
+#playerModal .director .dc-mid [data-decisions],
+#playerModal .director .dc-xray [data-decisions]{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:6px 17px;border:1px solid #bcffe4a8;border-radius:28px;
+  background:linear-gradient(115deg,#acffdc,#91edcf 56%,#cdd7ff);color:#072d26;
+  font-size:13px;font-weight:800;line-height:1.25;box-shadow:0 3px 13px #021f2099
+}
+#playerModal .director .dc-mid [data-decisions]:active{transform:scale(.97)}
+#playerModal .director .dc-dual:is(.dc-looking,.dc-comparing) .dc-mid{visibility:hidden}
+#playerModal .director .dc-dual.dc-comparing~:is(.dc-key,.dc-picks,.dc-hint){display:none}
+#playerModal .director .dc-comparing .dc-half{opacity:.11}
+#playerModal .director .dc-xray{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:clamp(12px,4cqi,22px);padding:18px 4%;
+  background:linear-gradient(90deg,#04251ee8,#031c1bcc 49%,#111d32e8);
+  color:#fbfffa;text-align:center;line-height:1.25
+}
+#playerModal .director .dc-x-head{display:grid;gap:6px}
+#playerModal .director .dc-x-head b{font-size:clamp(15px,4.6cqi,22px);letter-spacing:-.03em}
+#playerModal .director .dc-x-head span{color:#d5ebe3;font-size:clamp(12px,3.5cqi,15px)}
+#playerModal .director .dc-xray small{font-size:12px;color:#c4d7d3;line-height:1.25}
+#playerModal .director .dc-x-duo,#playerModal .director .dc-x-sums{
+  width:min(100%,580px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+}
+#playerModal .director .dc-x-duo{min-height:0}
+#playerModal .director .dc-x-duo>div{
+  min-width:0;display:flex;flex-direction:column;align-items:center;gap:15px;
+  background:radial-gradient(ellipse at 50% 42%,#36f4a915,transparent 72%)
+}
+#playerModal .director .dc-x-duo>div+div{
+  border-left:1px solid #cdffe235;background:radial-gradient(ellipse at 50% 42%,#8b79ff26,transparent 72%)
+}
+#playerModal .director .dc-x-duo>div>b{font-size:clamp(14px,4.2cqi,18px);color:var(--dc-team)}
+#playerModal .director .dc-choice{
+  display:flex;flex-direction:column;align-items:center;min-width:0;width:96%;
+  font-size:clamp(13px,3.8cqi,16px);gap:4px
+}
+#playerModal .director .dc-choice .dd-kit{
+  width:clamp(44px,14cqi,64px);height:auto;margin:6px 0;
+  box-shadow:0 0 0 2px #04211d,0 0 0 4px var(--dc-team),0 0 23px -4px var(--dc-team)
+}
+#playerModal .director .dc-choice .dd-kit:after{
+  content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid var(--dc-team);
+  border-inline-color:transparent;transform:rotate(-35deg)
+}
+#playerModal .director .dc-choice>b{max-width:100%;text-wrap:balance}
+#playerModal .director .dc-choice small{color:var(--dc-gold)}
+#playerModal .director .dc-choice strong{
+  border-radius:9px;background:var(--dc-team);color:#08271e;font-size:clamp(16px,4.6cqi,20px);
+  min-width:42px;padding:2px 8px;line-height:1.25;white-space:nowrap
+}
+#playerModal .director .dc-choice .dc-negative{background:#ffafa5;color:#471d16}
+#playerModal .director .dc-choice .dc-unrated{font-size:12px;padding:4px 8px;color:#e0eeec;background:#def9ff16;border:1px solid #e7fff94d}
+#playerModal .director .dc-x-sums{
+  padding-top:10px;border-top:1px solid #dbfff83d;letter-spacing:-.035em;
+  font-size:clamp(19px,5.7cqi,27px);color:var(--dc-a)
+}
+#playerModal .director .dc-x-sums strong+strong{color:var(--dc-b)}
+#playerModal .director .dc-x-result{font-weight:800;font-size:clamp(13px,3.7cqi,16px);color:#ffe19e}
+#playerModal .director .dc-x-equal{color:var(--dc-a);padding:24px 0;font-weight:700}
+#playerModal .director .dc-xray [data-decisions]{background:#08291fc9;color:#ebfff5;border-color:#c6ffdd69}
+#playerModal .director .dc-x-compact{overflow:auto;overscroll-behavior:contain;padding:4px 0;scrollbar-width:thin}
+#playerModal .director .dc-x-compact>div{gap:8px}
+#playerModal .director .dc-x-compact .dc-choice{
+  display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:center;align-content:center;
+  font-size:12px;gap:2px;padding:5px 0;border-top:1px solid #d6fff321
+}
+#playerModal .director .dc-x-compact .dc-choice .dd-kit{grid-row:1/4;width:clamp(28px,8cqi,40px);margin:7px 9px}
+#playerModal .director .dc-x-compact .dc-choice .dd-armband{height:14px;width:14px;font-size:10px}
+#playerModal .director .dc-x-compact .dc-choice strong{font-size:13px}
+#playerModal .director .dc-x-compact .dc-choice .dc-unrated{font-size:11px;white-space:normal;padding:3px 4px}
+
+@container(min-width:720px){
+  #playerModal .director .dc-dual .dc-mid{bottom:0;flex-direction:column-reverse;justify-content:space-between;pointer-events:none;padding:3px 0 16px}
+  #playerModal .director .dc-dual .dc-mid button{pointer-events:auto}
+  #playerModal .director .dc-xray{gap:11px;padding-block:13px}
+  #playerModal .director .dc-x-duo>div{gap:9px}
+  #playerModal .director .dc-choice{font-size:14px;gap:3px}
+  #playerModal .director .dc-choice .dd-kit{width:46px}
+  #playerModal .director .dc-x-duo .dc-choice strong{font-size:15px}
+  #playerModal .director .dc-x-duo .dc-choice .dc-unrated{font-size:12px}
+  #playerModal .director .dc-x-sums{font-size:22px;padding-top:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #playerModal .director .dc-scanning:after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(transparent 45%,#64ffc941 49%,#c4ffed 50%,#72ffd355 50.3%,transparent 54%);
+    animation:dc-scan .74s ease-in-out both
+  }
+  #playerModal .director .dc-scanning .dc-half{animation:dc-dim .28s .52s both}
+  #playerModal .director .dc-scanning .dd-starter:not(.dc-diff){animation:dc-dim .3s .09s both}
+  #playerModal .director .dc-scanning .dc-diff .dd-kit{box-shadow:0 0 0 2px var(--dc-team),0 0 19px var(--dc-team)}
+  #playerModal .director .dc-scanning .dc-xray{animation:dc-reveal .26s .55s both}
+  #playerModal .director .dc-scanning .dc-choice .dd-kit:after{animation:dc-orbit 1.2s .68s both}
+  #playerModal .director .dc-scanning :is(.dc-x-head,.dc-x-duo>div>b,.dc-choice>b,.dc-choice small,.dc-choice strong,.dc-x-equal){animation:dc-reveal .26s .98s both}
+  #playerModal .director .dc-scanning .dc-xray>:is(.dc-x-sums,.dc-x-result,small){animation:dc-reveal .32s 1.13s both}
+}
+@keyframes dc-scan{from{transform:translateY(-55%)}to{transform:translateY(55%)}}
+@keyframes dc-dim{from{opacity:1}to{opacity:.11}}
+@keyframes dc-reveal{from{opacity:0}to{opacity:1}}
+@keyframes dc-orbit{from{transform:rotate(-325deg)}to{transform:rotate(-35deg)}}

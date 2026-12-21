@@ -1,4 +1,4 @@
-import {singlePitch,versus,spotlight} from './challenge-pitch.mjs?v=340';
+import {singlePitch,versus,spotlight,showDecisions} from './challenge-pitch.mjs?v=342';
 import {season,standings,mainKeys,styleKeys,impact} from './challenge-score.mjs?v=338';
 import {styles} from './coach.mjs?v=288';
 
@@ -142,7 +142,7 @@ async function publicRows(config,table,params,signal){
 export async function mount(host,{signal,config,participant,readChallenge,verify,rows,model,catalog,scoring,calendar,past,escape,portrait,points}){
   if(!document.getElementById('dc-css')){
     const css=document.createElement('link');
-    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=340',import.meta.url).href;
+    css.id='dc-css';css.rel='stylesheet';css.href=new URL('./challenge.css?v=342',import.meta.url).href;
     document.head.append(css);
   }
   if(!Array.isArray(calendar)||!await verify()||signal.aborted)throw Error('challenge_unavailable');
@@ -169,29 +169,47 @@ export async function mount(host,{signal,config,participant,readChallenge,verify
     state.player=id;
     if(id||host.querySelector('.dc-looking'))spotlight(host,state.days.find(d=>d.day===state.day)?.teams||{},id,labels);
   };
+  const decisions=(open,userAction=false)=>{
+    state.decisions=open&&!!host.querySelector('.dc-dual');
+    showDecisions(host,state.days.find(d=>d.day===state.day),{labels,escape,portrait},state.decisions,userAction);
+    if(userAction)host.querySelector(state.decisions?'[data-decisions=close]':'[data-decisions=open]')?.focus({preventScroll:true});
+  };
   const paint=()=>{
+    const restore=host.ownerDocument.activeElement?.matches('[data-decisions=close]')&&host.contains(host.ownerDocument.activeElement);
     host.innerHTML=view(state);
-    if(state.player)inspect(state.player);
+    if(state.decisions){
+      decisions(true);
+      if(restore)host.querySelector('[data-decisions=close]')?.focus({preventScroll:true});
+    }else if(state.player)inspect(state.player);
   };
   host.addEventListener('error',e=>{
     const img=e.target;
     if(img.matches?.('.dc-turf .dd-kit>img:first-child')){
       const role=host.ownerDocument.createElement('span');
-      role.textContent=img.closest('.dc-rank').dataset.position;
+      role.textContent=img.closest('[data-position]').dataset.position;
       img.replaceWith(role);
     }
   },{signal,capture:true});
   paint();
   host.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||!state.player)return;
+    if(e.key!=='Escape'||(!state.player&&!state.decisions))return;
     e.preventDefault();e.stopPropagation();
+    if(state.decisions){decisions(false,true);return;}
     host.querySelector('.dd-starter[aria-pressed=true]')?.focus({preventScroll:true});
     inspect(null);
   },{signal});
   host.addEventListener('click',e=>{
+    const action=e.target.closest('[data-decisions]');
+    if(action){
+      e.stopPropagation();
+      inspect(null);
+      decisions(action.dataset.decisions==='open',true);
+      return;
+    }
     const target=e.target.closest('[data-focus-player]');
     if(target){
       e.stopPropagation();
+      if(state.decisions)return;
       const id=target.dataset.focusPlayer;
       inspect(state.player===id?null:id);
       return;
@@ -199,7 +217,7 @@ export async function mount(host,{signal,config,participant,readChallenge,verify
     const button=e.target.closest('[data-metric],[data-display],[data-xi]');
     if(!button)return;
     e.stopPropagation();
-    if(!button.dataset.metric)state.player=null;
+    if(!button.dataset.metric){state.player=null;state.decisions=false;}
     if(button.dataset.metric)state.metric=button.dataset.metric;
     if(button.dataset.display)state.mode=button.dataset.display;
     if(button.dataset.xi){state.choice=button.dataset.xi;state.mode='field';}
