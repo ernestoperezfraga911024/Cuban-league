@@ -192,3 +192,51 @@ test('scoped responsive CSS parses and public script/style versions match offlin
     const ref=`${file}?v=${version}`;assert.ok(read('index.html').includes(ref));assert.ok(read('sw.js').includes(ref));
   }
 });
+
+function withWinter(t){
+  const dialog=t.d.getElementById('winterAward'),video=dialog.querySelector('video');
+  video.play=async()=>video.onplaying();
+  video.pause=()=>{};
+  video.load=()=>{};
+  t.w.eval(read('winter-award.js'));
+  const show=(points=1154,second=1029)=>t.w.CubanWinterAward.update('2026/27',
+    {year:'2026',matchday:17,name:'Yovany R9',points},()=>[{}, {name:'Ernesto',points:second}]);
+  return {dialog,video,show,replay:t.d.getElementById('winterReplay')};
+}
+
+test('winter film requires matching official results, loads on demand and replays per viewer',()=>{
+  const t=setup();try{
+    const {dialog,video,replay,show}=withWinter(t);
+    t.w.CubanWinterAward.update('2026/27',null);
+    show(1153);show(1154,1028);t.run();
+    assert.ok(replay.hidden);assert.equal(video.hasAttribute('src'),false);
+    show();t.run();assert.ok(dialog.open);assert.ok(video.muted);
+    assert.equal(video.getAttribute('src'),'invierno-2026.mp4');
+    t.d.getElementById('winterSound').click();assert.equal(video.muted,false);
+    video.onended();show();t.run();assert.equal(dialog.open,false);
+    replay.click();assert.ok(dialog.open);t.d.getElementById('winterClose').click();
+    t.profile(8);t.run();assert.ok(dialog.open);
+    show(1155);assert.equal(dialog.open,false);assert.ok(replay.hidden);
+  }finally{t.close();}
+});
+test('winter replay waits for other dialogs and is available with reduced motion',()=>{
+  const t=setup({reduced:true});try{
+    const {dialog,replay,show}=withWinter(t);
+    show();t.run();assert.equal(dialog.open,false);assert.equal(replay.hidden,false);
+    t.dialog.open=true;replay.click();t.run();assert.equal(dialog.open,false);
+    t.dialog.open=false;t.run();assert.equal(dialog.open,true);
+  }finally{t.close();}
+});
+test('winter deep link plays once per link visit and the PWA leaves media range requests alone',()=>{
+  const t=setup({query:'?celebracion=invierno'});try{
+    t.w.localStorage.setItem('cuban-winter-2026-v1:1','1');
+    const {dialog,video,show}=withWinter(t);
+    show();t.run();assert.ok(dialog.open);video.onended();show();t.run();assert.equal(dialog.open,false);
+    const sw=read('sw.js');
+    assert.ok(!sw.slice(0,sw.indexOf("self.addEventListener('fetch'")).includes('invierno-2026.mp4'));
+    assert.ok(sw.includes("endsWith('/invierno-2026.mp4')) return;"));
+    for(const file of ['winter-award.js','winter-award.css']){
+      const ref=file+'?v=343-20261222';assert.ok(sw.includes(ref)&&read('index.html').includes(ref));
+    }
+  }finally{t.close();}
+});

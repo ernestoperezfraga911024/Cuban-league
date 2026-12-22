@@ -167,6 +167,7 @@
 <script src="forecast-history.js?v=331-20261218-eficacia" defer></script>
 <link rel="stylesheet" href="league-motion.css?v=197-20261102-smooth-tabs">
 <link rel="stylesheet" href="viewer-profile.css?v=219-20261113">
+<link rel="stylesheet" href="winter-award.css?v=343-20261222">
 <link rel="stylesheet" href="month-award.css?v=262-20261202-award-floating">
 <script src="second-division-core.js?v=190-20261022" defer></script>
 <script src="second-division.js?v=190-20261022" defer></script>
@@ -617,6 +618,11 @@
 <section id="history" class="page">
 <div class="archive-heading"><h2>Historia</h2><span id="archivePeriod"></span></div>
 
+<button type="button" id="winterReplay" aria-haspopup="dialog" aria-label="Volver a ver la celebración de Yovany R9, campeón de invierno 2026/27" hidden>
+  <img src="team-08.png" alt="" width="44" height="44" loading="lazy">
+  <span><strong>Campeón de invierno</strong><small>Yovany R9 · 2026/27 · 14 s</small></span>
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>
+</button>
 <div class="history-hub-nav" role="tablist" aria-label="Secciones de Historia">
   <button type="button" id="historyHubSeasons" class="history-hub-tab" role="tab" aria-selected="false" aria-controls="historyViewSeasons" data-history-view="seasons">
     <span class="history-hub-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg></span>
@@ -1161,6 +1167,16 @@
     <button type="button" id="nativeInstall" class="install-primary" hidden>Instalar ahora</button>
   </div>
 </div>
+<dialog id="winterAward" aria-label="Campeón de invierno 2026/27" aria-describedby="winterDescription">
+  <span id="winterDescription" class="sr-only">Yovany R9, líder desde la jornada 2 hasta la 17, con 1.154 puntos y 125 de ventaja sobre Ernesto.</span>
+  <video playsinline muted preload="none" width="1080" height="1920" aria-label="Celebración del campeón de invierno"></video>
+  <div id="winterStatus" role="status"></div>
+  <div class="winter-controls">
+    <button id="winterSound" type="button">Activar sonido</button>
+    <button id="winterPlay" type="button">Reproducir</button>
+    <button id="winterClose" type="button" autofocus>Cerrar</button>
+  </div>
+</dialog>
 <dialog id="monthAwardDialog" class="month-award" aria-labelledby="monthAwardTitle" aria-describedby="monthAwardMonth">
   <button id="monthAwardClose" type="button" class="month-award-close" aria-label="Cerrar celebración">×</button>
   <div class="month-award-stage">
@@ -1200,6 +1216,6 @@
   </div>
 </div>
 <footer><p>Cuban League · Registro histórico oficial</p></footer>
-<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=306-20261216-jornadas"></script><script src="club-stats.js?v=306-20261216-jornadas"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="league-roster.js?v=263-20261204-primera"></script><script src="app.js?v=338-20261220-desafio"></script></body></html>
+<script src="supabase-config.js?v=161-20260902"></script><script src="player-points.js?v=255-20261119-clause-income"></script><script src="player-catalog.js?v=168-20260905-mister-catalog-audit"></script><script src="matchday-general.js?v=306-20261216-jornadas"></script><script src="club-stats.js?v=306-20261216-jornadas"></script><script src="site-analytics.js?v=219-20261113"></script><script src="viewer-profile.js?v=259-20261202-month-award"></script><script src="install-welcome.js?v=229-20261114"></script><script src="ideal-xi.js?v=246-20261118-ideal-xi"></script><script src="winter-award.js?v=343-20261222"></script><script src="month-award.js?v=262-20261202-award-floating"></script><script src="league-roster.js?v=263-20261204-primera"></script><script src="app.js?v=338-20261220-desafio"></script></body></html>
 
 
