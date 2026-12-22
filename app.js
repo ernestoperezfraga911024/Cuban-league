@@ -7621,6 +7621,7 @@ function syncPublishedData(){
     if(previousStatus!==LIVE_STATS_STATUS){renderCompetitionCalendar();renderMatchdayGeneral();}
     if(!liveStatsResult.synced)return;
     const milestonesChanged=await syncAchievementMilestones({render:false});
+    window.CubanWinterAward?.update(DATA.currentSeason,winterAchievementAwards().at(-1),cumulativeStandings);
     updatePlayerMonthCelebration();
     if((liveStatsChanged||milestonesChanged)&&PROFILE_SEASON_STATE&&!$('playerModal')?.hidden){
       refreshOpenProfileCurrentSummary();

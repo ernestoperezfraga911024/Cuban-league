@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v342-radiografia';
+const CACHE_NAME = 'cuban-league-v343-invierno';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,6 +14,8 @@ const APP_SHELL = [
   './editorial-ui.js?v=176-20261015',
   './league-roster.js?v=263-20261204-primera',
   './app.js?v=338-20261220-desafio',
+  './winter-award.js?v=343-20261222',
+  './winter-award.css?v=343-20261222',
   './month-award.js?v=262-20261202-award-floating',
   './month-award.css?v=262-20261202-award-floating',
   './award-crest-ernesto.png',
@@ -195,6 +197,9 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Let the browser handle the film directly, including Safari's byte ranges.
+  if (url.pathname.endsWith('/invierno-2026.mp4')) return;
 
   if (request.mode === 'navigate') {
     const fallback = url.pathname.endsWith('/admin.html') ? './admin.html' : './index.html';
