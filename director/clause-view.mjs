@@ -1,4 +1,5 @@
-import {clauseWatch,watchStatus} from './clause-watch.mjs?v=346';
+import {clauseWatch,watchStatus} from './clause-watch.mjs?v=347';
+import {stepsFromPurchase} from './clause-steps.mjs?v=347';
 import {num,euro} from './advice.mjs?v=300';
 import {icon} from './views.mjs?v=293';
 
@@ -14,11 +15,20 @@ export function formationText(change,escape){
 const alert=item=>item.risk==='high'||item.risk==='medium';
 const closedNotice='Cláusulas cerradas. Usa estos riesgos y recomendaciones para planificar la próxima apertura.';
 
-function recommendation(item,escape){
+const costText=option=>euro(option.cost)+' o '+option.credits+' créditos';
+
+function recommendation(item,steps,escape){
   const {risk,reference,gap,peers,captain}=item;
+  if(steps?.level===5)return 'Ya tienes la cláusula al máximo.'+
+    (gap>0?' Aún faltarían '+euro(gap)+' para fichar a '+escape(reference.player.name)+'.':'');
   if(alert(item)){
+    if(!steps)return 'Comprueba el máximo en Mister antes de subir la cláusula.';
+    const target=steps.options.find(x=>x.clause>=reference.cost);
+    if(!target)return 'Ni la cláusula máxima cubre el fichaje de '+escape(reference.player.name)+
+      '. Aún faltarían '+euro(reference.cost-steps.max)+'.';
     const action=risk==='high'?'Prioriza subir la cláusula a ':'Valora subir la cláusula a ';
-    return action+euro(reference.cost)+'. Así cubrirías el fichaje de '+escape(reference.player.name)+'.';
+    return action+euro(target.clause)+'. Así cubrirías el fichaje de '+escape(reference.player.name)+
+      '. Coste estimado de la subida · '+costText(target)+'.';
   }
   if(risk==='low'){
     return 'Mantén la cláusula. '+(gap>0?escape(reference.player.name)+' solo cuesta '+price(gap)+' más.':
@@ -29,9 +39,36 @@ function recommendation(item,escape){
     const reason=peer?'Con '+escape(peer.player.name)+' perderías unos '+num(-peer.delta)+
       ' puntos al recalcular '+(captain?'el once y la capitanía.':'el once.'):
       'Ningún relevo por cláusula mantiene el nivel y la seguridad del once.';
-    return 'Prioriza protegerlo. '+reason;
+    return (steps?'Prioriza protegerlo. ':'')+reason;
   }
   return 'Consérvalo y vigila el mercado. Faltan jugadores comparables para justificar una subida.';
+}
+
+function limits(item,steps,escape){
+  const advice='<p class="cw-target"><b>Recomendación</b><br>'+recommendation(item,steps,escape)+'</p>';
+  if(!steps)return advice;
+  const last=steps.options.at(-1);
+  const cap='<b>Máximo · '+euro(steps.max)+'</b>';
+  if(!last)return advice+cap;
+  const rows=steps.options.map(x=>`<tr><th scope="row">${euro(x.clause)}</th><td>${euro(x.cost)}</td><td>${x.credits}</td></tr>`).join('');
+  return advice+cap+'<small>Coste estimado hasta el máximo · '+costText(last)+'</small>'+
+    `<details class="cw-steps"><summary>Ver costes por subida</summary>
+      <table><caption>Coste estimado desde tu cláusula actual</caption>
+        <thead><tr><th>Cláusula</th><th>Saldo</th><th>Créditos</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table><small>Elige saldo o créditos. Cada fila muestra el coste total desde hoy.</small>
+    </details>`;
+}
+
+function protection(item,escape){
+  const result=limits(item,item.steps,escape);
+  if(item.steps)return result;
+  if(item.player.clause<=1e6||!item.player.value)
+    return result+'<small>Confirma el máximo y el coste en Mister. Faltan datos para calcularlos.</small>';
+  return `<label class="cw-purchase">Precio de compra en Mister (€)
+    <input inputmode="numeric" maxlength="16" placeholder="Importe en euros" autocomplete="off">
+    <small>Falta confirmar la base. El importe solo se usa aquí.</small>
+  </label><div class="cw-estimate" aria-live="polite">${result}</div>`;
 }
 
 function playerView(item,horizon,{escape,portrait},partial){
@@ -62,7 +99,7 @@ function playerView(item,horizon,{escape,portrait},partial){
     <div class="cw-info">
       <b>Cláusula actual · ${euro(p.clause)}</b>
       <p>${role}. ${impact}</p>
-      <p class="cw-target"><b>Recomendación</b><br>${recommendation(item,escape)}</p>
+      ${protection(item,escape)}
       ${table}${note}${free}
     </div></details>`;
 }
@@ -93,7 +130,8 @@ export function renderWatch(result,round,ui){
       <p>Si pierdes a un defensa, un medio o un delantero, probamos relevos de las tres posiciones. Recalculamos la formación y el capitán en cada jornada con tu plantilla y el fichaje. Los porteros solo se sustituyen por porteros.</p>
       <p>Exigimos al menos un 70 % de titularidad, dos notas o más y ninguna baja o duda. Si falta la alineación de un club, estimamos la titularidad con hasta cuatro partidos recientes, excluyendo bajas confirmadas. En cuanto haya un pronóstico del club, usamos sus porcentajes publicados. Admitimos hasta un punto menos en todo el periodo, tanto para el jugador como para el equipo.</p>
       <p>Usamos la cláusula más barata que conserve la cobertura sin riesgos de rotación detectados. Riesgo alto si cuesta al menos un 30 % y 2 M más. Medio desde un 10 % y 1 M más. Por debajo, bajo. Los libres van aparte.</p>
-      <p>La referencia mide cuánto te costaría cubrir la baja. No predice las intenciones de los rivales ni cuánto cuesta subir la cláusula en Mister.</p>
+      <p>El precio del relevo sirve para comparar. Para la subida elegimos el primer tramo que cubre ese precio. Si supera el máximo, avisamos de la diferencia.</p>
+      <p>Usamos el mayor entre la compra y el valor de mercado, y comprobamos que coincida con la cláusula actual. Si falta la compra, solo calculamos automáticamente cuando hay una única base posible. La cláusula parte de 1,5 veces la base y llega a 4 veces. Cada tramo suma el 50 % de la base y cuesta aproximadamente el 20 % de la base o 40 créditos. Confirma los importes en Mister.</p>
     </details></div>`;
 }
 
@@ -102,7 +140,7 @@ export function mountWatch(host,r,ui,read=now=>clauseWatch(r,ui,now)){
   if(!doc.getElementById('clause-watch')){
     const link=doc.createElement('link');
     link.id='clause-watch';link.rel='stylesheet';
-    link.href=new URL('./clause-watch.css?v=325',import.meta.url).href;
+    link.href=new URL('./clause-watch.css?v=347',import.meta.url).href;
     doc.head.append(link);
   }
   let previous;
@@ -115,7 +153,20 @@ export function mountWatch(host,r,ui,read=now=>clauseWatch(r,ui,now)){
       // At cutoff only the trading window changes. Keep open details and focus.
       const notice=justClosed&&host.querySelector('.cw-window');
       if(notice){notice.textContent=closedNotice;return;}
-      host.innerHTML=renderWatch(read(now),r.round,{...ui,capturedAt:r.capturedAt});
+      const result=read(now);
+      host.innerHTML=renderWatch(result,r.round,{...ui,capturedAt:r.capturedAt});
+      host.querySelectorAll('.cw-player').forEach((card,i)=>{
+        const input=card.querySelector('.cw-purchase input');
+        if(!input)return;
+        const output=card.querySelector('.cw-estimate'),item=result.items[i];
+        input.addEventListener('input',()=>{
+          const raw=input.value.trim();
+          const amount=/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw)?Number(raw.replaceAll('.','')):null;
+          const steps=stepsFromPurchase(item.player,amount);
+          output.innerHTML=raw&&!steps?'<p>El importe no coincide con los tramos de Mister. Revisa el precio de compra en euros.</p>':
+            limits(item,steps,ui.escape);
+        });
+      });
     }catch{
       host.innerHTML='<p>No se pudo comparar. Pulsa Actualizar para reintentar.</p>';
     }

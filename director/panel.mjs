@@ -268,7 +268,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
     const source=archive;
     clauses.textContent='Comparando las cláusulas de tus jugadores clave…';
     try{
-      const {mountClauses,clauseFilters}=await import('./clause-section.mjs?v=346');
+      const {mountClauses,clauseFilters}=await import('./clause-section.mjs?v=347');
       if(signal.aborted||source!==archive||mode!=='clauses'||refreshClauses)return;
       const {calendar}=source;
       filters??=clauseFilters();

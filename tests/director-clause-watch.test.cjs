@@ -6,9 +6,11 @@ const {analyze}=require('../director/core.mjs');
 const {clauseWatch}=require('../director/clause-watch.mjs');
 const {mountWatch,renderWatch}=require('../director/clause-view.mjs');
 const {mountClauses,clauseFilters}=require('../director/clause-section.mjs');
+const {observedSteps,stepsFromPurchase}=require('../director/clause-steps.mjs');
 const day=86400000,now=Date.parse('2026-12-17T20:00Z');
 const market={season:'2026-27',managers:[{id:'me',participantId:1},{id:'them',participantId:2},
-  {id:'gone',participantId:20},{id:'inactive',participantId:4,active:false}]};
+  {id:'gone',participantId:20},{id:'inactive',participantId:4,active:false}],
+  history:{events:[{playerId:'p9',date:'2026-12-10',to:'me',amount:5e6}]}};
 
 function player(id,position,base,ownerId='me',clause=10e6,value=7e6){
   const history=Array.from({length:12},(_,i)=>({role:i?'s':'b',at:now-(15-i)*day,day:i+1,
@@ -20,6 +22,7 @@ function player(id,position,base,ownerId='me',clause=10e6,value=7e6){
 function fixture(){
   const players=['PT','DF','DF','DF','DF','MC','MC','MC','MC','DL','DL'].map((pos,i)=>
     player('p'+i,pos,i===9?9:3));
+  players[9].value=5e6; // A 10 M clause at ×2, with four steps remaining.
   for(const pos of ['PT','DF','MC','DL'])players.push(player('sub'+pos,pos,2.9));
   players.push(player('similar','DL',9,'them',13e6),
     player('better','DL',10,'them',19e6),player('auction','DL',10,null,null,3e6),
@@ -198,7 +201,7 @@ test('los 19 perfiles usan su plantilla y pueden comparar contra el participante
     assert.equal(closed.items[0].risk,x.items[0].risk);
     const view=JSDOM.fragment(renderWatch(closed,r.round,{escape:String,time:()=>'',portrait:()=>''}));
     assert.equal(view.querySelector('.cw-badge').textContent,'Riesgo alto');
-    assert.match(view.querySelector('.cw-target').textContent,/13\.000\.000 €/);
+    assert.match(view.querySelector('.cw-target').textContent,/15\.000\.000 €.*2\.000\.000 € o 80 créditos/);
     find(r,'p9').ownerId='them';
     assert.deepEqual(read(),{status:'hidden'});
   }
@@ -242,9 +245,9 @@ test('cada explicación recomienda una acción según la cláusula, el relevo fi
     assert.equal(box.querySelector('b').textContent,'Recomendación');
     return box.textContent;
   };
-  assert.match(advice(),/Prioriza subir la cláusula a 13\.000\.000 €.+similar/);
+  assert.match(advice(),/Prioriza subir la cláusula a 15\.000\.000 €.+similar/);
   find(r,'similar').clause=11932000;
-  assert.match(advice(),/Valora subir la cláusula a 11\.932\.000 €.+similar/);
+  assert.match(advice(),/Valora subir la cláusula a 12\.500\.000 €.+similar.+1\.000\.000 € o 40 créditos/);
   find(r,'similar').clause=10500000;
   assert.match(advice(),/Mantén la cláusula.+solo cuesta 0,50 M más/);
   find(r,'similar').clause=9e6;
@@ -296,7 +299,7 @@ test('al cierre conserva el detalle, el riesgo y el consejo hasta que los datos 
   update(now);
   assert.match(host.textContent,/Vigila a <img src=x>/);
   assert.match(host.textContent,/Riesgo alto/);
-  assert.match(host.textContent,/13.000.000/);
+  assert.match(host.textContent,/15\.000\.000/);
   assert.match(host.querySelector('.cw-target').textContent,/fichaje de <img alt=similar>/);
   assert.equal(host.querySelector('script,img'),null);
   const player=host.querySelector('.cw-player');
@@ -308,7 +311,7 @@ test('al cierre conserva el detalle, el riesgo y el consejo hasta que los datos 
   assert.equal(host.querySelector('.cw-player'),player);
   assert.ok(player.open);
   assert.equal(host.querySelector('.cw-badge').textContent,'Riesgo alto');
-  assert.match(host.querySelector('.cw-target').textContent,/13\.000\.000 €/);
+  assert.match(host.querySelector('.cw-target').textContent,/15\.000\.000 €/);
   assert.match(host.querySelector('.cw-gap').textContent,/3,00 M más/);
   assert.equal(host.querySelector('script,img'),null);
   update(now+day+1);
@@ -316,6 +319,89 @@ test('al cierre conserva el detalle, el riesgo y el consejo hasta que los datos 
   assert.equal(host.querySelector('.cw-target'),null);
   assert.doesNotMatch(host.textContent,/similar|Vigila a/);
   dom.window.close();
+});
+
+test('Paredes reproduce los cinco tramos desde la compra y descuenta lo ya subido',()=>{
+  const p={id:'28773',ownerId:'me',value:5654000,clause:22286250};
+  const history={events:[{playerId:p.id,date:'2026-12-10',to:'me',amount:14857500}]};
+  const plan=observedSteps(p,{history});
+  assert.equal(plan.max,59430000);
+  assert.equal(plan.level,0);
+  assert.deepEqual(plan.options.map(x=>[x.clause,x.cost,x.credits]),[
+    [29715000,2971500,40],[37143750,5943000,80],[44572500,8914500,120],
+    [52001250,11886000,160],[59430000,14857500,200]
+  ]);
+  for(const [i,x] of plan.options.entries()){
+    const next=observedSteps({...p,clause:x.clause},{history});
+    assert.equal(next.level,i+1);
+    assert.equal(next.options.length,4-i);
+    if(next.options.length)assert.equal(next.options.at(-1).cost,14857500-x.cost);
+  }
+});
+
+test('Costa usa su última compra y nunca recomienda el precio inalcanzable del sustituto',()=>{
+  const r=fixture(),p=find(r,'p9');
+  Object.assign(p,{id:'59593',name:'L. Costa',value:2695000,clause:35842496});
+  const events=[['2026-11-26','me',1991250],['2026-12-10','me',17921248],
+    ['2026-11-28','them',2986875]].map(([date,to,amount])=>({playerId:p.id,date,to,amount}));
+  const read=()=>clauseWatch(analyze(r),{market:{...market,history:{events}}},now);
+  r.players=r.players.filter(x=>x.id!=='better');
+  Object.assign(find(r,'similar'),{value:2695000,clause:182560500});
+  const view=()=>JSDOM.fragment(renderWatch(read(),r.round,{escape:String,time:()=>'',portrait:()=>''}));
+  const [item]=read().items;
+  assert.equal(item.reference.cost,182560500);
+  assert.equal(item.steps.level,1);
+  assert.deepEqual(item.steps.options.at(-1),{clause:71684992,cost:14336998,credits:160});
+  const html=view(),advice=html.querySelector('.cw-target').textContent;
+  assert.match(advice,/Ni la cláusula máxima cubre/);
+  assert.doesNotMatch(advice,/subir|182\.560\.500/);
+  assert.match(html.textContent,/Máximo · 71\.684\.992 €/);
+  assert.equal(html.querySelectorAll('.cw-steps tbody tr').length,4);
+  find(r,'similar').clause=71684992;
+  assert.match(view().querySelector('.cw-target').textContent,/subir la cláusula a 71\.684\.992 €/);
+  find(r,'similar').clause++;
+  assert.doesNotMatch(view().querySelector('.cw-target').textContent,/subir/);
+  p.clause=71684992;
+  const capped=view();
+  assert.match(capped.querySelector('.cw-target').textContent,/Ya tienes la cláusula al máximo/);
+  assert.equal(capped.querySelector('.cw-steps'),null);
+});
+
+test('respeta la cotización real, los redondeos y las bases sin confirmar',()=>{
+  const p={id:'p9',ownerId:'me',clause:15e6,value:10e6,price:99e6};
+  assert.equal(observedSteps(p,market).max,40e6);
+  assert.equal(observedSteps(p,{}).max,40e6);
+  assert.equal(stepsFromPurchase({...p,clause:19251824},12834549).level,0);
+  for(const bad of [0,null,NaN,-1,2.1,Number.MAX_SAFE_INTEGER])assert.equal(stepsFromPurchase(p,bad),null);
+  assert.equal(stepsFromPurchase({...p,clause:1e6,value:250000},500000),null);
+  const ambiguous={...p,clause:10e6,value:3e6};
+  const last=market.history.events[0];
+  for(const events of [[],[{...last,to:'them'}],[{...last,date:null}],[last,{...last,to:'them'}],
+    [{...last,amount:6e6}],[last,{...last,date:'2026-12-11',to:'them'}]]){
+    assert.equal(observedSteps(ambiguous,{history:{events}}),null);
+  }
+});
+
+test('un precio ambiguo no produce una cifra inventada y se puede comprobar sin guardar datos',t=>{
+  const dom=new JSDOM('<section></section>'),w=dom.window,host=w.document.querySelector('section');
+  t.after(()=>w.close());
+  const r=fixture();
+  find(r,'p9').clause=12e6;
+  find(r,'similar').clause=16.5e6;
+  const original=structuredClone(r);
+  const ui={market:{...market,history:{events:[]}},escape:String,time:()=>'',portrait:()=>'',signal:new AbortController().signal};
+  mountWatch(host,analyze(r),ui)(now);
+  const input=host.querySelector('.cw-purchase input'),estimate=host.querySelector('.cw-estimate');
+  const type=value=>{input.value=value;input.dispatchEvent(new w.Event('input'));};
+  assert.doesNotMatch(estimate.textContent,/subir la cláusula a /);
+  type('6.000.000');
+  assert.match(estimate.textContent,/Máximo · 24\.000\.000 €/);
+  assert.match(estimate.textContent,/18\.000\.000 €.+2\.400\.000 € o 80 créditos/);
+  type('9000000');
+  assert.match(estimate.textContent,/no coincide/);
+  type('');
+  assert.equal(estimate.querySelector('table'),null);
+  assert.deepEqual(r,original);
 });
 
 function betweenRounds(){
