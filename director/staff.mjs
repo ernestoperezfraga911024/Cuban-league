@@ -1,5 +1,5 @@
 import {roles} from './continuity.mjs?v=286';
-import {compare} from './lineups.mjs?v=303';
+import {compare} from './lineups.mjs?v=344';
 import {reliability} from './evidence.mjs?v=303';
 
 const mean=a=>a.reduce((n,v)=>n+v,0)/a.length;

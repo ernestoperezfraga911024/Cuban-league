@@ -1,4 +1,5 @@
-import {calendarForecast} from './outlook.mjs?v=319';
+import {forecastValue} from './peaks.mjs?v=344';
+import {calendarForecast} from './outlook.mjs?v=344';
 import {bestXI,factor} from './core.mjs?v=318';
 
 const positions=['PT','DF','MC','DL'];
@@ -43,7 +44,10 @@ export function projections(players,byId,day,horizon){
       })));
       const [played,bench]=['played','bench'].map((k,i)=>{
         const m=means.get(key)[i];
-        return {base:smooth(s[k],m.base),extra:smooth(s[k].map(bonus),m.extra)};
+        const notes=s[k];
+        if(!p.peak?.keep||!notes.includes(p.peak.score))return {base:smooth(notes,m.base),extra:smooth(notes.map(bonus),m.extra)};
+        return {base:smooth(notes.map(x=>forecastValue(p.peak,x)),m.base),
+          extra:smooth(notes.map(x=>forecastValue(p.peak,x,bonus)),m.extra)};
       });
       function price(chance){
         const base=played.base*chance+bench.base*(1-chance);

@@ -328,3 +328,22 @@ node scripts/director-action-input.cjs "$TMP/snapshot.json" "$TMP/candidates.jso
 python scripts/director-actions.py "$TMP/history.csv" "$TMP/candidates.json" director/action-data.mjs
 node --test tests/director*.test.cjs tests/automation-director*.test.cjs
 ```
+
+## Actuaciones extraordinarias de titulares y suplentes
+
+En cada revisión de los 19 perfiles, consultar las señales de actuación
+aislada o extraordinaria en clubs y el objeto peak de detail. La proyección,
+los relevos, la capitanía y las simulaciones ya incorporan el ajuste descrito
+en director.md. Evitar un segundo descuento o defender una elección con el
+máximo sin considerar su frecuencia. Si cambia una decisión, indicar la
+jornada, nota real, mediana sin esa nota, segunda mejor nota y fracción del
+exceso que conserva la estimación. La equivalencia de una observación nunca
+es un pronóstico del partido siguiente.
+
+Contrastar la función táctica real con las acciones disponibles. Revisar
+penaltis parados y volumen de paradas en porteros, goles en centrales y
+frecuencia de centros y asistencias en laterales. En mediocentros distinguir
+trabajo defensivo y creación, llegadas al área, tiros y pases clave. En
+delanteros contrastar dobletes o tripletes con la frecuencia goleadora,
+penaltis y tiros habituales. Si faltan acciones o un rol verificado, indicarlo
+sin inventar causas. Respetar las decisiones válidas y los cierres anteriores.

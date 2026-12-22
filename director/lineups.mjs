@@ -1,3 +1,4 @@
+import {forecastValue,peakOutcomes} from './peaks.mjs?v=344';
 import {bestXI} from './core.mjs?v=293';
 import {trials} from './simulate.mjs?v=276';
 
@@ -15,7 +16,7 @@ function random(key){
   };
 }
 const value=(v,m)=>Math.round(v*m);
-const avg=(values,m)=>values.reduce((n,v)=>n+value(v.base,m),0)/values.length;
+const avg=(values,m,peak)=>values.reduce((n,v)=>n+forecastValue(peak,v.base,x=>value(x,m)),0)/values.length;
 function distribution(p,pool){
   const {start,sub,unused}=p.scenarios||{};
   if(![start,sub,unused].every(x=>x>=0&&x<=1)||Math.abs(start+sub+unused-1)>1e-6)return null;
@@ -23,7 +24,7 @@ function distribution(p,pool){
     const games=p.history.filter(g=>g.role===role&&Number.isFinite(g.base));
     const prior=pool.get(p.position+'/'+role)||[];
     const share=prior.length?games.length/(games.length+3):1;
-    return {games,prior,share,mean:m=>share*(games.length?avg(games,m):0)+(1-share)*(prior.length?avg(prior,m):0)};
+    return {games,prior,share,mean:m=>share*(games.length?avg(games,m,p.peak):0)+(1-share)*(prior.length?avg(prior,m):0)};
   });
   if(!first.games.length&&!first.prior.length||sub>0&&!later.games.length&&!later.prior.length)return null;
   return {start,sub,unused,first,later};
@@ -49,6 +50,9 @@ function samples(p,dist,day,shared){
     return {base:g.base,weights:shared.get(key)};
   });
   const first=prepare(dist.first),later=prepare(dist.later);
+  // Separate randomness keeps the joint draw of teammates' dates intact.
+  const peak=p.peak?.keep?p.peak:null;
+  const alternatives=peak&&peakOutcomes(peak),draw=random(day+'/peak/'+p.id);
   for(let i=0;i<trials;i++){
     const u=rng();
     if(u>=dist.start+dist.sub){absent[i]=1;continue;}
@@ -59,6 +63,10 @@ function samples(p,dist,day,shared){
       let highest=-1;
       for(const g of starting?first:later){
         if(g.weights[i]>highest){highest=g.weights[i];values[i]=g.base;}
+      }
+      if(peak&&values[i]===peak.score){
+        let sample=draw();
+        for(const [score,w] of alternatives)if((sample-=w)<0){values[i]=score;break;}
       }
     }
   }

@@ -80,6 +80,30 @@ function observations(a){
 }
 
 
+function peakNote(peak){
+  if(!peak)return '';
+  if(peak.kind==='pending')return '<small>Con menos de 8 notas conservamos todas las puntuaciones completas.</small>';
+  if(peak.kind==='repeat')return '<small>Su mejor nota fue '+peak.score+' y la siguiente fue '+peak.second+'. Ambas cuentan completas.</small>';
+  if(!peak.keep)return '';
+  const why={
+    goal:'Solo marcó en ese partido.',assist:'Solo dio asistencias en ese partido.',
+    goals:'Ha marcado en más de un partido.',assists:'Ha dado asistencias en más de un partido.',
+    penaltySave:'Solo paró penaltis en ese partido.',saves:'Hizo muchas más paradas de lo habitual.',
+    shots:'Sus tiros a puerta habituales respaldan parte de ese rendimiento.',
+    passes:'Sus pases clave habituales respaldan parte de ese rendimiento.',
+    score:'La puntuación destaca, pero las acciones disponibles no confirman un hecho aislado.'
+  };
+  const {day,score,second,usual,equivalent,keep}=peak;
+  const kind=peak.kind==='isolated'?'Actuación aislada':'Actuación extraordinaria';
+  return `<details class="dd-break"><summary>${kind} · J${day} · ${score} pts</summary>
+    <p>Su mediana sin ese partido es ${num(usual)} y su segunda mejor nota es ${second}. ${why[peak.reason]}</p>
+    <p>Para pronosticar conservamos el ${Math.round(keep*100)} % de los ${num(score-usual)} puntos por encima de su mediana.</p>
+    <b>${num(usual)} + ${num(equivalent-usual,2)} = ${num(equivalent,2)} pts de peso equivalente</b>
+    <p>Mister conserva los ${score} puntos reales. Si vuelve a conseguir ${score-4} o más, esta nota recupera todo su peso.</p>
+    <small>Desde 8 notas, revisamos los máximos de 10 o más que superan la mediana por 6 puntos o más y la segunda mejor nota por al menos 5.</small>
+  </details>`;
+}
+
 export function breakdown(p){
   if(!p?.parts)return '';
   const total=p.scores.reduce((sum,x)=>sum+x,0);
@@ -88,7 +112,7 @@ export function breakdown(p){
   const profile=p.actionProfile;
   const fields=p.parts.map(part=>`<div><span>${part.key==='venue'?(p.fixture.home?'En casa':'Fuera de casa'):label[part.key]}</span>
     <span>${part.weight.toLocaleString('es-ES',{maximumFractionDigits:2})} %</span><span>${num(part.value,2)}</span><b>${num(part.value*part.weight/100,2)}</b></div>`).join('');
-  return `${profile?performance(p,profile):''}${observations(p.closedActions)}<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
+  return `${peakNote(p.peak)}${profile?performance(p,profile):''}${observations(p.closedActions)}<details class="dd-break"><summary>De dónde salen los ${num(p.base)} puntos</summary>
     <b>${total} puntos ÷ ${p.scores.length} ${p.scores.length===1?'partido':'partidos'} = ${num(p.average,2)} de media</b>
     <div class="dd-bars" aria-label="Puntos de Mister por fecha de partido">${bars}</div>
     <small>Por fecha de partido. El guion indica una jornada sin nota. El cero y los negativos cuentan.</small>

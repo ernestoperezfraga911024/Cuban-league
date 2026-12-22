@@ -1,3 +1,4 @@
+import {forecastValue} from './peaks.mjs?v=344';
 // Sporting projections only. A price must never become a fantasy point.
 import {pairings} from './pairings.mjs?v=300';
 import {fixtures} from './fixtures.mjs?v=276';
@@ -44,7 +45,8 @@ export function context(players){
     const vs=groups.get(p.position+'/'+game.opponent);
     const venue=groups.get(p.position+'/'+game.home);
     const same=(p.history||[]).filter(g=>g.home===game.home&&Number.isFinite(g.base)).map(g=>g.base);
-    const location=same.length?(mean(same)-mean(p.scores))*same.length/(same.length+6):smooth(venue,norm,30)-norm;
+    const personal=values=>p.peak?.keep?mean(values.map(x=>forecastValue(p.peak,x))):mean(values);
+    const location=same.length?(personal(same)-personal(p.scores))*same.length/(same.length+6):smooth(venue,norm,30)-norm;
     const rival=smooth(vs,norm,24)-norm;
     return {rival,adjust:Math.max(-2,Math.min(2,rival+location)),n:vs?.n||0};
   };
