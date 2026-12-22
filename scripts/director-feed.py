@@ -233,7 +233,7 @@ def train(rows,manifest):
     print(f'J{day}: {len(metrics)} linked, {ratings} ratings, {rated_starts} rated starters, {len(separate)} pending')
     if model:
         print('Next',model['day'],'matches',model['matches'],'starts',model['starts'],'training',model['training'],'profiles',len(model['players']))
-    return dict(day=day,season=manifest['season'],stamp=manifest['stamp'],metrics=metrics,separate=separate,model=model)
+    return dict(day=day,batch=manifest['batch'],sha=manifest['sha'],season=manifest['season'],stamp=manifest['stamp'],metrics=metrics,separate=separate,model=model)
 
 if __name__=='__main__':
     source,destination,folder=sys.argv[1:4]

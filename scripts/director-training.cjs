@@ -17,7 +17,7 @@ function manifest(sports,at=Date.now()){
   const fixtures=[];
   for(const [key,g] of games)if(g.home&&g.at+10800000<at){
     const team=key.split('/')[0];
-    if(g.day>16&&g.day!==23&&!completed.some(c=>c.day===g.day))continue;
+    if(g.day>16&&!(g.day===23&&g.at<Date.UTC(2026,11,10))&&!completed.some(c=>c.day===g.day))continue;
     fixtures.push([g.day,team,g.opponent,g.at/1000]);
   }
   fixtures.sort((a,b)=>a[3]-b[3]);
@@ -41,10 +41,10 @@ function manifest(sports,at=Date.now()){
       pos:p.position,home:p.fixture.home,base:p.supported?p.base:null,day,cut,at:p.fixture.at/1000,madeAt:now}));
   };
   const past=blocks.flatMap(({day,teams,cut},bi)=>run(day,teams,cut,cut*1000-1).map(p=>({...p,bi})));
-  const candidates=future?run(future.day,Object.keys(codes),Date.parse(future.kickoff)/1000,at):[];
+  const candidates=future?run(future.day,Object.keys(codes),Date.parse(future.kickoff)/1000,at).filter(p=>p.at>=p.cut):[];
   const cards=Object.fromEntries(roster.map(p=>[p.id,scoring.cards[p.id]]));
   const recent=feed.rounds.filter(r=>r.day>=17).map(r=>[r.day,r.players]);
-  return {recent,past,candidates,codes,cards,fixtures,day:latest.day,stamp:latest.at,season,at};
+  return {batch:feed.batch,sha:process.env.GITHUB_SHA,recent,past,candidates,codes,cards,fixtures,day:latest.day,stamp:latest.at,season,at};
 }
 async function read(){
   global.window={};require('../supabase-config.js');
@@ -55,7 +55,7 @@ async function main(){
   const sports=local?JSON.parse(fs.readFileSync(local)):await read();
   const feed=sports.scoring.actionHistory,day=feed?.rounds?.at(-1)?.day;
   const target=sports.calendar.filter(c=>Date.parse(c.kickoff)>Date.now()).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff))[0];
-  if(!local&&(!day||day<17||feed.trained===day&&(!target||feed.model?.cut===Date.parse(target.kickoff)))){
+  if(!local&&(!day||day<17||feed.trained===day&&(!target||feed.model))){
     console.log('No new completed round to train');return;
   }
   fs.writeFileSync(dest,JSON.stringify(manifest(sports)),{mode:0o600,flag:'wx'});

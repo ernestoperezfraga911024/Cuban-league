@@ -124,3 +124,23 @@ jugador y omite el bloque si la evidencia está incompleta. Reutilizar la
 lectura habitual. Tras integrar, sincronizar director-last-xi, director-push
 y director-league-push desde el paquete de main. La reversión del código
 puede conservar este campo opcional, que las versiones anteriores ignoran.
+
+### Acciones y reentrenamiento tras el cierre
+
+Desde la J17 de 2026/27, la publicación sigue exigiendo los 19 participantes y diez partidos terminados. El histórico admite un único titular sin ficha de mercado cuando el club tiene diez titulares identificados y once identidades distintas en su acta oficial evaluada. Todas las fichas de mercado deben ser válidas. Una baja médica, una nota ausente y una puntuación de cero conservan significados distintos.
+
+El proceso privado director-training-2627 revisa cada cinco minutos la revisión, la generación de restauración y las fechas de cierre. Solicita el trabajo director-training.yml en main con el programador de GitHub existente. Hay tres intentos separados por una hora, más dos comprobaciones diarias de respaldo. Una revisión procesada se omite antes de descargar actas. El cierre de la clasificación funciona aunque haya incidencias en las fuentes deportivas.
+
+El manifiesto de scripts/director-training.cjs utiliza el calendario confirmado y las fichas deportivas. Reconstruye las bases anteriores al primer saque de cada bloque sin reutilizar el ajuste entrenado. Ordena los partidos por hora real, incluidos los adelantados. scripts/director-feed.py contrasta las acciones de FútbolFantasy y la nota decimal de Sofascore publicada por Comuniate o FútbolFantasy. Las identidades se enlazan por perfil y club. Solo se acepta un objetivo de Mister si jornada, club, rival y titularidad coinciden. Una calificación ausente o 0.00 no se convierte en nota. Las observaciones sin vínculo no se asignan a otro jugador.
+
+El ajuste de scripts/director-actions.py conserva las 20 variables de acciones y predice el residuo sobre los puntos de Mister sin multiplicadores. La nota de Sofascore acredita una actuación evaluada. Las variables de cada partido se construyen con bloques anteriores. Para la siguiente jornada se exige que la captura preceda al primer partido. Si aún falta calendario, se guardan las acciones y se reintenta al publicarse el siguiente inicio.
+
+La rama director-actions-feed contiene solo el intercambio deportivo next.json. El instalador comprueba el lote, la temporada, el corte, las identidades, la cobertura y el espejo público antes de confirmar. Exige 250 notas y 205 titulares valorados como mínimo. Conserva las métricas ya verificadas en las fichas de Mister. La revisión privada en director_training registra SHA, intentos, error, hora, cobertura y modelo. Una restauración invalida el lote. La aplicación conserva el modelo de respaldo para consultas anteriores al corte y cuando el nuevo aún no está disponible. No se reescriben decisiones previas ni se ejecutan consultas de IA.
+
+Para recuperar un lote pendiente se puede repetir el flujo de GitHub en main. Verificar el estado en privado con la siguiente consulta.
+
+```sql
+select day,attempts,installed_at,last_error,ratings,model->>'day' as target,
+       model->>'matches' as matches, model->>'training' as examples,code_sha
+from private.director_training order by day desc;
+```
