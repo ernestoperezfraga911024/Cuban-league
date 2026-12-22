@@ -5,6 +5,7 @@ const {JSDOM}=require('jsdom');
 const {analyze}=require('../director/core.mjs');
 const {clauseWatch}=require('../director/clause-watch.mjs');
 const {mountWatch,renderWatch}=require('../director/clause-view.mjs');
+const {mountClauses,clauseFilters}=require('../director/clause-section.mjs');
 const day=86400000,now=Date.parse('2026-12-17T20:00Z');
 const market={season:'2026-27',managers:[{id:'me',participantId:1},{id:'them',participantId:2},
   {id:'gone',participantId:20},{id:'inactive',participantId:4,active:false}]};
@@ -22,14 +23,14 @@ function fixture(){
   for(const pos of ['PT','DF','MC','DL'])players.push(player('sub'+pos,pos,2.9));
   players.push(player('similar','DL',9,'them',13e6),
     player('better','DL',10,'them',19e6),player('auction','DL',10,null,null,3e6),
-    player('wrong role','MC',14,'them',2e6),player('cheap','DL',4,'them',1e6));
+    player('keeper','PT',14,'them',2e6),player('cheap','DL',4,'them',1e6));
   return {participantId:1,capturedAt:now,scoredAt:now,players,shapes:new Map([['4-4-2',[1,4,4,2]]]),
     round:{start:now+1.5*day,cutoff:now+day/2,day:17}};
 }
 const find=(r,id)=>r.players.find(p=>p.id===id);
 const run=r=>clauseWatch(analyze(r),{market},now);
 
-test('solo piezas clave, coste mínimo real por posición, libres aparte y sin mutar datos',()=>{
+test('solo piezas clave, coste mínimo real, porteros y libres aparte y sin mutar datos',()=>{
   const r=fixture(),before=structuredClone(r);
   const {items,horizon,status}=run(r);
   assert.equal(status,'open');
@@ -52,6 +53,80 @@ test('solo piezas clave, coste mínimo real por posición, libres aparte y sin m
   assert.equal(run(r).items[0].risk,'low');
   find(r,'similar').clause=2999999;
   assert.equal(run(r).items[0].risk,'medium');
+});
+
+function flexible(outgoing,incoming){
+  const r=fixture();
+  r.round.day=18;
+  r.players=r.players.filter(p=>p.own&&!p.id.startsWith('sub')).map(p=>player(p.id,p.position,3));
+  const slot=r.players.findIndex(p=>p.position===outgoing);
+  r.players[slot]=player('titular',outgoing,8);
+  r.players.push(player('fichaje',incoming,9,'them',8e6),player('libre',incoming,9,null,null,6e6));
+  return r;
+}
+
+test('prueba los seis cambios de línea en ambos sentidos, con un once válido en cada jornada',()=>{
+  for(const [outgoing,incoming,shape] of [['DF','MC','3-5-2'],['DF','DL','3-4-3'],['MC','DF','5-3-2'],
+    ['MC','DL','4-3-3'],['DL','DF','5-4-1'],['DL','MC','4-5-1']]){
+    const r=flexible(outgoing,incoming);
+    const item=()=>run(r).items.find(x=>x.player.id==='titular');
+    assert.equal(item().reference,null);
+    assert.equal(item().auction,null);
+    r.shapes.set(shape,[1,...shape.split('-').map(Number)]);
+    const before=structuredClone(r),x=item();
+    assert.equal(x.reference?.player.id,'fichaje',shape);
+    assert.equal(x.risk,'low');
+    assert.deepEqual(x.reference.change,{from:'4-4-2',to:shape,day:18});
+    assert.equal(x.auction.player.id,'libre');
+    assert.ok(x.reference.delta>=-1);
+    assert.deepEqual(r,before);
+    find(r,'titular').value=3e6;
+    assert.equal(item().reference,null,'la capitanía x3 también cuenta');
+  }
+});
+
+test('explica el relevo del banquillo cuando cambia la posición del fichaje pero no el esquema',()=>{
+  const r=flexible('DF','MC');
+  r.players.push(player('reserva','DF',2.95));
+  for(const pos of ['PT','DF','MC','DL'])r.players.push(player('suplente'+pos,pos,2.9));
+  const result=run(r),x=result.items.find(q=>q.player.id==='titular');
+  assert.equal(x.reference.player.position,'MC');
+  assert.deepEqual(x.reference.change,{day:18,from:'4-4-2',to:'4-4-2',cover:{name:'reserva',position:'DF'}});
+  const html=renderWatch(result,r.round,{escape:String,portrait:()=>'',time:()=>''});
+  assert.match(html,/4-4-2 · Entra reserva \(DF\) del banquillo/);
+});
+
+test('si faltan porteros el análisis parcial cambia de esquema conservando la vacante',()=>{
+  const r=flexible('DF','DL');
+  r.players=r.players.filter(p=>p.position!=='PT');
+  r.shapes.set('3-4-3',[1,3,4,3]);
+  const result=run(r);
+  assert.deepEqual(result.partial,{size:10,gaps:['PT']});
+  assert.equal(result.items.find(x=>x.player.id==='titular').reference.change.to,'3-4-3');
+});
+
+test('ambas pestañas muestran el cambio real y Oportunidades conserva los relevos fuera del primer trío',t=>{
+  const dom=new JSDOM('<section></section>'),w=dom.window,host=w.document.querySelector('section');
+  const controller=new w.AbortController();
+  t.after(()=>{controller.abort();w.close();});
+  t.mock.method(Date,'now',()=>now);
+  const r=flexible('DF','DL');
+  r.shapes.set('3-4-3',[1,3,4,3]);
+  for(const [i,cost] of [5,6,7,11,12,13].entries())r.players.push(player('alt'+i,'DF',9,'them',cost*1e6));
+  const ui={market,signal:controller.signal,escape:String,portrait:()=>'',time:()=>''};
+  const reading=run(r);
+  const target=reading.items.find(x=>x.player.id==='titular');
+  assert.ok(target.peers.every(q=>q.player.id!=='fichaje'));
+  const refresh=mountClauses(host,analyze(r),ui,clauseFilters());
+  refresh(now);
+  host.querySelector('[data-clause=offers]').click();
+  const card=host.querySelector('[data-offer=fichaje]');
+  assert.match(card.textContent,/Si pierdes a titular \(DF\).*J18 · 4-4-2 → 3-4-3/);
+  assert.match(card.textContent,/DF · them/);
+  const solo=flexible('DF','DL');
+  solo.shapes.set('3-4-3',[1,3,4,3]);
+  const view=JSDOM.fragment(renderWatch(run(solo),solo.round,ui));
+  assert.match(view.querySelector('table').textContent,/DL · them\s*J18 · 4-4-2 → 3-4-3/);
 });
 
 test('descarta dudas, inactivos, notas insuficientes y cláusulas inválidas sin confundirlos con riesgo bajo',()=>{

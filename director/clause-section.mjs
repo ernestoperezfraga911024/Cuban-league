@@ -1,6 +1,6 @@
-import {watchStatus} from './clause-watch.mjs?v=337';
-import {mountWatch} from './clause-view.mjs?v=337';
-import {compareClauses} from './clause-value.mjs?v=341';
+import {clauseWatch,watchStatus} from './clause-watch.mjs?v=346';
+import {mountWatch,formationText,signed} from './clause-view.mjs?v=346';
+import {compareClauses} from './clause-value.mjs?v=346';
 import {euros} from './core.mjs?v=335';
 import {num,euro} from './advice.mjs?v=335';
 import {icon} from './views.mjs?v=293';
@@ -15,9 +15,16 @@ const groups={regular:'Habituales',warning:'Con avisos',all:'Todos'};
 const options=(key,values,selected,label)=>`<select data-co="${key}" aria-label="${label}">${Object.entries(values).map(
   ([k,v])=>`<option value="${k}" ${selected===k?'selected':''}>${v}</option>`).join('')}</select>`;
 const owner=(p,escape)=>p.own?'Tu plantilla':escape(p.owner);
-function playerCard(item,index,{escape,portrait}){
+function coverText(p,watch,escape){
+  const matches=watch?.replacements?.get(p.id);
+  if(!matches?.length)return '';
+  const scope=watch.partial?' · Once incompleto':watch.provisional?' · Provisional':'';
+  const rows=matches.map(q=>`<small>Si pierdes a <b>${escape(q.name)} (${escape(q.position)})</b> · ${formationText(q.change,escape)} · ${signed(q.delta)} pts</small>`);
+  return `<p><b>Relevos para tu equipo · ${watch.horizon} J${scope}</b>${rows.join('')}</p>`;
+}
+function playerCard(item,index,{escape,portrait},watch){
   const {p,reference,saving,discount,level,warning,peers}=item;
-  const row=x=>`<tr><th scope="row">${escape(x.p.name)}<small>${owner(x.p,escape)}</small>${x.warning?'<small class="co-flag">'+escape(x.warning)+'</small>':''}</th>
+  const row=x=>`<tr><th scope="row">${escape(x.p.name)}<small>${escape(x.p.position)} · ${owner(x.p,escape)}</small>${x.warning?'<small class="co-flag">'+escape(x.warning)+'</small>':''}</th>
     <td>${num(x.level,2)}</td><td>${num(x.rate*100,0)} %</td><td>${euro(x.p.clause)}</td></tr>`;
   return `<details class="co-card" data-offer="${escape(p.id)}">
     <summary>
@@ -31,6 +38,7 @@ function playerCard(item,index,{escape,portrait}){
         <span>${p.own?'Diferencia':'Ahorro'}<b>${money(saving)}</b></span></span>
     </summary>
     <div class="co-comparison">
+      ${coverText(p,watch,escape)}
       <b>Cuesta menos que ${peers.filter(y=>y.p.clause>p.clause).length} de ${peers.length} jugadores similares</b>
       <p>La cláusula está ${euro(saving)} por debajo de la mediana de ${euro(reference)}.${p.own?' Ya está en tu plantilla.':''}</p>
       <table><thead><tr><th>Jugador</th><th>Nivel</th><th>Titular</th><th>Cláusula</th></tr></thead>
@@ -44,18 +52,20 @@ function method(data,at){
     <p>Notas de Mister del ${at} Miami. De ${data.total} jugadores con cláusula en equipos activos, ${data.measured} tienen al menos cinco partidos con nota y ${data.comparable} cuentan con suficientes comparables. Los libres van a subasta.</p>
     <p>El nivel combina la media ajustada de la temporada (50 %), la media de las últimas cinco oportunidades de jugar (25 %) y la mediana (25 %). Sin bono de capitán. Cada nota se limita a cuatro puntos por encima de la mediana de sus partidos jugados para moderar actuaciones extraordinarias.</p>
     <p>Contamos como cero los partidos en el banquillo sin jugar. Excluimos bajas confirmadas y notas desconocidas. Los negativos se conservan.</p>
-    <p>Buscamos de 3 a 7 jugadores de su posición con hasta 0,60 puntos y 15 puntos porcentuales de titularidad de diferencia. Elegimos a los más próximos por ambas medidas, sin usar el precio. Mostramos las cláusulas inferiores a la mediana de ese grupo.</p>
+    <p>Comparamos defensas, medios y delanteros entre sí. Los porteros se comparan aparte. El filtro de posición solo cambia la lista que ves.</p>
+    <p>Buscamos de 3 a 7 jugadores con hasta 0,60 puntos y 15 puntos porcentuales de titularidad de diferencia. Elegimos a los más próximos por ambas medidas, sin usar el precio. Mostramos las cláusulas inferiores a la mediana de ese grupo.</p>
+    <p>Cuando un fichaje cubre a un titular de «Mis cláusulas», indicamos el esquema de la primera jornada en que entra y el cambio de puntos de tu equipo en todo el periodo, incluido el capitán. Cada salida se simula por separado.</p>
     <p>Para aparecer en Habituales exigimos al menos un 60 % de titularidades y dos de las últimas cuatro, sin alertas de disponibilidad conocidas. El filtro «Con avisos» incluye dudas, bajas, rotaciones y previsiones inferiores al 60 %. El ahorro es una comparación de precios, no garantiza el fichaje.</p>
   </details>`;
 }
 const windowText=(r,now,time)=>now>=r.round.cutoff?'Cláusulas cerradas · Solo planificación.':
   'Cierre '+time(r.round.cutoff)+' Miami · Verifica el blindaje en Mister.';
 
-function mountList(host,r,data,ui,state,now){
+function mountList(host,r,data,ui,state,now,watch){
   const {escape,time}=ui;
   host.innerHTML=`<header><h3>${icon('balance')} Oportunidades</h3>
     <small>${data.total} cláusulas · ${time(r.capturedAt)} Miami</small></header>
-    <p>Compara cada cláusula con la mediana de jugadores de nivel y posición similares.</p>
+    <p>Comparamos cláusulas por rendimiento y titularidad entre defensas, medios y delanteros. Los porteros van aparte.</p>
     <div class="co-filters">
       ${options('position',positions,state.position,'Posición')}
       ${options('scope',scope,state.scope,'Plantilla')}
@@ -84,7 +94,7 @@ function mountList(host,r,data,ui,state,now){
       (!query||normalized([p.name,p.club,p.owner].join(' ')).includes(query)));
     if(order!=='discount')rows.sort((a,b)=>order==='clause'?a.p.clause-b.p.clause:b[order]-a[order]);
     host.querySelector('.co-count').textContent=rows.length===1?'1 oportunidad':rows.length+' oportunidades';
-    list.innerHTML=rows.length?rows.slice(0,state.limit).map((x,i)=>playerCard(x,i,ui)).join('')+
+    list.innerHTML=rows.length?rows.slice(0,state.limit).map((x,i)=>playerCard(x,i,ui,watch)).join('')+
       (rows.length>state.limit?'<button type="button" class="co-more">Ver más</button>':''):
       '<p>'+(data.comparable?'No hay cláusulas por debajo de la mediana con estos filtros.':'Aún no hay suficientes datos para comparar.')+'</p>';
   }
@@ -123,7 +133,13 @@ export function mountClauses(host,r,ui,state){
     <button type="button" data-clause="offers">Oportunidades</button></div>
     <div class="cw-watch" hidden></div><div class="co-board" hidden></div>`;
   const watch=host.querySelector('.cw-watch'),board=host.querySelector('.co-board');
-  const risk=mountWatch(watch,r,ui);
+  // Both tabs share one squad simulation per market/forecast snapshot.
+  let snapshot;
+  const read=now=>{
+    if(snapshot?.status!==watchStatus(r,now))snapshot=clauseWatch(r,ui,now);
+    return snapshot;
+  };
+  const risk=mountWatch(watch,r,ui,read);
   let previous;
   function refresh(now){
     if(ui.signal.aborted)return;
@@ -142,7 +158,10 @@ export function mountClauses(host,r,ui,state){
     }else{
       const data=compareClauses(r,ui.market);
       if(data){
-        mountList(board,r,data,ui,state,now);
+        // Keep market comparisons available even when the squad cannot be projected.
+        let projection;
+        try{if(r.shapes?.size)projection=read(now);}catch{projection=null;}
+        mountList(board,r,data,ui,state,now,projection);
         for(const el of board.querySelectorAll('.co-card'))el.open=open.has(el.dataset.offer);
         if(editing){
           const input=board.querySelector('input[type="'+editing.type+'"]');

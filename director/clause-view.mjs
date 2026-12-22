@@ -1,10 +1,16 @@
-import {clauseWatch,watchStatus} from './clause-watch.mjs?v=337';
+import {clauseWatch,watchStatus} from './clause-watch.mjs?v=346';
 import {num,euro} from './advice.mjs?v=300';
 import {icon} from './views.mjs?v=293';
 
 const labels={high:'Riesgo alto',medium:'Riesgo medio',low:'Riesgo bajo',uncovered:'Difícil de cubrir',unknown:'Sin referencia'};
 const price=n=>n<10000?euro(n):num(n/1e6,2)+' M';
-const signed=n=>Math.abs(n)<.05?'0,0':(n>0?'+':'')+num(n);
+export const signed=n=>Math.abs(n)<.05?'0,0':(n>0?'+':'')+num(n);
+export function formationText(change,escape){
+  if(!change)return '';
+  const {day,from,to,cover}=change;
+  const scheme=escape(from)+(from===to?'':' → '+escape(to));
+  return 'J'+day+' · '+scheme+(cover?' · Entra '+escape(cover.name)+' ('+escape(cover.position)+') del banquillo':'');
+}
 const alert=item=>item.risk==='high'||item.risk==='medium';
 const closedNotice='Cláusulas cerradas. Usa estos riesgos y recomendaciones para planificar la próxima apertura.';
 
@@ -35,18 +41,19 @@ function playerView(item,horizon,{escape,portrait},partial){
   const role=horizon===1?'Titular esta jornada'+(captain?' y capitán':''):
     'Titular en '+appearances+' de '+horizon+' jornadas'+(captain?' · Capitán en '+captain:'');
   const reason=reference&&gap>0?escape(reference.player.name)+' cuesta '+price(gap)+' más que tu cláusula.':'';
-  const row=(q,score,cost,delta)=>`<tr><th scope="row">${escape(q.name)}<small>${q===p?'Tu equipo':escape(q.owner)}</small></th>
+  const row=(q,score,cost,delta,change)=>`<tr><th scope="row">${escape(q.name)}<small>${q.position?escape(q.position)+' · ':''}${q===p?'Tu equipo':escape(q.owner)}</small>
+    ${change?'<small>'+formationText(change,escape)+'</small>':''}</th>
     <td>${num(score)}</td><td title="${euro(cost)}">${price(cost)}</td><td>${delta===null?'—':signed(delta)}</td></tr>`;
   const table=!peers.length?'':`<table><caption>${reference?'Relevos por cláusula':'Puntos similares, menor aporte al once'}</caption>
     <thead><tr><th scope="col">Jugador</th><th scope="col">Pts</th><th scope="col">Cláusula</th><th scope="col">Cambio</th></tr></thead>
-    <tbody>${row(p,points,p.clause,null)}${peers.map(q=>row(q.player,q.points,q.cost,q.delta)).join('')}</tbody></table>
-    <small>Pts es la proyección individual en ${horizon} J. Cambio indica los puntos que ganaría o perdería tu equipo, incluido el capitán.</small>`;
+    <tbody>${row(p,points,p.clause,null)}${peers.map(q=>row(q.player,q.points,q.cost,q.delta,q.change)).join('')}</tbody></table>
+    <small>Mostramos el esquema de la primera jornada en que entra cada relevo. Pts es su proyección individual en ${horizon} J. Cambio es la diferencia para el equipo con el capitán incluido.</small>`;
   const conflict=alternative?.alert;
   const why=conflict?'Solo fue titular en '+conflict.withStarts+' de '+conflict.withN+' partidos con '+escape(conflict.name)+' de inicio.':
     alternative?.rotation?'Tiene riesgo de rotación.':'No se puede mantener la misma cobertura del once.';
-  const note=alternative?`<p>${escape(alternative.player.name)} (${price(alternative.cost)}) también puntúa a ese nivel. ${why}</p>`:'';
+  const note=alternative?`<p>${escape(alternative.player.name)} (${escape(alternative.player.position)} · ${price(alternative.cost)}) también puntúa a ese nivel. ${why}</p>`:'';
   const free=auction&&(!reference||auction.cost<reference.cost)?
-    `<p>Libre comparable · ${escape(auction.player.name)} desde ${price(auction.cost)}. Precio de salida sujeto a subasta.</p>`:'';
+    `<p>Libre comparable · ${escape(auction.player.name)} (${escape(auction.player.position)}) desde ${price(auction.cost)}. ${formationText(auction.change,escape)}. Precio de salida sujeto a subasta.</p>`:'';
   return `<details class="cw-player" data-level="${risk}">
     <summary><span class="dd-face">${portrait(p)}</span>
       <span><b>${escape(p.name)}</b><small>${escape(p.position)} · ${price(p.clause)}</small></span>
@@ -74,7 +81,7 @@ export function renderWatch(result,round,ui){
   const intro=status==='closed'?closedNotice:
     'Cierre · '+ui.time(round.cutoff)+' Miami. Comprueba los blindajes en Mister.';
   const period=horizon>1?'J'+round.day+' a J'+(round.day+horizon-1):'Solo J'+round.day;
-  const scope=partial?'Comparación parcial de '+partial.size+' puestos. Mantenemos las mismas vacantes ('+partial.gaps.join(', ')+') en cada cambio.':
+  const scope=partial?'Comparación parcial de '+partial.size+' puestos. En cada esquema mantenemos las mismas vacantes ('+partial.gaps.join(', ')+').':
     horizon===1&&round.day<38?'Faltan datos para proyectar un once completo en las jornadas siguientes.':'';
   const notice=provisional?'<small class="cw-provisional"><b>Riesgo provisional</b> · Para los clubes sin alineación probable de la J'+round.day+', usamos las titularidades recientes.</small>':'';
   const list=items.map(i=>playerView(i,horizon,ui,partial)).join('');
@@ -83,13 +90,14 @@ export function renderWatch(result,round,ui){
     ${list||(provisional?'<p>Con los datos disponibles, ningún titular supera todos los filtros. Volveremos a calcular el riesgo con las alineaciones probables.</p>':'<p>Ningún titular cumple ahora los criterios de importancia y disponibilidad.</p>')}
     <details class="cw-method"><summary>${icon('info')}Cómo se calcula${icon('next')}</summary>
       <p>Tomamos hasta cinco titulares del once equilibrado con mayor impacto en ${horizon} J. Deben entrar en al menos el 60 % de los onces y, si salen, dejar un once incompleto o costarte al menos un punto por jornada de media.</p>
-      <p>Comparamos la misma posición, con al menos un 70 % de titularidad, dos notas o más y sin bajas ni dudas. Si falta la alineación de un club, estimamos la titularidad con hasta cuatro partidos recientes, excluyendo bajas confirmadas. En cuanto haya un pronóstico del club, usamos sus porcentajes publicados. Admitimos hasta un punto menos en todo el periodo, tanto para el jugador como para el equipo. ${partial?'Comparamos los puestos cubiertos y recalculamos el capitán.':'Recalculamos formación y capitán sin usar tus simulaciones.'}</p>
+      <p>Si pierdes a un defensa, un medio o un delantero, probamos relevos de las tres posiciones. Recalculamos la formación y el capitán en cada jornada con tu plantilla y el fichaje. Los porteros solo se sustituyen por porteros.</p>
+      <p>Exigimos al menos un 70 % de titularidad, dos notas o más y ninguna baja o duda. Si falta la alineación de un club, estimamos la titularidad con hasta cuatro partidos recientes, excluyendo bajas confirmadas. En cuanto haya un pronóstico del club, usamos sus porcentajes publicados. Admitimos hasta un punto menos en todo el periodo, tanto para el jugador como para el equipo.</p>
       <p>Usamos la cláusula más barata que conserve la cobertura sin riesgos de rotación detectados. Riesgo alto si cuesta al menos un 30 % y 2 M más. Medio desde un 10 % y 1 M más. Por debajo, bajo. Los libres van aparte.</p>
       <p>La referencia mide cuánto te costaría cubrir la baja. No predice las intenciones de los rivales ni cuánto cuesta subir la cláusula en Mister.</p>
     </details></div>`;
 }
 
-export function mountWatch(host,r,ui){
+export function mountWatch(host,r,ui,read=now=>clauseWatch(r,ui,now)){
   const doc=host.ownerDocument;
   if(!doc.getElementById('clause-watch')){
     const link=doc.createElement('link');
@@ -107,7 +115,7 @@ export function mountWatch(host,r,ui){
       // At cutoff only the trading window changes. Keep open details and focus.
       const notice=justClosed&&host.querySelector('.cw-window');
       if(notice){notice.textContent=closedNotice;return;}
-      host.innerHTML=renderWatch(clauseWatch(r,ui,now),r.round,{...ui,capturedAt:r.capturedAt});
+      host.innerHTML=renderWatch(read(now),r.round,{...ui,capturedAt:r.capturedAt});
     }catch{
       host.innerHTML='<p>No se pudo comparar. Pulsa Actualizar para reintentar.</p>';
     }

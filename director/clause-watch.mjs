@@ -11,6 +11,8 @@ const valid=n=>Number.isSafeInteger(n)&&n>0;
 const fresh=(at,now,days)=>Number.isFinite(at)&&at>now-days*dayMs&&at<=now+300000;
 const levels=['Bajo','Medio','Alto'];
 const byCost=(a,b)=>a.cost-b.cost||b.points-a.points||a.player.id.localeCompare(b.player.id);
+// Every legal XI has one keeper. All outfield roles can be redistributed.
+export const compatibleRoles=(a,b)=>(a.position==='PT')===(b.position==='PT');
 
 export function watchStatus(r,now){
   if(!Number.isInteger(r.participantId)||r.participantId<1||r.participantId>19)return 'hidden';
@@ -63,13 +65,13 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
   const own=players.filter(p=>p.own),byId=roles(players);
   let shapes=r.shapes,horizon=purchaseWindow(day),partial=null;
   if(horizon<1)return {status:'incomplete'};
-  // Hold the existing vacancies fixed in every comparison. Use the same
-  // occupied slots as Mi once, never an invented score for the missing player.
+  // Keep existing vacancies fixed, but let the occupied slots change shape.
   if(!r.xi){
     const draft=incompleteTeam(own,shapes);
     if(!draft)return {status:'incomplete'};
-    const counts=['PT','DF','MC','DL'].map(pos=>draft.lineup.filter(p=>p.position===pos).length);
-    shapes=new Map([[draft.formation,counts]]);
+    const gaps=['PT','DF','MC','DL'].map(pos=>draft.gaps.filter(g=>g===pos).length);
+    shapes=new Map([...shapes].map(([name,counts])=>[name,counts.map((n,i)=>n-gaps[i])])
+      .filter(([,counts])=>counts.every(n=>n>=0)));
     partial={size:draft.lineup.length,gaps:draft.gaps};
     horizon=1;
   }
@@ -123,16 +125,34 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
     if(Number.isFinite(score))candidates.push({player,points:score,cost,free});
   }
   candidates.sort(byCost);
+  // Index every reliable swap for Oportunidades, not just the three cheapest.
+  const replacements=new Map();
   const items=core.slice(0,5).map(({pool,...item})=>{
     const {player}=item,peers=[];
     let auction=null;
     for(const q of candidates){
-      if(q.player.position!==player.position||q.points<item.points-1)continue;
+      if(!compatibleRoles(player,q.player)||q.points<item.points-1)continue;
       if(q.free&&auction)continue;
       const after=plan(pool,q.player);
+      if(!after)continue;
+      // Show an actual round the signing plays. A reserve can move into the
+      // vacated role even when the best formation stays the same.
+      const lineups=[after.xi,...after.weeks];
+      const first=lineups.findIndex(x=>x.lineup.some(p=>p.id===q.player.id));
+      if(first<0)continue;
+      const change={day:day+first,from:weeks[first].formation,to:lineups[first].formation};
+      if(change.from===change.to&&player.position!==q.player.position){
+        const before=weeks[first].lineup;
+        const cover=lineups[first].lineup.find(p=>p.position===player.position&&!before.some(b=>b.id===p.id));
+        if(cover&&before.some(p=>p.id===player.id))change.cover={name:cover.name,position:cover.position};
+      }
       const kind=coverage(after,stay);
-      const peer={...q,player:observed(q.player),kind,delta:after?after.sum-stay.sum:null,
-        alert:byId.get(q.player.id)?.alert,rotation:!!after?.rotation.length};
+      const peer={...q,player:observed(q.player),kind,delta:after.sum-stay.sum,change,
+        alert:byId.get(q.player.id)?.alert,rotation:!!after.rotation.length};
+      if(!q.free&&kind==='match'){
+        if(!replacements.has(q.player.id))replacements.set(q.player.id,[]);
+        replacements.get(q.player.id).push({name:player.name,position:player.position,delta:peer.delta,change});
+      }
       if(!q.free)peers.push(peer);
       else if(kind==='match')auction=peer;
     }
@@ -146,5 +166,5 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
   });
   const order=['high','medium','uncovered','unknown','low'];
   items.sort((a,b)=>order.indexOf(a.risk)-order.indexOf(b.risk)||(b.gap??0)-(a.gap??0));
-  return {status,horizon,partial,items,provisional};
+  return {status,horizon,partial,items,provisional,replacements};
 }
