@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-20",
+  "updated_on": "2026-12-22",
   "incidents": [
+    {
+      "code": "director-action-closure-missing-market-id",
+      "status": "regression-tested-awaiting-run",
+      "flow": "director",
+      "failure": "El histórico quedó en J16 aunque la J17 se cerró con 19 participantes. El modelo anterior requería entrenamiento manual.",
+      "cause": "El Celta tenía once titulares en el acta y diez en el mercado. Las fichas de Mister tampoco cubrían las notas decimales de Sofascore.",
+      "prevention": "Admitir una identidad ajena al mercado solo con once oficial completo. Conciliar las notas públicas, reentrenar por cierre y verificar el modelo antes de activar el lote.",
+      "tests": ["tests/director-action-db.test.cjs", "tests/director-actions.test.cjs"],
+      "evidence": "Ensayo local sobre los diez partidos de J17 con 315 apariciones enlazadas y 306 notas. Pendiente verificar el disparo en producción."
+    },
     {
       "code": "matchday-live-card-without-stats",
       "status": "production-verified",

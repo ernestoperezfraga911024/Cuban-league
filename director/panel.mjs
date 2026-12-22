@@ -12,7 +12,7 @@ import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,p
 import {breakdown,comparison,equation} from './insights.mjs?v=344';
 import {pitch,playerReport,capturePitch,animatePitch} from './pitch.mjs?v=344';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=344';
+import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=345';
 import {styles,coach,coachAvailable,withdrawals} from './coach.mjs?v=329';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=335';

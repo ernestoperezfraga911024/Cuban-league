@@ -134,8 +134,74 @@ test('acciones · cierre definitivo, reintentos acotados, publicación única y 
   const packets=()=>q('select packet,scoring from private.director_scoring,public.director_league_sports');
   const expected={cards:{1:'17:7s:2'},actionHistory:{version:1,rounds}};
   assert.deepEqual(await packets(),{packet:expected,scoring:expected});
+  // Upgrade the live ledger. An actual missing *market identity* can be isolated.
+  // A missing or stale expected scorecard must still fail.
+  await run(`alter table public.director_league_sports add column season text default '2026-27';
+    alter table public.director_league_sports add column calendar jsonb;
+    update public.director_league_sports set calendar=jsonb_build_array(jsonb_build_object(
+      'day',18,'kickoff',date_trunc('second',now()+interval '3 days')));
+    create table public.forecast_history_public(team text,season text,matchday int,home text,away text,
+       visible boolean,status text,official_starters jsonb);
+    create schema net;create schema vault;
+    create table vault.decrypted_secrets(name text,decrypted_secret text);
+    insert into vault.decrypted_secrets values('mister_market_github_dispatch_token','test');
+    create table net._http_response(id bigint,status_code integer,content text);
+    create function net.http_get(url text,timeout_milliseconds int) returns bigint language sql as $$
+      select 45::bigint $$;
+    create function net.http_post(url text,body jsonb,headers jsonb,timeout_milliseconds int) returns bigint
+      language sql as $$ select 40::bigint $$;`);
+  const upgrade=fs.readFileSync(require.resolve('../supabase/migrations/20261222174823_director_training.sql'),'utf8');
+  await run(upgrade.replace("now()>='2027-07-01T00:00Z'",'false'));
+  const ready=async()=> (await q(`select jsonb_typeof(private.director_action_snapshot(day,fixtures,
+    closed_at,revision,generation)->'players')='object' ok from private.director_action_days`)).ok;
+  assert.equal(await ready(),true);
+  await run(`delete from private.director_scorecards where id='11'`);
+  assert.equal(await ready(),false);
+  await run(`update public.mister_market_public set payload=jsonb_set(payload,'{players}',
+    (select jsonb_agg(p) from jsonb_array_elements(payload->'players') p where p->>'id'<>'11'))`);
+  assert.equal(await ready(),false);
+  await run(`insert into public.forecast_history_public select 'athletic-club','2026-27',17,'athletic-club',
+    'atletico-madrid',true,'evaluated',jsonb_agg(jsonb_build_object('id',i)) from generate_series(1,11) i`);
+  assert.equal(await ready(),true);
+  await run(`update private.director_scorecards set read_at='2026-12-21Z' where id='1'`);
+  assert.equal(await ready(),false);
+  await run(`update private.director_scorecards set read_at='2026-12-22 03:00Z' where id='1';
+    update private.director_action_days set players=(players-'11')||(
+      select jsonb_object_agg(i::text,'[1,2,3,"b","i"]'::jsonb) from generate_series(230,320) i)`);
+  await run('select private.sync_director_training();select private.sync_director_training()');
+  assert.deepEqual(await q('select attempts,dispatch_id::int,request_id::int from private.director_training'),
+    {attempts:1,dispatch_id:40,request_id:45});
+  const {packet}=await q(`select jsonb_build_object('season','2026-27','day',17,'stamp',ready_at,
+    'sha',repeat('a',40),'batch',private.director_training_batch(),'separate','{}'::jsonb,
+    'metrics',(select jsonb_object_agg(k,jsonb_build_array(v->0,v->1,v->3,'{"sofa":6.5,"tackles":0}'::jsonb))
+       from jsonb_each(players) t(k,v)),
+    'model',jsonb_build_object('season','2026-27','day',18,'training',2000,'starts',3735,'matches',172,
+       'generatedAt',ceil(extract(epoch from now())*1000),
+       'cut',extract(epoch from (private.director_training_target()->>'kickoff')::timestamptz)*1000,
+       'model',jsonb_build_object('actions','[0,0,0,0,0,0]'::jsonb,'context','[0,0,0,0,0,0]'::jsonb,
+        'teams',(select jsonb_object_agg(i::text,'[1,1]'::jsonb) from generate_series(1,20) i)),
+       'players',(select jsonb_object_agg(k,'{"pos":"DF","role":"CT","n":10,"club":"athletic-club",
+        "opp":"real-madrid","actions":4,"context":3,"signal":{},"stats":{}}'::jsonb) from jsonb_each(players) t(k,v))))
+       packet from private.director_action_days`);
+  const install=p=>q('select private.install_director_training($1) n',p);
+  await assert.rejects(install({...packet,batch:'old'}),/wrong_closure/);
+  await assert.rejects(install({...packet,model:{...packet.model,day:19}}),/invalid_model/);
+  const wrong=structuredClone(packet);wrong.metrics['2'][0]=17;
+  await assert.rejects(install(wrong),/invalid_appearance/);
+  const bad=structuredClone(packet);bad.metrics['2'][3].sofa=0;
+  await assert.rejects(install(bad),/invalid_appearance/);
+  await q('insert into net._http_response values(45,200,$1)',JSON.stringify(packet));
+  await run('select private.sync_director_training()');
+  const installed=await packets();
+  assert.equal(installed.scoring.actionHistory.trained,17,JSON.stringify(await q('select last_error from private.director_training')));
+  assert.deepEqual(installed.scoring,installed.packet);
+  assert.equal(installed.scoring.actionHistory.model.day,18);
+  assert.deepEqual(installed.scoring.actionHistory.rounds[0].players['1'],done.players['1']);
+  assert.equal(installed.scoring.actionHistory.rounds[0].players['2'][5].sofa,6.5);
+  assert.equal((await install(packet)).n,0);
+  assert.equal((await q("select has_function_privilege('anon','private.install_director_training(jsonb)','execute') ok")).ok,false);
   await run('update private.league_backup_state set restore_generation=gen_random_uuid()');
   await tick();assert.equal((await state()).active,false);assert.deepEqual(await feed(),[]);
-  expected.actionHistory.rounds=[];
+  Object.assign(expected.actionHistory,{rounds:[],closed:[],trained:null,model:null,batch:null});
   assert.deepEqual(await packets(),{packet:expected,scoring:expected});
 });

@@ -90,6 +90,8 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
   });
   const priors=new Map([...pool].map(([k,v])=>[k,distribution(v)]));
   const batches=skipActions?[]:closedActions(scoring,round,now);
+  const trained=scoring.actionHistory?.model;
+  const model=trained?.model?.teams&&trained.players&&trained.generatedAt<=now&&trained.cut<=round.start?trained:undefined;
   const projected=players.map((p,i)=>{
     const {history,played,starts,subs}=inputs[i];
     const scores=played.map(g=>g.base),recent=played.slice(-5);
@@ -105,7 +107,7 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     const observed=playerActions(batches,p,played);
     if(observed)bare.closedActions=observed;
     else delete bare.closedActions;
-    const tactical=skipActions?null:currentProfile(bare,round,now,market.season);
+    const tactical=skipActions?null:currentProfile(bare,round,now,market.season,model);
     const peak=classifyPeak(played,scoring.highlights?.[p.id],p.position,tactical,observed);
     bare.peak=peak;
     if(p.status==='suspended')return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0},
@@ -143,7 +145,7 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     let outcomes=byRole?scenarios.outcomes:weighted;
     const before=expected(outcomes);
     const startBase=expected(weighted)+weights.starter/100*(expected(starting)-expected(scenarios.outcomes));
-    const profile=!skipActions&&actionProfile(bare,round,now,market.season,before,startBase);
+    const profile=!skipActions&&actionProfile(bare,round,now,market.season,before,startBase,model);
     if(profile){
       // Leave all substitute and unused probability mass alone.
       const improved=moved(starting,profile.delta/bare.chance);

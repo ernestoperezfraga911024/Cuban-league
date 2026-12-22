@@ -65,3 +65,32 @@ test('el ajuste va una vez al titular, conserva suplencia y ausencia, y el extra
     close(avg(fresh.scenarios.outcomes),avg(old.scenarios.outcomes)+delta);
   }
 });
+
+test('el nuevo cierre usa su propio ajuste sin contaminar predicciones anteriores ni el entrenamiento',()=>{
+  const [id,a]=all.find(([,x])=>timeline().has(x.club+'/1'));
+  const p=player([id,a],1),codes=new Map(Array.from({length:1500},(_,i)=>[clubByCode(i),i]));
+  const cards={[id]:'1:4s:'+codes.get(timeline().get(a.club+'/1').opponent)};
+  const refresh={...actionData,generatedAt:now+1000,players:{[id]:{...a,actions:a.actions+1}}};
+  const scoring={at:new Date(now).toISOString(),season,cards,actionHistory:{model:refresh}};
+  const get=(time,skipActions=false)=>project([p],{scoring,market:{season},round,now:time,skipActions}).players[0];
+  close(get(now+1000).base,get(now).base+1);
+  assert.equal(get(now).actionProfile.generatedAt,now);
+  assert.equal(get(now+1000).actionProfile.age,0);
+  assert.equal(get(now+1000,true).actionProfile,undefined);
+  close(get(now+1000,true).base,get(now,true).base);
+});
+test('el manifiesto exige cierre y excluye jornadas abiertas y datos de gestión',()=>{
+  const {manifest}=require('../scripts/director-training.cjs');
+  const at=Date.parse('2026-12-22T17:00Z'),iso=new Date(at).toISOString();
+  const scoring={season,at:iso,cards:{20346:'1:4s:4,17:3s:8'},ownerId:123,actionHistory:{rounds:[]}};
+  const calendar=[{day:18,kickoff:'2027-01-02T13:00Z',games:[['levante','valencia','2027-01-02T13:00Z']]}];
+  assert.throws(()=>manifest({scoring,calendar},at),/closure/);
+  scoring.actionHistory={rounds:[{day:16},{day:17,at:iso,players:{}}],
+    closed:[{day:17,games:[['valencia','espanyol','2026-12-19T15:15Z']]}]};
+  const a=manifest({scoring,calendar},at);
+  assert.equal(a.day,17);assert.equal(a.candidates[0].day,18);
+  assert.equal(a.fixtures.filter(g=>g[0]===23).length,2);
+  assert.equal(a.fixtures.some(g=>g[0]===18),false);
+  assert.equal(JSON.stringify(a).includes('ownerId'),false);
+  assert.throws(()=>manifest({scoring,calendar},at-1),/closure/);
+});
