@@ -1,5 +1,6 @@
 // Compare only observed release clauses. No budget, simulated price, captain
 // bonus, manager's formation or proposed transfer feeds the football rating.
+import {compatibleRoles} from './clause-watch.mjs?v=346';
 const mean=values=>values.reduce((sum,n)=>sum+n,0)/values.length;
 const median=values=>{
   const sorted=[...values].sort((a,b)=>a-b);
@@ -51,7 +52,7 @@ export function compareClauses(r,market){
     // Rank neighbours before inspecting prices. An outlandish clause must
     // never buy a place in the peer group or dominate its median.
     const distance=y=>Math.abs(y.level-x.level)/band+Math.abs(y.rate-x.rate)/roleBand;
-    const peers=pool.filter(y=>y.p.id!==x.p.id&&y.p.position===x.p.position&&
+    const peers=pool.filter(y=>y.p.id!==x.p.id&&compatibleRoles(x.p,y.p)&&
       Math.abs(y.level-x.level)<=band+1e-9&&Math.abs(y.rate-x.rate)<=roleBand+1e-9)
       .sort((a,b)=>distance(a)-distance(b)||a.p.id.localeCompare(b.p.id)).slice(0,7);
     if(peers.length<3)continue;

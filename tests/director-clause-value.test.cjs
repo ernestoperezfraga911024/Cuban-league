@@ -17,17 +17,20 @@ function fixture(){
 }
 const offer=(r,id='1')=>compareClauses(r,market).items.find(x=>x.p.id===id);
 
-test('compara por posición, nivel y rol sin depender del precio simulado, bono, presupuesto ni dueño',()=>{
+test('compara jugadores de campo por nivel y rol sin depender del precio simulado, bono, presupuesto ni dueño',()=>{
   const r=fixture();
   r.players.push(player(5,50000,{ownerId:null}),player(6,0),player(7,1e7,{ownerId:'m20'}),player(8,1e8,{ownerId:'out'}),
-    player(9,1e8,{position:'MC'}),player(10,1e8,{history:player(0).history.slice(0,4)}),
+    player(9,1e8,{position:'PT'}),player(10,1e8,{history:player(0).history.slice(0,4)}),
     player(11,1e8,{history:player(0).history.map(x=>({...x,base:9}))}),
     player(12,1e8,{history:player(0).history.map(x=>({...x,role:'b'}))}));
+  r.players[1].position='DL';
+  r.players[2].position='MC';
   const copy=structuredClone(r);
   const item=offer(r);
   assert.equal(item.reference,10e6);
   assert.equal(item.discount,.5);assert.equal(item.saving,5e6);
   assert.deepEqual(item.peers.map(x=>x.p.id),['2','3','4']);
+  assert.deepEqual(item.peers.map(x=>x.p.position),['DL','MC','DF']);
   assert.deepEqual(r,copy);
   for(let id=1;id<=19;id++){
     const players=r.players.map(p=>({...p,own:p.ownerId==='m'+id,value:id*1e6,price:1,mult:3,extra:999}));
@@ -35,6 +38,15 @@ test('compara por posición, nivel y rol sin depender del precio simulado, bono,
   }
   assert.equal(compareClauses({...r,participantId:20},market),null);
   assert.equal(compareClauses({...r,participantId:2},market),null);
+});
+
+test('un delantero puede tener solo defensas y medios de referencia, los porteros siempre van aparte',()=>{
+  const r=fixture();
+  r.players[0].position='DL';
+  r.players[2].position='MC';
+  r.players.push(...[1,2,3,4].map(i=>player('g'+i,i*1e6,{position:'PT'})));
+  assert.equal(offer(r).reference,10e6);
+  assert.deepEqual(offer(r,'g1').peers.map(q=>q.p.id),['g2','g3','g4']);
 });
 
 test('exige tres referencias, nunca se incluye a sí mismo, limita a siete y no premia empates',()=>{
@@ -80,6 +92,8 @@ test('las oportunidades filtran sin alterar los comparables y mantienen el detal
   t.mock.method(Date,'now',()=>now);
   const r=fixture(),state=clauseFilters();
   state.view='offers';
+  r.players[2].position='DL';
+  r.players[3].position='MC';
   r.players[0].name='<img src=x> Pérez';
   r.players[1].owner='<script>';r.players[1].status='doubt';
   const ui={market,signal:controller.signal,portrait:()=>'',time:()=>'',escape:s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;')};
@@ -106,6 +120,8 @@ test('las oportunidades filtran sin alterar los comparables y mantienen el detal
   set('input[type=search]','perez','input');
   assert.equal(find('.co-count').textContent,'1 oportunidad');
   assert.match(find('.co-comparison').textContent,/10\.000\.000/);
+  assert.match(find('.co-comparison').textContent,/DL · Equipo 2/);
+  assert.match(find('.co-comparison').textContent,/MC · Equipo 2/);
   const detail=find('.co-card');
   detail.open=true;
   refresh(r.round.cutoff-1000);
