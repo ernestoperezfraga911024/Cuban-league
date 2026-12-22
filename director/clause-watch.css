@@ -49,6 +49,11 @@
 #playerModal .director .cw-info {padding:3px 0 7px}
 #playerModal .director .cw-watch .cw-target {padding:10px 12px;background:#0a211aa6;color:var(--dd-ink);border-radius:9px}
 #playerModal .director .cw-watch .cw-target b {color:var(--dd-forest)}
+#playerModal .director .cw-watch .cw-steps {margin-top:8px}
+#playerModal .director .cw-watch .cw-steps summary {color:var(--dd-forest);font-size:13px}
+#playerModal .director .cw-watch .cw-steps table {margin-bottom:8px}
+#playerModal .director .cw-watch .cw-steps :is(th,td) {white-space:normal;overflow-wrap:anywhere}
+#playerModal .director .cw-watch .cw-purchase {margin:8px 0}
 #playerModal .director .cw-watch table {width:100%;min-width:0;table-layout:auto;background:none;border:0;border-collapse:collapse;font-size:12px;margin:0 0 6px}
 #playerModal .director .cw-watch caption {color:var(--dd-ink);font-weight:800;text-align:left;padding:4px 0}
 #playerModal .director .cw-watch :is(th,td) {

@@ -5,6 +5,7 @@ import {roles} from './continuity.mjs?v=335';
 import {projectMarket} from './future.mjs?v=319';
 import {ready,strategy} from './strategy.mjs?v=319';
 import {purchaseWindow} from './purchases.mjs?v=319';
+import {observedSteps} from './clause-steps.mjs?v=347';
 
 const dayMs=86400000;
 const valid=n=>Number.isSafeInteger(n)&&n>0;
@@ -161,7 +162,7 @@ export function clauseWatch(r,{market,packet={}},now=Date.now()){
     const gap=reference?reference.cost-player.clause:null;
     const risk=!reference?(peers.length?'uncovered':'unknown'):exposure(player.clause,reference.cost);
     const options=reference?reliable:peers.filter(q=>q.kind==='loss');
-    return {...item,player:observed(player),reference,gap,risk,auction,peers:options.slice(0,3),
+    return {...item,player:observed(player),steps:observedSteps(player,market),reference,gap,risk,auction,peers:options.slice(0,3),
       alternative:peers.find(q=>q.kind==='uncertain'&&(!reference||q.cost<reference.cost))??null};
   });
   const order=['high','medium','uncovered','unknown','low'];

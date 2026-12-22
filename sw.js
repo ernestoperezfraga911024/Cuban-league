@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v346-clausulas';
+const CACHE_NAME = 'cuban-league-v347-limites-clausula';
 const APP_SHELL = [
   './',
   './index.html',

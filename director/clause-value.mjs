@@ -1,6 +1,6 @@
 // Compare only observed release clauses. No budget, simulated price, captain
 // bonus, manager's formation or proposed transfer feeds the football rating.
-import {compatibleRoles} from './clause-watch.mjs?v=346';
+import {compatibleRoles} from './clause-watch.mjs?v=347';
 const mean=values=>values.reduce((sum,n)=>sum+n,0)/values.length;
 const median=values=>{
   const sorted=[...values].sort((a,b)=>a-b);
