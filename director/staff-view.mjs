@@ -1,5 +1,5 @@
 import {sharedFeed} from './evidence.mjs?v=303';
-import {context,analyzeTeam} from './staff.mjs?v=303';
+import {context,analyzeTeam} from './staff.mjs?v=344';
 const pct=x=>Math.round(100*x)+ '\u00a0%';
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:1});
 const names=ps=>ps.map(p=>p.name).join(', ');
@@ -57,7 +57,7 @@ export function view(a,escape){
     a.exposure.map(t=>'<p>Comparten club · '+escape(t.players.join(', '))+
       (t.defense>=2?'. Hay '+t.defense+' jugadores entre portería y defensa.':'.')+'</p>').join('')+
     '<h4>Jugador por jugador</h4>'+a.details.map(x=>player(x,escape)).join('')+
-    '<details><summary>Cómo interpretar estas cifras</summary><p>La simulación combina titularidades, suplencias y ausencias. Usa notas de partidos reales y comparte partidos entre compañeros. Incluye el bono del capitán. La media puede diferir de la fórmula del 70 %.</p>'+
+    '<details><summary>Cómo interpretar estas cifras</summary><p>La simulación combina titularidades, suplencias y ausencias. Usa notas reales, modera los resultados extraordinarios y comparte partidos entre compañeros. Incluye el bono del capitán. La media puede diferir de la fórmula del 70 %.</p>'+
     '<p>El umbral compara los dos onces manteniendo las demás estimaciones. Se muestra solo si hay suficientes registros de ambos roles y un cruce posible. Las actas de LaLiga aportan minutos reglamentarios aproximados de las últimas seis fechas. Las salidas por lesión o expulsión no fijan la duración habitual.</p>'+
     '<p>Los rangos comparan pronósticos guardados antes del inicio con titulares oficiales. Se usan al menos 30 observaciones de Liga y 10 del club para mostrar el dato local.</p></details>';
 }

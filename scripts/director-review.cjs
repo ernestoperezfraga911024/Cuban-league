@@ -25,6 +25,7 @@ function line({p,flags,time,matchup,accuracy,relation,limit,pieces,yes,votes,inX
   return {id:p.id,name:p.name,team:p.team,position:p.position,inXI,opponent:p.fixture?.opponent,
     home:p.fixture?.home,status:p.status,probability:p.probability,effective:pct(p.chance),votes:[yes,votes],
     starts:[p.starts,p.games],flags,time,matchup,accuracy,relation,pieces,points:score(p.base),
+    ...(p.peak?.keep?{peak:p.peak}:{}),
     ...(p.actionProfile?{performance:{sourceDay:p.actionProfile.sourceDay,n:p.actionProfile.n,
       role:p.actionProfile.role,change:score(p.actionProfile.delta),context:score(p.actionProfile.contextDelta),
       actions:score(p.actionProfile.actionDelta),signal:p.actionProfile.signal,
@@ -66,7 +67,7 @@ function brief(batch){
     const plan=r.xi||r.draft;
     for(const d of a.details){
       const {p,inXI,flags,time,limit}=d;
-      if(!p.team||p.status==='suspended'||!inXI&&!flags.length&&!p.eligible)continue;
+      if(!p.team||p.status==='suspended'||!inXI&&!flags.length&&!p.eligible&&!p.peak?.keep)continue;
       const club=clubs[p.team]??=[];
       const row=[id,p.id,p.name,inXI?p.id===plan?.captain?.id?'C':'T':'B',p.probability];
       if(flags.length||inXI&&p.chance<.7){
@@ -75,6 +76,11 @@ function brief(batch){
           limit.alternative.incoming.map(q=>q.name),score(limit.delta));
       }
       const focus=[];
+      if(p.peak?.keep){
+        const x=p.peak;
+        focus.push('J'+x.day+' · '+(x.kind==='isolated'?'aislada':'extraordinaria')+' · '+x.score+
+          ' pts, mediana '+x.usual+', siguiente '+x.second+' · ya se conserva el '+pct(x.keep)+' % del exceso');
+      }
       if(d.pieces.length)focus.push(d.pieces.join(', '));
       if(time.pen)focus.push('lanzó penalti');
       if(d.accuracy?.gap<=-10)focus.push('sesgo '+d.accuracy.gap+' pp');

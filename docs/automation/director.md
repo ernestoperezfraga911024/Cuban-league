@@ -88,3 +88,39 @@ Errores absolutos medios en puntos. Menor es mejor. La muestra usa jugadores del
 ## Análisis común y sanciones
 
 La [revisión diaria de los 19](director-daily.md) usa exclusivamente datos deportivos públicos y se almacena aparte. La revisión diaria y el cierre incorporan las sanciones verificadas por código antes de calcular el once.
+
+## Actuaciones extraordinarias
+
+Desde el 22 de diciembre, evaluar de nuevo cada proyección de PT, DF, MC y DL.
+Usar todas las notas de Liga de la temporada conocidas al corte por hora de partido,
+sin brazalete, incluidos ceros y negativos. Las ausencias no son notas.
+Con menos de ocho apariciones puntuadas no ajustar. El máximo debe ser de al menos
+10, superar por al menos 6 la mediana de las demás y por 5 la segunda nota.
+Si se acerca otra nota o se repite el máximo, vuelve a contar completo.
+
+Conservar un 75 % del exceso sobre la mediana. Conservar un 25 % cuando el
+partido sea el único con gol (incluidos penaltis) o, a falta de gol, el único
+con asistencia. Moderar esa reducción al 75 % cuando un perfil válido de al
+menos seis titularidades acredite un tiro a puerta por partido o dos pases
+clave por partido, respectivamente. En portería aplicar el 25 % a la única
+fecha con penalti parado o a seis paradas o más si son un máximo único y
+superan la mediana en al menos tres. Exigir tres titularidades adicionales
+de 60 minutos con paradas registradas en las acciones cerradas para esto último.
+Sin evidencia de un hecho aislado conservar el 75 %. Contar partidos distintos,
+aunque se marque varias veces en uno. Una repetición del hecho vuelve a moderar
+el descuento y una puntuación comparable lo elimina.
+
+La observación conserva una parte de su probabilidad en la nota real y el
+resto en la mediana. Dividir las medianas no enteras entre sus dos enteros
+adyacentes antes de redondear el bono. Ajustar los datos personales una sola
+vez por componente, también en los escenarios de suplente, las simulaciones
+conjuntas y el cálculo de alternativas. La media mostrada, las referencias
+de liga y rival, la probabilidad de ser titular, la regla del 70 %, el
+historial, el Desafío cerrado y los puntos de Mister siguen intactos.
+
+La migración director_scoring_events incorpora highlights con los símbolos
+g, p, a y s de apariciones puntuadas. Publica solo días válidos del mismo
+jugador y omite el bloque si la evidencia está incompleta. Reutilizar la
+lectura habitual. Tras integrar, sincronizar director-last-xi, director-push
+y director-league-push desde el paquete de main. La reversión del código
+puede conservar este campo opcional, que las versiones anteriores ignoran.

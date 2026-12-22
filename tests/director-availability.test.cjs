@@ -86,3 +86,39 @@ test('el refresco comparte solo jornadas de baja verificadas y conserva las tarj
     select private.refresh_director_scores()`);
   assert.deepEqual((await packet()).scoring.unavailable,{42:[2,3,4]});
 });
+
+test('acciones de toda la temporada · dos paquetes iguales, marcas verificadas y sin filas privadas',async t=>{
+  const db=new PGlite();
+  t.after(()=>db.close());
+  const file=name=>fs.readFileSync(require.resolve('../supabase/migrations/'+name+'.sql'),'utf8');
+  await db.exec(`
+    create schema private; create role anon; create role authenticated; create role service_role;
+    create table private.director_scoring(singleton boolean primary key default true, packet jsonb);
+    create table private.director_scorecards(id text,read_at timestamptz,card jsonb);
+    create table private.director_calendar(day integer,kickoff timestamptz,games jsonb);
+    create table private.director_context(singleton boolean,venue_at timestamptz,venues jsonb);
+  `);
+  const rows=[[1,14,'19','played','jersey',['events-goal','events-yellow','events-goal','events-assist']],
+    [2,0,'19','played','bench',['events-penalty']],[3,null,'19','played','five',[]],
+    [4,11,'19','scheduled','jersey',['events-goal']],[5,12,'19','played','jersey',['events-saved_penalty']]];
+  await db.query("insert into private.director_scorecards values('42',now(),$1)",[JSON.stringify({rows})]);
+  const flags=file('20261217235500_director_action_closures');
+  await db.exec(flags.slice(flags.indexOf('create function private.director_action_flags'),flags.indexOf('create function private.director_action_snapshot')));
+  const original=file('20261214182407_director_scoring_engine');
+  await db.exec(original.slice(original.indexOf('create function private.refresh_director_scores'),original.indexOf('create function private.record_director_scores')));
+  await db.exec('select private.refresh_director_scores()');
+  await db.exec(file('20261214184948_director_league_sports'));
+  await db.exec(file('20261219154918_director_start_availability'));
+  const packet=async()=> (await db.query('select packet,scoring from private.director_scoring,public.director_league_sports')).rows[0];
+  const before=await packet();
+  await db.exec(file('20261222172042_director_scoring_events'));
+  const after=await packet();
+  for(const k of ['packet','scoring'])assert.deepEqual(after[k],{...before[k],highlights:{42:{1:'gga',2:'p',5:'s'}}});
+  for(const raw of [{42:{3:'g'}},{42:{4:'g'}},{42:{1:'hello'}},{42:{1:'g',2:'unknown'}},{43:{1:'g'}}]){
+    await db.query("update private.director_scoring set packet=jsonb_set(packet,'{highlights}',$1)",[JSON.stringify(raw)]);
+    assert.deepEqual((await packet()).scoring.highlights,{});
+  }
+  await db.exec(`update private.director_scorecards set card=jsonb_set(card,'{rows,1,5}','["unknown"]');
+    select private.refresh_director_scores()`);
+  assert.deepEqual((await packet()).scoring.highlights,{});
+});

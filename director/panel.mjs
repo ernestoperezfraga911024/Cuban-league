@@ -9,10 +9,10 @@ import {decisionContent} from './decision-view.mjs?v=316';
 export {readUpdates} from './daily.mjs?v=330';
 import {activeBans} from './suspensions.mjs?v=330';
 import {icon,disclosure,countLabel,compareLink,trialLabel,captainCard,duelView,pairFor,pitchAdvice} from './views.mjs?v=321';
-import {breakdown,comparison,equation} from './insights.mjs?v=321';
-import {pitch,playerReport,capturePitch,animatePitch} from './pitch.mjs?v=335';
+import {breakdown,comparison,equation} from './insights.mjs?v=344';
+import {pitch,playerReport,capturePitch,animatePitch} from './pitch.mjs?v=344';
 import {upcoming} from './round.mjs?v=285';
-import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=335';
+import {prepare,analyze,euros,reprice,bestXI} from './core.mjs?v=344';
 import {styles,coach,coachAvailable,withdrawals} from './coach.mjs?v=329';
 
 import {num,euro,mult,hour,balanceReading,venueContext,matchup,availability,captainAdvice} from './advice.mjs?v=335';
@@ -579,7 +579,7 @@ export function start(panel,{visit,config,market,points,catalog,verify,readPriva
         if(!fold.open||!box.isConnected)return;
         fold.removeEventListener('toggle',open);
         try{
-          const {renderStaff}=await import('./staff-view.mjs?v=303');
+          const {renderStaff}=await import('./staff-view.mjs?v=344');
           await renderStaff(box,current,forecasts,dropped,escape);
         }catch{box.textContent='No se pudo comparar. Pulsa Actualizar para reintentar.';}
       };

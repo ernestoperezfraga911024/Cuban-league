@@ -1,5 +1,6 @@
 import {closedActions,playerActions} from './action-history.mjs?v=321';
-import {actionProfile,moved} from './actions.mjs?v=318';
+import {actionProfile,currentProfile,moved} from './actions.mjs?v=344';
+import {classifyPeak,peakOutcomes} from './peaks.mjs?v=344';
 import {clubByCode,timeline} from './fixtures.mjs?v=276';
 
 export const weights=Object.freeze({season:25,recent:15,venue:15,opponent:20,typical:20,starter:5});
@@ -23,7 +24,13 @@ function mix(parts){
   return [...weights].sort((a,b)=>a[0]-b[0]);
 }
 const expected=(d,fn=x=>x)=>d.reduce((sum,[x,w])=>sum+w*fn(x),0);
-function shrink(values,prior,strength){
+function shrink(values,prior,strength,peak){
+  if(peak?.keep&&values.includes(peak.score)){
+    // Only a unique personal maximum qualifies. Leave the observed pool,
+    // sample size, absence probability and real match history untouched.
+    const other=values.filter(x=>x!==peak.score),total=values.length+strength;
+    return mix([[distribution(other),other.length/total],[peakOutcomes(peak),1/total],[prior,strength/total]]);
+  }
   const share=values.length/(values.length+strength);
   return mix([[distribution(values),share],[prior,1-share]]);
 }
@@ -98,18 +105,21 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     const observed=playerActions(batches,p,played);
     if(observed)bare.closedActions=observed;
     else delete bare.closedActions;
+    const tactical=skipActions?null:currentProfile(bare,round,now,market.season);
+    const peak=classifyPeak(played,scoring.highlights?.[p.id],p.position,tactical,observed);
+    bare.peak=peak;
     if(p.status==='suspended')return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0},
       ...(includeReference?{previousBase:0}:{})};
     if(!p.fixture||!scores.length)return {...bare,supported:false,base:0,premiums:{3:0,2:0,1.5:0}};
     const role=priors.get(p.position);
-    const season=shrink(scores,role,3);
+    const season=shrink(scores,role,3,peak);
     const venue=played.filter(g=>g.home===p.fixture.home).map(g=>g.base);
     const rival=pool.get(p.position+'/'+p.fixture.opponent)||[];
     const sorted=[...scores].sort((a,b)=>a-b);
     const middle=sorted.slice(Math.floor((scores.length-1)/2),Math.floor(scores.length/2)+1);
     // The normal six factors keep the starting component at 5%.
-    const starting=shrink(starts,season,3);
-    const reserve=shrink(subs,priors.get(p.position+'/bench')||season,3);
+    const starting=shrink(starts,season,3,peak);
+    const reserve=shrink(subs,priors.get(p.position+'/bench')||season,3,peak);
     // The reserve distribution already includes confirmed absences at zero.
     // Separate those from substitute appearances for the risk explanation.
     const absences=history.filter(g=>g.role==='x').length;
@@ -121,7 +131,7 @@ export function project(players,{scoring,calendar=[],past=[],round,now,market,in
     // or the historical fallback. The reserve distribution already includes zeros.
     const byRole=!!bare.unlistedBy||(round.day>=17&&bare.chance<starterThreshold);
     const components={
-      season,recent:shrink(recent.map(g=>g.base),season,3),venue:shrink(venue,season,4),
+      season,recent:shrink(recent.map(g=>g.base),season,3,peak),venue:shrink(venue,season,4,peak),
       opponent:shrink(rival,season,24),typical:shrink(middle,season,2),starter:scenarios.outcomes
     };
     const counts=[scores.length,recent.length,venue.length,rival.length,scores.length,starts.length+subs.length];
