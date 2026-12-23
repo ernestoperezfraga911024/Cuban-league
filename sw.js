@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v349-fechas-miami';
+const CACHE_NAME = 'cuban-league-v350-plantilla';
 const APP_SHELL = [
   './',
   './index.html',
@@ -48,7 +48,10 @@ const APP_SHELL = [
   './discipline.css?v=330',
   './discipline.js?v=337',
   './forecast-pitch.js?v=330-20261218-disciplina',
-  './forecast-season-public.js?v=301-20261216-suplentes',
+  './forecast-squad-core.js?v=350-plantilla',
+  './forecast-squad.js?v=350-plantilla',
+  './forecast-squad.css?v=350-plantilla',
+  './forecast-season-public.js?v=350-plantilla',
   './set-pieces-core.js?v=226-20261114',
   './set-pieces.js?v=226-20261114',
   './set-pieces.css?v=226-20261114',
@@ -233,7 +236,7 @@ self.addEventListener('fetch', event => {
     /\/news(?:-admin)?\.(?:js|css)$/.test(url.pathname) ||
     url.pathname.endsWith('/admin.css') ||
     url.pathname.endsWith('/admin.js') ||
-    /\/forecast-(?:review(?:-core)?|publish(?:-core)?|round-(?:core|config)|season-(?:public|admin)|history(?:-core|-admin)?|context|delivery|layout-repair|pitch|public|editor)\.(?:js|css)$/.test(url.pathname) ||
+    /\/forecast-(?:squad(?:-core)?|review(?:-core)?|publish(?:-core)?|round-(?:core|config)|season-(?:public|admin)|history(?:-core|-admin)?|context|delivery|layout-repair|pitch|public|editor)\.(?:js|css)$/.test(url.pathname) ||
     url.pathname.endsWith('/mister-import-helper.js') ||
     url.pathname.endsWith('/mister-import-core.js') ||
     url.pathname.endsWith('/player-catalog.js') ||
