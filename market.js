@@ -88,10 +88,35 @@
  function stamp(p){return `<p class="market-updated">Captura del ${escape(date(p.capturedAt))} · hora de Miami</p>${Date.now()-Date.parse(p.capturedAt)>86400000?'<p class="market-notice">Esta captura tiene más de 24 horas. Los valores y propietarios pueden haber cambiado.</p>':''}`;}
  // Public market only. The profile squad still uses the original three columns.
  const wide=window.matchMedia?.('(min-width: 1050px)');
+ // Mister publishes the current club name, even for players missing from the catalog.
+ const clubAliases=new Map([
+  ['fc-barcelona',['Barcelona']],['atletico-madrid',['Atlético','Atlético Madrid']],
+  ['real-betis',['Betis']],['celta-vigo',['Celta','Celta de Vigo']],
+  ['deportivo-la-coruna',['Deportivo da Coruña','Deportivo de La Coruña','Deportivo']],
+  ['racing-santander',['Racing de Santander','Racing']],['athletic-club',['Athletic']],['rayo-vallecano',['Rayo']]
+ ]);
+ const crests=new Map();
+ const clubKey=name=>window.CubanLeaguePlayerCatalog.fold(name);
+ function crestImage(club){
+  const src=crests.get(clubKey(club));
+  return src?`<img class="st-club" src="${escape(src)}" alt="" width="18" height="18">`:'';
+ }
+ function indexClubs(catalog){
+  if(!catalog)return;
+  for(const club of catalog.clubs){
+   for(const name of [club.id,club.name,...(clubAliases.get(club.id)||[])])crests.set(clubKey(name),club.crest);
+  }
+  // Keep searches, focus and open details intact when Mercado loads first.
+  section.querySelectorAll('[data-pending-club]').forEach(el=>{
+   el.insertAdjacentHTML('beforeend',crestImage(el.dataset.pendingClub));
+   delete el.dataset.pendingClub;
+  });
+ }
+ if(typeof PLAYER_CATALOG!=='undefined'&&PLAYER_CATALOG)indexClubs(PLAYER_CATALOG);
+ else if(typeof PLAYER_CATALOG_PROMISE!=='undefined')PLAYER_CATALOG_PROMISE.then(indexClubs);
  function publicPhoto(x){
-  const person=typeof PLAYER_CATALOG==='undefined'?null:PLAYER_CATALOG?.resolve?.({misterPlayerId:x.id});
-  const crest=person?.clubName===x.club?person.crest:'';
-  return `<span class="market-player-visual">${photo(x)}${crest?`<img class="st-club" src="${escape(crest)}" alt="" width="18" height="18">`:''}</span>`;
+  const pending=crests.size?'':` data-pending-club="${escape(x.club)}"`;
+  return `<span class="market-player-visual"${pending}>${photo(x)}${pending?'':crestImage(x.club)}</span>`;
  }
  function marketRows(p,players){
   const owners=new Map(p.managers.map(m=>[m.id,m]));
