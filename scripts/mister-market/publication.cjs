@@ -5,6 +5,29 @@ const {validate}=require('../../market-core.js');
 const {key}=require('../../mister-import-core.js');
 const {gzipSync}=require('node:zlib');
 const {createHash}=require('node:crypto');
+const {reconcile}=require('./reconciliation.cjs');
+
+// Only the public projection gets this hint. The ledger, profile evidence and
+// pending-date queue must never treat a capture timestamp as a transfer date.
+function publicHistory(verification, ledger) {
+ const {evidence, ...history}=reconcile(verification,ledger);
+ const feed=new Map(ledger.events.map(e=>[e.eventId,e]));
+ const events=new Map(history.events.map(e=>[e.reference,e]));
+ const miami=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+ for(const group of evidence){
+  // A partial match of otherwise identical transfers cannot identify which
+  // feed entry is the remaining one. Keep those cases explicitly undated.
+  if(group.profileReferences.length)continue;
+  group.feedReferences.forEach((id,i)=>{
+   const event=events.get(`minimum:${group.key}:${i}`);
+   const first=feed.get(id)?.firstSeenAt, stamp=Date.parse(first);
+   if(!event||event.date!==null||!Number.isFinite(stamp)||stamp>Date.parse(ledger.completedAt))return;
+   event.detectedOn=miami.format(stamp);
+   if(stamp===Date.parse(ledger.initializedAt))event.initialImport=true;
+  });
+ }
+ return history;
+}
 
 // Exact normalized names only; ambiguity or a changed participant blocks preparation.
 function bindManagers(managers,participants){
@@ -30,7 +53,7 @@ function prepare(backup,participants,{reconciled=false}={}){
  const payload=validate({schemaVersion:reconciled?2:1,leagueId:current.leagueId,season:current.season,snapshotHash:current.snapshotHash,capturedAt:current.completedAt,
   managers:bindManagers(current.managers,participants),
   players:current.players.map(p=>({id:p.playerId,name:p.name,position:p.position,club:clubs.get(p.clubId),photo:p.photoUrl,value:p.marketValue,clause:p.clauseValue,ownerId:p.ownerId})),
-  history:reconciled?(()=>{const {evidence,...publicHistory}=require('./reconciliation.cjs').reconcile(v,backup.feedLedger);return publicHistory;})():{source:'player_profiles',completeSeason:false,reconciliation:'pending',observedAt:v.completedAt,
+  history:reconciled?publicHistory(v,backup.feedLedger):{source:'player_profiles',completeSeason:false,reconciliation:'pending',observedAt:v.completedAt,
    events:v.histories.flatMap(h=>h.movements.flatMap((m,i)=>m.type==='clause'?[{reference:`${h.playerId}:row:${i}`,playerId:h.playerId,date:m.occurredOn,from:m.from.managerId,to:m.to.managerId,amount:m.amount}]:[]))}});
  // Only the explicit reader export is archived. Browser credentials are never accepted.
  const keys=['schemaVersion','leagueId','season','exportedAt','completeSeason','captures','verification','feedLedger','clauseStatistics','rosterVerification','catalogAbsences'];

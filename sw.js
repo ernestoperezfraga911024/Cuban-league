@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v347-limites-clausula';
+const CACHE_NAME = 'cuban-league-v348-fechas-miami';
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,9 +30,9 @@ const APP_SHELL = [
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
-  './market-core.js?v=257-20261128-clause-activity',
-  './market.js?v=304-20261216-estadio',
-  './market.css?v=257-20261128-clause-activity',
+  './market-core.js?v=348-fechas-miami',
+  './market.js?v=348-fechas-miami',
+  './market.css?v=348-fechas-miami',
   './install-welcome.js?v=229-20261114',
   './install-welcome.css?v=229-20261114',
   './site-analytics.js?v=219-20261113',

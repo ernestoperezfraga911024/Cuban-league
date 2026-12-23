@@ -38,6 +38,8 @@ function mergeProfile(previous, observed, groups, evidence) {
   if (previous.playerId !== observed.playerId) fail('player_history_context_mismatch');
   const known = new Map(), seen = new Map(), candidates = new Map(), ambiguous = [];
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(evidence.observedAt));
+  const madrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(evidence.observedAt));
+  const awaitingDay = new Set();
   const datedKey = m => hash([tuple(fact(observed.playerId, m)), m.occurredOn]);
   for (const m of previous.movements.filter(m => m.type === 'clause')) {
     known.set(datedKey(m), (known.get(datedKey(m)) || 0) + 1);
@@ -46,7 +48,10 @@ function mergeProfile(previous, observed, groups, evidence) {
     if (m.type !== 'clause') return;
     const key = tuple(fact(observed.playerId, m));
     if (!groups.has(key)) return;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(m.occurredOn) || m.occurredOn > day) fail('invalid_profile_refresh_date');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(m.occurredOn) || m.occurredOn > madrid) fail('invalid_profile_refresh_date');
+    // Spain can already be on the next day. Keep this tuple pending until
+    // a subsequent read can confirm it without publishing a future date.
+    if (m.occurredOn > day) { awaitingDay.add(key); return; }
     const dated = datedKey(m), occurrence = (seen.get(dated) || 0) + 1;
     seen.set(dated, occurrence);
     if (occurrence <= (known.get(dated) || 0)) return;
@@ -55,11 +60,12 @@ function mergeProfile(previous, observed, groups, evidence) {
   });
   const additions = [];
   for (const [key, rows] of candidates) {
+    if (awaitingDay.has(key)) continue;
     if (rows.length > groups.get(key).missing) ambiguous.push(key);
     else additions.push(...rows);
   }
   return { history: { ...previous, movements: [...previous.movements, ...additions] },
-    added: additions.length, ambiguousGroups: ambiguous.length };
+    added: additions.length, ambiguousGroups: ambiguous.length, awaitingDay: awaitingDay.size };
 }
 
 async function refreshPendingDates(page, snapshot, ledger, verification, {
@@ -128,7 +134,7 @@ async function refreshPendingDates(page, snapshot, ledger, verification, {
         sourceUrl: player.sourceUrl, rowsHash: hash(observed.movements) };
       const merged = mergeProfile(next.histories[index], observed, groups, evidence);
       next.histories[index] = merged.history;
-      attempts.set(playerId, { ...attempt, status: merged.ambiguousGroups ? 'ambiguous' : merged.added ? 'dated' : 'not_found',
+      attempts.set(playerId, { ...attempt, status: merged.ambiguousGroups ? 'ambiguous' : merged.awaitingDay ? 'awaiting_day' : merged.added ? 'dated' : 'not_found',
         observedAt: evidence.observedAt, rowsHash: evidence.rowsHash, observedHistory: observed, addedDates: merged.added });
       metrics.profileDatesRecovered += merged.added;
     } catch (error) {

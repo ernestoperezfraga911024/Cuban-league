@@ -3,6 +3,16 @@
   "updated_on": "2026-12-22",
   "incidents": [
     {
+      "code": "market-pending-dates-miami",
+      "flow": "market",
+      "status": "regression-tested-awaiting-run",
+      "failure": "Dos cláusulas del 22 de diciembre quedaron al final del historial. Otra operación anterior a la importación inicial seguía sin fecha.",
+      "cause": "La ficha podía mostrar el día siguiente al de Miami o solo los últimos cinco movimientos. El historial no mostraba la primera detección del portal.",
+      "prevention": "Mantener la fecha oficial pendiente, publicar la primera detección por separado y releer la ficha. Distinguir la importación inicial de una compra del día.",
+      "tests": ["tests/market-profile-refresh.test.cjs", "tests/market-activity.test.cjs"],
+      "evidence": "Reproducción local del archivo 51223708847. Se mantienen 593 operaciones con sus importes y 590 fechas de ficha. Falta comprobar la nueva publicación."
+    },
+    {
       "code": "director-action-closure-missing-market-id",
       "status": "regression-tested-awaiting-run",
       "flow": "director",
