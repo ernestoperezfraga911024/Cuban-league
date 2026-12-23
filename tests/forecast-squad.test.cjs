@@ -98,7 +98,21 @@ test('Navegación y elección de los 19 perfiles, error del historial y vuelta a
    assert.equal($('.fs-player .fs-name').textContent,'Jugador '+(id-1));
   }
   viewer=2;w.dispatchEvent(new w.Event('cuban-viewer-change'));assert.equal($('[data-fs-person]').value,'2');
-  $('.fs-risk').click();assert.match($('.fs-compare').textContent,/50%.*33%/);
+  assert.equal($('[data-fs-tab="duels"]'),null);
+  for(const source of ['.fs-player','.fs-risk']){
+   const button=$(source);button.click();
+   assert.match($('#fs-comparison[open] .fs-compare').textContent,/50%.*33%/);
+   assert.equal($('[data-fs-tab="squad"]').getAttribute('aria-pressed'),'true');
+   assert.equal($('[data-fs-pick]'),null);
+   assert.equal($('.fs-table').querySelectorAll('tbody tr').length,4);
+   $('[data-fs-close]').click();assert.equal($('#fs-comparison').open,false);
+   assert.equal(w.document.activeElement,button);
+  }
+  let details=0;
+  assert.equal(w.CubanForecastMatchup.open(team,'silva',$('.fs-player'),()=>details++),true);
+  assert.match($('.fs-compare').textContent,/50%.*33%/);
+  $('[data-fs-sheet]').click();assert.equal(details,1);
+  assert.equal(w.CubanForecastMatchup.open('other','silva',$('.fs-player')),false);
   tab('changes');assert.match($('#fs-panel').textContent,/No se pudo cargar/);assert.equal(calls,1);
   const older=core.snapshot(model(feed()));
   older[0].previous_at='2026-12-23T11:00:00Z';

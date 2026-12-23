@@ -65,13 +65,81 @@
   throw Error('Consulta cancelada');
  }
 
+ // Only report a duration or a return window that FF explicitly associates with this absence.
+ // The matchday, diagnosis and date of injury never imply a return date.
+ const unknown='Sin tiempo estimado de baja';
+ const recoveryPatterns=(()=>{
+  const months='(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)';
+  const approx='(?:(?:principios|mediados|finales) de )?';
+  const date='(?:el )?(?:(?:[12]?\\d|3[01]) de )?'+approx+months+'(?: ?(?:-|–|y|o) ?'+approx+months+')?(?: (?:de )?20\\d{2})?';
+  const numeric='(?:el )?(?:0?[1-9]|[12]\\d|3[01])/(?:0?[1-9]|1[0-2])(?:/20\\d{2})?';
+  const count='(?:[1-9]\\d?|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)';
+  const duration='(?:(?:entre|unas?|unos|al menos|aproximadamente) )?'+count+'(?: ?(?:-|–|a|y|o) ?'+count+')? (?:días?|semanas?|mes(?:es)?)';
+  const end='(?=\\s*(?:[.,;()·]|$))';
+  return {
+   until:new RegExp('(?:^|\\b)(?:baja|fuera|ausente|inactivo|plazo de baja|tiempo de baja)(?: (?:estimad[oa]|previst[oa]|orientativ[oa]))?[: ]+hasta ('+date+'|'+numeric+'|final de temporada)'+end,'i'),
+   back:new RegExp('\\b(?:regreso|vuelta|reaparición|retorno|alta)(?: (?:estimad[oa]|previst[oa]|orientativ[oa]|probable))?[: ]+(?:(?:para|en|a) )?('+date+'|'+numeric+')'+end,'i'),
+   duration:new RegExp('\\b(?:(?:plazo|tiempo)(?: estimado)? de (?:baja|recuperación)|baja|recuperación)(?: (?:estimad[oa]|previst[oa]|orientativ[oa]))?[: ]+(?:(?:de|por|durante) )?('+duration+')'+end,'i'),
+   timeOff:new RegExp('\\b('+duration+') (?:de baja|de recuperación|fuera de los terrenos de juego)'+end,'i')
+  };
+ })();
+ function recoveryTime(detail){
+  const text=String(detail||'').replace(/\s+/g,' ').trim();
+  if(/sin tiempo estimado de baja[.]?$/i.test(text))return unknown;
+  for(const phrase of text.split(/[.;·]/)){
+   const s=phrase.trim();
+   if(/\b(?:sin confirmar|descartad[oa]|no (?:se |hay |está |será |es |causará )|no tiene|ya no|anteriormente|previa revisión)\b/i.test(s))continue;
+   const until=s.match(recoveryPatterns.until);
+   if(until)return 'Hasta '+until[1];
+   const back=s.match(recoveryPatterns.back);
+   if(back)return 'Regreso estimado · '+back[1];
+   const period=s.match(recoveryPatterns.duration)||s.match(recoveryPatterns.timeOff);
+   if(period)return period[1][0].toUpperCase()+period[1].slice(1);
+  }
+  return unknown;
+ }
+ async function loadAlerts(signal){
+  const result=new Map();
+  for(let offset=0;offset<1000;offset+=200){
+   const page=await request('forecast_health_public',{select:'team,player_id,payload,published_at',
+    'payload->>status':'in.(injured,doubt)',order:'team.asc,player_id.asc',limit:'200',offset:String(offset)},signal);
+   if(!Array.isArray(page)||page.length>200)throw Error('Parte incompleto');
+   for(const r of page){
+    if(!validHealth(r)||!identity(r.player_id)||!identity(r.team)||r.payload.status==='available')throw Error('Parte inválido');
+    const key=r.team+'/'+r.player_id;
+    if(result.has(key))throw Error('Parte duplicado');
+    result.set(key,currentHealth(null,r.player_id,[r]));
+   }
+   if(page.length<200||offset===800)return result;
+  }
+ }
+ function healthLine(h){
+  if(!h||h.status==='available')return null;
+  const line=el('span',null,'fc-period '+h.status);
+  line.append(el('b',labels[h.status]),el('span',h.period));
+  line.title='FutbolFantasy · '+date(h.fetched_at);
+  return line;
+ }
+ function physicalList(items){
+  const box=el('section',null,'fc-recovery');
+  box.append(el('div','Lesionados y dudas','fc-recovery-title'));
+  for(const {name,h,open} of items){
+   if(!h||h.status==='available')continue;
+   const row=el(open?'button':'div',null,'fc-recovery-row');
+   if(open){row.type='button';row.setAttribute('aria-haspopup','dialog');row.addEventListener('click',open);}
+   row.append(el('strong',name),healthLine(h));box.append(row);
+  }
+  if(box.children.length===1)return null;
+  box.append(el('div','Plazos orientativos de FutbolFantasy','fc-recovery-credit'));
+  return box;
+ }
  function currentHealth(_news,id,physical=[]){
   // News remains available in its own panels. Its health fields, dates and
   // sources cannot create, clear or supersede a FutbolFantasy status icon.
   const direct=physical.find(r=>r.player_id===id&&validHealth(r));
   if(!direct)return null;
   const p=direct.payload;
-  return {status:p.status,detail:p.detail,refs:[p.source.url],fetched_at:p.source.fetched_at,event_date:p.event_date||null,direct:true};
+  return {status:p.status,period:p.status==='available'?null:recoveryTime(p.detail),detail:p.detail,refs:[p.source.url],fetched_at:p.source.fetched_at,event_date:p.event_date||null,direct:true};
  }
  function health(rows,id,now=Date.now()){
   const entries=[];
@@ -97,7 +165,7 @@
   const state=id=>currentHealth(clubRows,id,physicalRows);
   const playerRows=id=>clubRows.filter(r=>r.payload.players.some(p=>p.id===id));
   return {
-   rosterAvailable:Array.isArray(catalog?.players),
+   state,rosterAvailable:Array.isArray(catalog?.players),
    roster:(catalog?.players||[]).filter(p=>p.active&&p.clubId===team).map(p=>({id:p.id,name:p.displayName,position:p.position})),
    badge(player){const h=state(player.id);if(!h||h.status==='available')return null;const b=el('span',h.status==='injured'?'+':'?','fc-health '+h.status);b.title=labels[h.status]+' · Información del '+(h.direct?date(h.fetched_at):h.event_date.split('-').reverse().join('/'));b.setAttribute('role','img');b.setAttribute('aria-label',labels[h.status]);return b;},
    detail(player){
@@ -160,9 +228,26 @@
    if(life.aborted||!host?.isConnected)return;
    for(const button of host.querySelectorAll('.fp-player[data-player-id],.fp-reserve[data-player-id],.fp-other[data-player-id],.fp-alternative-player[data-player-id]')){
     if(!baseLabels.has(button))baseLabels.set(button,button.getAttribute('aria-label')||'');
-    button.querySelectorAll('.fc-health').forEach(n=>n.remove());button.setAttribute('aria-label',baseLabels.get(button));
-    const b=badge({id:button.dataset.playerId});if(b){button.append(b);button.setAttribute('aria-label',baseLabels.get(button)+' '+b.getAttribute('aria-label')+'.');}
+    button.querySelectorAll('.fc-health,.fc-list-period').forEach(n=>n.remove());button.setAttribute('aria-label',baseLabels.get(button));
+    const h=state(button.dataset.playerId),b=badge({id:button.dataset.playerId});
+    if(b){
+     button.append(b);button.setAttribute('aria-label',baseLabels.get(button)+' '+b.getAttribute('aria-label')+'. '+h.period+'.');
+     if(button.matches('.fp-reserve,.fp-other'))button.append(el('span',h.period,'fc-list-period '+h.status));
+    }
    }
+   const squad=host.querySelector('.fp-squad');
+   if(squad){
+    squad.querySelector('.fc-recovery')?.remove();
+    const list=physicalList(medical.physical.map(r=>{
+     const player=host.querySelector('.fp-once [data-player-id="'+r.player_id+'"]');
+     return {name:r.payload.name,h:state(r.player_id),open:player?()=>player.click():null};
+    }));
+    if(list)squad.prepend(list);
+   }
+   for(const slot of host.querySelectorAll('[data-fc-status]')){
+    const line=healthLine(state(slot.dataset.fcStatus));slot.replaceChildren(...(line?[line]:[]));
+   }
+   window.CubanForecastMatchup?.refresh();
   }
   function healthNotice(box){
    if(medical.status==='idle'||medical.status==='loading')box.append(el('p','Comprobando estado físico…','fc-context-status'));
@@ -220,7 +305,7 @@
    finally{if(!life.aborted)refresh();}
   }
   return {
-   rosterAvailable:Array.isArray(catalog?.players),roster,badge,
+   state,rosterAvailable:Array.isArray(catalog?.players),roster,badge,
    detail(player){
     if(paused)return null;
     if(!players.has(player.id))players.set(player.id,makePage());
@@ -237,5 +322,5 @@
    stop(){abort();signal?.removeEventListener('abort',abort);views.clear();clubViews.clear();healthWarning?.remove();host=null;}
   };
  }
- window.CubanForecastContext={load,loadHealthNews,loadHealth,create,createLazy,health,currentHealth,validHealth,validRow};
+ window.CubanForecastContext={healthLine,physicalList,loadAlerts,recoveryTime,load,loadHealthNews,loadHealth,create,createLazy,health,currentHealth,validHealth,validRow};
 })();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v350-plantilla';
+const CACHE_NAME = 'cuban-league-v351-plazos';
 const APP_SHELL = [
   './',
   './index.html',
@@ -47,16 +47,16 @@ const APP_SHELL = [
   './forecast-layout-repair.js?v=225-20261114',
   './discipline.css?v=330',
   './discipline.js?v=337',
-  './forecast-pitch.js?v=330-20261218-disciplina',
-  './forecast-squad-core.js?v=350-plantilla',
-  './forecast-squad.js?v=350-plantilla',
-  './forecast-squad.css?v=350-plantilla',
+  './forecast-pitch.js?v=351-plazos',
+  './forecast-squad-core.js?v=351-plazos',
+  './forecast-squad.js?v=351-plazos',
+  './forecast-squad.css?v=351-plazos',
   './forecast-season-public.js?v=350-plantilla',
   './set-pieces-core.js?v=226-20261114',
   './set-pieces.js?v=226-20261114',
   './set-pieces.css?v=226-20261114',
-  './forecast-context.js?v=298-20261215-once',
-  './forecast-context.css?v=298-20261215-once',
+  './forecast-context.js?v=351-plazos',
+  './forecast-context.css?v=351-plazos',
   './forecast-season-admin.js?v=212-20261112',
   './forecast-history-core.js?v=209-20261112',
   './forecast-comparison.js?v=333',
