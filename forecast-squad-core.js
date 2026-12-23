@@ -41,7 +41,7 @@
       const p = model.players.get(key(team,id));
       return {id:id || 'mister-'+x.id, marketId:x.id, name:x.name, position:x.position, team,
         club:x.club, photo:info?.photo || x.photo, probability:p?.probability ?? null, starter:!!p?.slot,
-        duel:model.duels.find(d => d.team === team && (p?.slot ? d.a.id === id : d.b.id === id))};
+        duel:model.duels.find(d => d.team === team && d.a.id === id) || model.duels.find(d => d.team === team && d.b.id === id)};
     }).sort(order);
     const starters = members.filter(x => x.starter);
     const lines = positions.map(pos => starters.filter(x => x.position === pos));

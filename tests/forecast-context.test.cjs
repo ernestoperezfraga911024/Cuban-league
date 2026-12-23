@@ -235,7 +235,7 @@ test('context arrivals preserve an opened player and the keyboard focus',async()
 test('entry points and service worker ship the same version; context CSS parses',()=>{
  const index=read('index.html'),sw=read('sw.js'),css=read('forecast-context.css');
  assert.ok(read('admin.html').includes(index.match(/forecast-context\.css\?v=[^"]+/)[0]));
- for(const [asset,version] of Object.entries({'forecast-context.js':'298-20261215-once','forecast-round-core.js':'282-20261215-alternative','forecast-publish-core.js':'282-20261215-alternative','forecast-context.css':'298-20261215-once','forecast-layout-repair.js':'225-20261114','forecast-pitch.js':'330-20261218-disciplina','forecast-season-public.js':'350-plantilla'})){assert.ok(index.includes(asset+'?v='+version));assert.ok(sw.includes(asset+'?v='+version));}
+ for(const [asset,version] of Object.entries({'forecast-context.js':'351-plazos','forecast-round-core.js':'282-20261215-alternative','forecast-publish-core.js':'282-20261215-alternative','forecast-context.css':'351-plazos','forecast-layout-repair.js':'225-20261114','forecast-pitch.js':'351-plazos','forecast-season-public.js':'350-plantilla'})){assert.ok(index.includes(asset+'?v='+version));assert.ok(sw.includes(asset+'?v='+version));}
  assert.ok(index.indexOf('forecast-context.js')<index.indexOf('forecast-season-public.js'));assert.match(sw,/\|context\|/);assert.ok(require('rrweb-cssom').parse(css).cssRules.length>10);assert.match(css,/@media\(max-width:350px\)/);
 });
 
@@ -312,5 +312,46 @@ test('retrying a failed health feed restores icons without reopening paused cont
   button.click();await settle();
   assert.equal(host.querySelector('.fc-player-context,.fc-story,.fc-club-news'),null);
   assert.deepEqual(calls,['/rest/v1/forecast_season_public','/rest/v1/forecast_health_public','/rest/v1/forecast_health_public']);
+ }finally{dom.window.close();}
+});
+
+test('Plazos de baja conservan fechas y rangos explícitos, sin deducir plazos de la jornada o el diagnóstico',()=>{
+ const {dom,context}=browser();try{
+  const read=context.recoveryTime;
+  for(const [input,want] of [
+   ['Baja hasta principios de enero.','Hasta principios de enero'],
+   ['Baja hasta marzo-abril (estimado).','Hasta marzo-abril'],
+   ['Baja hasta mayo 2027.','Hasta mayo 2027'],
+   ['Baja estimada de 2 a 3 semanas.','2 a 3 semanas'],
+   ['Regreso previsto el 15 de enero.','Regreso estimado · el 15 de enero'],
+   ['Plazo de baja: entre dos y cuatro meses.','Entre dos y cuatro meses'],
+   ['Estará 10 días de baja.','10 días']
+  ])assert.equal(read(input),want);
+  for(const missing of ['Baja confirmada para la jornada 18.','Duda para la jornada 20.','Baja indefinida.',
+   'Lesión el 15 de enero.','Revisión en dos semanas.','No será baja hasta mayo.',
+   'Baja hasta febrero. Sin tiempo estimado de baja.'])
+   assert.equal(read(missing),'Sin tiempo estimado de baja');
+ }finally{dom.window.close();}
+});
+
+test('Las bajas se ven con Noticias pausada, también en el suplente y la ficha. El alta borra el aviso.',async()=>{
+ const {dom,w}=browser();try{
+  const forecasts=feed(),p=forecasts.find(r=>r.team==='real-madrid').payload;
+  const starter=p.players[2],reserve=starter.alternative,injury=directHealth(starter.id,'injured');
+  injury.payload.detail='FutbolFantasy indica lesión muscular. Baja hasta mediados de febrero.';
+  const physical=[injury,directHealth(reserve.id,'doubt')],doc=w.document;
+  setup(w,async u=>serve(u,{forecasts,physical}));
+  w.CubanLeaguePlayerCatalog.load=async()=>({players:[{id:reserve.id,displayName:reserve.name,active:true,clubId:p.team,position:'DF'}],playersById:new Map()});
+  doc.body.dataset.section='forecasts';await settle();
+  assert.equal(doc.querySelectorAll('.fc-recovery-row').length,2);
+  assert.match(doc.querySelector('.fc-recovery').textContent,/Hasta mediados de febrero/);
+  assert.match(doc.querySelector('.fp-reserve').textContent,/Sin tiempo estimado de baja/);
+  doc.querySelector('.fp-player[data-player-id="'+starter.id+'"]').click();
+  assert.match(doc.querySelector('.fp-detail .fc-period').textContent,/Lesionado.*Hasta mediados de febrero/);
+  assert.equal(doc.querySelector('.fc-story,.fc-club-news'),null);
+  doc.querySelector('.fp-sheet-close').click();
+  physical.splice(0,2,directHealth(starter.id,'available'));
+  doc.getElementById('forecastPublicReload').click();await settle();
+  assert.equal(doc.querySelector('.fc-recovery,.fc-health,.fc-list-period'),null);
  }finally{dom.window.close();}
 });

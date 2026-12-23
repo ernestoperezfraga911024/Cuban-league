@@ -150,7 +150,7 @@
       else copy.append(el('small','Sin estimación'));
       if(pair.children.length)pair.append(icon('swap'));
       side.append(portrait(person,catalog),copy);
-      if(bind)bind(side,person);
+      if(bind)bind(side,person,first.id);
       pair.append(side);
     }
     block.append(pair);
@@ -274,11 +274,18 @@
       toolbar.append(grip,dismiss);
       const hero=el('header',null,'fp-detail-hero'),identity=el('div',null,'fp-detail-identity'),name=el('h3',player.name);
       name.id=titleId;
+      if(player.name.split(/\s+/).some(word=>word.length>10))name.classList.add('fc-long-name');
       identity.append(name,el('p',player.slot?slotLabel(player.slot):(positions[player.position]||''),'fp-detail-position'));
       const club=extended?teamInfo(p.team):{name:'Real Madrid',crest:'catalog/crests/real-madrid.webp'},clubLine=el('p',null,'fp-detail-club'),crest=el('img');
       crest.src=club.crest;crest.alt='';crest.width=18;crest.height=22;crest.addEventListener('error',()=>crest.remove(),{once:true});clubLine.append(crest,el('span',club.name));identity.prepend(clubLine);
       if(Number.isInteger(player.probability)){
         const metric=el('div',null,'fp-detail-prob');metric.append(el('b',player.probability+'%'),el('span',' de titularidad estimada'));identity.append(metric);
+      }
+      if(playerContext?.state){
+        const slot=el('div',null,'fc-player-period');slot.dataset.fcStatus=player.id;
+        const line=window.CubanForecastContext?.healthLine(playerContext.state(player.id));
+        if(line)slot.append(line);
+        identity.append(slot);
       }
       hero.append(identity,portrait(player,catalog));detail.replaceChildren(toolbar,hero);
       if(player.alternative){
@@ -312,7 +319,7 @@
     const disputes=ordered.flat().filter(x=>x.alternative);
     const paired=new Set(disputes.map(x=>x.alternative.id));
     const candidates=(p.candidates||[]).filter(x=>!paired.has(x.id)).sort((a,b)=>b.probability-a.probability);
-    function bind(button,player){
+    function bind(button,player,lead){
       button.type='button';button.dataset.playerId=player.id;button.setAttribute('aria-pressed','false');button.setAttribute('aria-haspopup','dialog');
       const role=player.slot?slotLabel(player.slot):positions[player.position];
       let label=[player.name,role,Number.isInteger(player.probability)?player.probability+' por ciento de titularidad':''].filter(Boolean).join(', ');
@@ -320,7 +327,11 @@
       const badge=playerContext?.badge(player);
       if(badge){button.append(badge);label+='. '+badge.getAttribute('aria-label');}
       button.setAttribute('aria-label',label+'. Ver ficha.');
-      button.addEventListener('click',()=>show(player,button));
+      button.addEventListener('click',()=>{
+        const sheet=()=>show(player,button);
+        if(!preview && playerContext && window.CubanForecastMatchup?.open(p.team,player.id,button,sheet,playerContext.state,lead))return;
+        sheet();
+      });
     }
     for(const line of ordered){
       const row=el('div',null,'fp-line');row.dataset.size=line.length;

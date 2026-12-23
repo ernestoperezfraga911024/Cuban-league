@@ -56,3 +56,39 @@
 
 
 .fc-load-more{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;margin-top:8px;border:1px solid #87988e55;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}.fc-load-more:disabled{cursor:wait;opacity:.65}.fc-load-more:focus-visible{outline:2px solid #d8c184;outline-offset:3px}.fc-context-status{font-size:12px;line-height:1.5;opacity:.85}
+
+/* Recovery windows use their own rows and never cover faces or percentages. */
+.fc-recovery{margin:15px 0 20px;border:1px solid #355448;background:#112d25;border-radius:16px;padding:14px 16px;color:#f1f7ed;overflow-wrap:anywhere;text-align:left}
+.fc-recovery .fc-recovery-title{color:#eaf4ed;font:800 16px/1.4 Manrope,Inter,sans-serif;margin-bottom:5px}
+.fc-recovery .fc-recovery-credit{font:500 11.5px/1.4 Inter,sans-serif;color:#aac7ba;padding-top:8px}
+.fc-recovery-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);align-items:center;gap:10px;padding:10px 0;font:650 13px/1.3 Inter,sans-serif}
+.fc-recovery-row+.fc-recovery-row{border-top:1px solid #345044}
+.fc-recovery-row strong{color:#f1f7ed;font:750 14px/1.3 Manrope,Inter,sans-serif}
+.fc-period{display:flex;flex-direction:column;gap:3px;font:600 12.5px/1.3 Inter,sans-serif;color:#dce9df}
+.fc-recovery-row .fc-period{text-align:right}
+.fc-period>span{color:#dce9df}
+:is(#fs-comparison,#fs-panel,.fp-live) .fc-period b{font:750 12px/1.3 Inter,sans-serif;letter-spacing:0}
+:is(#fs-comparison,#fs-panel,.fp-live) .fc-period.injured b,.fc-list-period.injured{color:#ffb2a5}
+:is(#fs-comparison,#fs-panel,.fp-live) .fc-period.doubt b,.fc-list-period.doubt{color:#ffd584}
+.fp-live button:is(.fp-reserve,.fp-other):has(.fc-list-period){
+  grid-template-areas:'photo name health prob icon' 'photo period period period icon';row-gap:4px
+}
+.fp-live .fc-list-period{grid-area:period;font:600 12px/1.35 Inter,sans-serif}
+.fp-detail .fc-player-period:not(:empty){margin-top:8px}
+@media(min-width:880px){
+  .fp-split .fc-recovery{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+  .fp-split .fc-recovery>div:not(.fc-recovery-row){grid-column:1/-1}
+  .fp-split .fc-recovery .fc-recovery-row{border-top:1px solid #345044}
+}
+@media(max-width:380px){
+  .fc-recovery{padding:12px}
+  .fc-recovery-row strong{font-size:13px}
+  .fc-period{font-size:12px}
+}
+.fp-live .fp-detail h3.fc-long-name{font-size:clamp(19px,6vw,30px)}
+:is(.fp-live,#fs-panel) .fc-recovery button.fc-recovery-row{
+  display:grid;width:100%;border-radius:0;background:transparent;border:0;color:inherit;
+  padding:10px 0;text-align:left;cursor:pointer;min-height:44px;box-shadow:none
+}
+:is(.fp-live,#fs-panel) .fc-recovery .fc-recovery-row+button.fc-recovery-row{border-top:1px solid #345044}
+:is(.fp-live,#fs-panel) .fc-recovery button.fc-recovery-row:hover strong{color:#adffae}
