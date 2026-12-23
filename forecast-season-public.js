@@ -46,6 +46,7 @@
  async function load(){
   stopContext();controller?.abort();controller=new AbortController();const current=++sequence,currentController=controller,signal=controller.signal;
   host.replaceChildren();rows=[];loading=true;status.classList.remove('fp-published');status.textContent='Consultando las publicaciones vigentes.';retry.disabled=true;section.setAttribute('aria-busy','true');
+  document.dispatchEvent(new CustomEvent('forecast:loading'));
   const timeout=setTimeout(()=>currentController.abort(),15000);
   try{
    const config=window.CUBAN_LEAGUE_SUPABASE;if(!config?.url||!config.publishableKey)throw Error();
@@ -61,7 +62,9 @@
    if(current!==sequence||!active)return;rows=data;
    if(current!==sequence||!active)return;
   }catch{if(current===sequence&&active)rows=[];}
-  finally{clearTimeout(timeout);if(current===sequence&&active){loading=false;retry.disabled=false;section.setAttribute('aria-busy','false');show();}}
+  finally{clearTimeout(timeout);if(current===sequence&&active){loading=false;retry.disabled=false;section.setAttribute('aria-busy','false');show();
+   document.dispatchEvent(new CustomEvent('forecast:loaded',{detail:{rows,catalog,selected,sequence}}));
+  }}
  }
  function observe(){const next=document.body.dataset.section==='forecasts'&&document.body.dataset.forecastView!=='history';if(next&&!active){active=true;sequence++;load();}else if(!next&&active){active=false;sequence++;stopContext();controller?.abort();host.replaceChildren();rows=[];loading=false;retry.disabled=false;section.setAttribute('aria-busy','false');}}
  document.addEventListener('forecast:team-selected',e=>{if(teams.some(t=>t.id===e.detail?.team)&&selected!==e.detail.team){selected=e.detail.team;buttonState();if(active)show();}});
