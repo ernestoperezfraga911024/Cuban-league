@@ -210,3 +210,49 @@ test('Worker passes reread evidence through its real preparation/archive path an
   assertDateOnlyRefresh(liveBefore, finished.payload.history);
   assert.equal(restoreArchive(finished.archive).verification.profileRefresh.metrics.profileDatesRecovered, 2);
 });
+
+function project(f) {
+  const { snapshot: s, verification, ledger: feedLedger } = f;
+  return prepare({ schemaVersion: 1, leagueId: s.leagueId, season: s.season, completeSeason: false,
+    captures: [s], verification, feedLedger, clauseStatistics: clauseReport(s, feedLedger, verification) },
+    f.participants, { reconciled: true });
+}
+
+test('Miami date survives rereads across midnight and is replaced only by exact profile evidence', async () => {
+  const f = setup(), first = '2026-12-23T00:32:47.888Z', later = '2026-12-23T05:40:00Z';
+  const fresh = { ...f.incoming, startedAt: first, completedAt: first,
+    events: [...f.incoming.events, { ...f.incoming.events[0], eventId: 'c', playerId: '4' }] };
+  f.ledger = mergeLedger(f.ledger, fresh);
+  const page = () => browser({ '4': [raw('23 dic 2026 · Cláusula')] });
+  const r = await run(f, page(), { now: () => Date.parse(first) });
+  assert.equal(r.metrics.profileReadFailures, 0);
+  assert.equal(r.verification.profileRefresh.attempts.find(a => a.playerId === '4').status, 'awaiting_day');
+  f.verification = r.verification;
+  const projected = project(f), before = projected.payload.history.events;
+  const pending = before.find(e => e.playerId === '4');
+  assert.equal(pending.date, null); assert.equal(pending.detectedOn, '2026-12-22');
+  assert.equal(pending.initialImport, undefined);
+  assert.equal(before.find(e => e.playerId === '1').initialImport, true);
+  assert.equal(before.find(e => e.playerId === '3').detectedOn, undefined);
+  const backup = restoreArchive(projected.archive);
+  f.ledger = mergeLedger(backup.feedLedger, { ...fresh, startedAt: later, completedAt: later });
+  assert.deepEqual(project(f).payload.history.events, before);
+  const confirmed = await run(f, page(), { now: () => Date.parse(later) });
+  assert.equal(confirmed.metrics.profileDatesRecovered, 1);
+  const after = project({ ...f, verification: confirmed.verification }).payload.history.events;
+  assertDateOnlyRefresh({ events: before }, { events: after });
+  const rows = after.filter(e => e.playerId === '4');
+  assert.equal(rows.length, 1); assert.equal(rows[0].date, '2026-12-23');
+  assert.equal(rows[0].detectedOn, undefined); assert.equal(rows[0].amount, pending.amount);
+});
+
+test('A partial match of repeated clauses does not assign an arbitrary detection day', async () => {
+  const f = setup(), later = '2026-11-17T18:00:00Z';
+  f.ledger = mergeLedger(f.ledger, { ...f.incoming, startedAt: later, completedAt: later,
+    events: [...f.incoming.events, { ...f.incoming.events[0], eventId: 'c' }] });
+  const r = await run(f, browser({ '1': [raw()] }));
+  const rows = project({ ...f, verification: r.verification }).payload.history.events.filter(e => e.playerId === '1');
+  assert.equal(rows.length, 2);
+  assert.equal(rows.filter(e => e.date === null).length, 1);
+  assert.equal(rows.some(e => e.detectedOn), false);
+});

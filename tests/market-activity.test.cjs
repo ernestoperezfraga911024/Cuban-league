@@ -117,3 +117,36 @@ test('empty or entirely undated snapshots render honestly; no day is presented a
   }finally{w.close();}
  }
 });
+
+test('History shows provisional Miami dates and imported rows without treating imports as new purchases',async()=>{
+ const p=publication([event('known','2026-12-21'),{...event('feed',null),detectedOn:'2026-12-22'},
+  {...event('initial',null),detectedOn:'2026-11-15',initialImport:true}],'2026-12-23T02:02:49Z');
+ const model=core.clauseActivity(core.validate(p));
+ assert.equal(model.byDay.get('2026-12-22').count,1);
+ assert.equal(model.byDay.has('2026-11-15'),false);
+ assert.deepEqual(model.undated.map(e=>e.reference),['initial']);
+ const {dom}=setup(p),d=dom.window.document;
+ try{
+  await openActivity(d);
+  assert.match(d.querySelector('#marketActivityDetail').textContent,/Detectado el 22\/12\/2026 · provisional/);
+  d.querySelector('[data-market-history="events"]').click();
+  const rows=()=>[...d.querySelectorAll('.market-events>li')].map(x=>x.textContent);
+  assert.match(rows()[0],/Detectado el 22\/12\/2026/);
+  assert.match(rows()[1],/21\/12\/2026/);
+  assert.match(rows()[2],/Importado el 15\/11\/2026 · fecha pendiente/);
+  const toggle=()=>d.querySelector('[data-market-action="pending"]');
+  toggle().click();assert.equal(rows().length,2);assert.equal(toggle().getAttribute('aria-pressed'),'true');
+  toggle().click();assert.equal(rows().length,3);
+  toggle().click();
+  p.history.events=[event('known','2026-12-21'),event('official','2026-12-22')];
+  d.querySelector('[data-market-action="reload"]').click();await tick();await tick();
+  assert.equal(toggle(),null);assert.equal(rows().length,2);
+  assert.equal(d.querySelector('.market-detection'),null);
+ }finally{dom.window.close();}
+});
+test('Rejects invalid or future detection hints and mixed confirmed/provisional evidence',()=>{
+ for(const bad of [{detectedOn:'2026-02-30'},{detectedOn:'2026-11-23'},{initialImport:true},
+  {detectedOn:'2026-11-21',date:'2026-11-20'},{detectedOn:'<img onerror=1>'}]){
+  assert.throws(()=>core.validate(publication([{...event('a',null),...bad}])),/invalid_market_publication/);
+ }
+});

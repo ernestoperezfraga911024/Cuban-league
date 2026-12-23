@@ -23,7 +23,10 @@
   const history=p.history;
   require(history?.completeSeason===false&&(p.schemaVersion===1?history.source==='player_profiles'&&history.reconciliation==='pending':history.source==='reconciled'&&history.reconciliation==='minimum_confirmed')&&Number.isFinite(Date.parse(history.observedAt))&&Array.isArray(history.events));
   const refs=new Set();
+  const observedDay=miamiDay(history.observedAt);
   for(const e of history.events){
+   if(e.detectedOn!==undefined)require(p.schemaVersion===2&&e.date===null&&activityDate(e.detectedOn)&&e.detectedOn<=observedDay);
+   if(e.initialImport!==undefined)require(e.initialImport===true&&!!e.detectedOn);
    require(typeof e.reference==='string'&&!refs.has(e.reference)&&players.has(e.playerId)&&managers.has(e.from)&&managers.has(e.to)&&e.from!==e.to&&money(e.amount)&&(p.schemaVersion===2&&e.date===null||/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&Number.isFinite(Date.parse(e.date))));
    refs.add(e.reference);
   }
@@ -56,7 +59,7 @@
   }
   return [...targets.values()].map(({rivals,...target})=>({...target,rivalCount:rivals.size,
    top:[...rivals.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'es')||a.id.localeCompare(b.id)).slice(0,3)
-    .map(rival=>({...rival,events:rival.events.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.reference.localeCompare(b.reference))}))
+    .map(rival=>({...rival,events:rival.events.slice().sort(historyOrder)}))
   })).sort((a,b)=>a.name.localeCompare(b.name,'es')||a.id.localeCompare(b.id));
  }
  function topClauses(p){
@@ -72,12 +75,21 @@
  }
  function activityShift(value,days){return new Date(Date.parse(value+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);}
  function activityWeek(value){return activityShift(value,-((new Date(value+'T00:00:00Z').getUTCDay()+6)%7));}
+ function miamiDay(stamp){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(stamp));
+  const part=type=>parts.find(x=>x.type===type).value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+ }
+ // Importing the initial backlog is not trading activity for that day.
+ function activityDay(e){return e.date||(e.initialImport?null:e.detectedOn);}
+ function historyOrder(a,b){
+  return (b.date||b.detectedOn||'').localeCompare(a.date||a.detectedOn||'')||a.reference.localeCompare(b.reference);
+ }
  function clauseActivity(p,{participant='all',direction='all'}={}){
-  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(p.history.observedAt));
-  const part=type=>parts.find(x=>x.type===type).value,end=`${part('year')}-${part('month')}-${part('day')}`;
+  const end=miamiDay(p.history.observedAt);
   const byDay=new Map(),undated=[];let start=null,totalCount=0,totalAmount=0,datedCount=0,datedAmount=0;
   for(const event of p.history.events){
-   const day=activityDate(event.date),usable=day&&day<=end;
+   const day=activityDate(activityDay(event)),usable=day&&day<=end;
    // Every participant uses the same observation window, even with zero events.
    if(usable&&(!start||day<start))start=day;
    const matches=participant==='all'||(direction==='made'?event.to===participant:direction==='received'?event.from===participant:event.to===participant||event.from===participant);
@@ -249,6 +261,6 @@
      income:playingIncome(operationAppearances,event.playerId,officialXiByDay),exit:recordedExit(event,byPlayer.get(event.playerId))};
    }).sort((a,b)=>Number(b.operationPoints!==null)-Number(a.operationPoints!==null)||(b.operationPoints??0)-(a.operationPoints??0)||(b.date||'').localeCompare(a.date||'')||a.reference.localeCompare(b.reference))})).sort((a,b)=>a.name.localeCompare(b.name,'es')||a.id.localeCompare(b.id));
  }
- const api={validate,select,stats,rank,clauseRivals,topClauses,clauseActivity,activityDate,activityShift,activityWeek,playerOwners,performance,playingIncome,officialXiIds,incomeRates,positions};
+ const api={validate,select,stats,rank,clauseRivals,topClauses,clauseActivity,activityDate,activityDay,historyOrder,activityShift,activityWeek,playerOwners,performance,playingIncome,officialXiIds,incomeRates,positions};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CubanLeagueMarketCore=api;
 })(typeof globalThis==='object'?globalThis:this);

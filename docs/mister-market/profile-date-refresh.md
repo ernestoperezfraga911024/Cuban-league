@@ -1,5 +1,23 @@
 # Relectura de fechas pendientes
 
+## Primera detección en Miami · 22/12/2026
+
+Cuando falta la fecha de la ficha, la publicación muestra `detectedOn` a partir
+del primer `firstSeenAt` del portal en America/New_York. Se conserva `date` a
+null para mantener las relecturas y evitar atribuir rendimientos o ventas por
+una fecha provisional. Una coincidencia exacta de la ficha sustituye la
+indicación provisional en la siguiente publicación. Si Madrid ya cambió de día,
+la fecha adelantada queda en `awaiting_day` hasta una lectura válida en Miami.
+Las fechas posteriores al día de Madrid siguen siendo inválidas.
+
+La primera importación incluye movimientos antiguos. Su día de detección
+ordena el historial con la etiqueta «Importado» y queda fuera del calendario
+de compras. El filtro «Fecha pendiente» reúne esos casos con las detecciones
+recientes. Si varias operaciones idénticas tienen una coincidencia parcial,
+no se asigna arbitrariamente la detección restante. Nunca se suman ambas fuentes.
+
+## Fechas confirmadas por ficha
+
 El worker busca las cláusulas que la conciliación ya cuenta pero cuya fecha es
 desconocida. Solo visita las fichas de esos jugadores, usando los enlaces leídos
 del catálogo y la sesión existente. No recorre las 538 fichas en cada turno.
