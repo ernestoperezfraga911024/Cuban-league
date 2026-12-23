@@ -62,12 +62,55 @@ test('Market rivals: incoming direction, all 20, top three by count, alphabetica
  assert.equal(rows.reduce((sum,row)=>sum+row.received,0),core.stats(p).reduce((sum,row)=>sum+row.received,0));
  assert.equal(JSON.stringify(p),before);
 });
-function setup(fetch){
+function setup(fetch,init){
  const dom=new JSDOM('<body data-section="home"><section id="market"><button data-market-action="reload">Actualizar</button><button data-market-view="players"></button><button data-market-view="history"></button><div id="marketBody"></div></section><div id="team"></div></body>',{runScripts:'outside-only',url:'https://league.example/'});
  dom.window.fetch=fetch;dom.window.CUBAN_LEAGUE_SUPABASE={url:'https://db.example',publishableKey:'public-test'};
+ init?.(dom.window);
  for(const file of ['market-core.js','market.js'])dom.window.eval(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
  return dom;
 }
+test('Mercado: every Mister club uses its own catalog crest, even before a player has a profile',async()=>{
+ const labels={
+  alaves:'Alavés','athletic-club':'Athletic Club','atletico-madrid':'Atlético','fc-barcelona':'Barcelona',
+  'real-betis':'Betis','celta-vigo':'Celta','deportivo-la-coruna':'Deportivo da Coruña',elche:'Elche',
+  espanyol:'Espanyol',getafe:'Getafe',levante:'Levante',malaga:'Málaga',osasuna:'Osasuna',
+  'racing-santander':'Racing de Santander','rayo-vallecano':'Rayo Vallecano','real-madrid':'Real Madrid',
+  'real-sociedad':'Real Sociedad',sevilla:'Sevilla',valencia:'Valencia',villarreal:'Villarreal'
+ };
+ const p=fixture(),{clubs}=require('../catalog/players.json');
+ assert.deepEqual(Object.keys(labels).sort(),clubs.map(c=>c.id).sort());
+ const cases=clubs.map(c=>[labels[c.id],c.crest]);
+ cases.push(['  ATLETICO  ','crests/atletico-madrid.webp'],['FC Barcelona','crests/fc-barcelona.webp'],['Desconocido',null]);
+ cases.forEach(([name],i)=>{p.players[99-i].club=name;});
+ // Deliberately delay the catalog. A stale player affiliation must not override the market.
+ let release;
+ const pending=new Promise(resolve=>{release=resolve;});
+ const dom=setup(async url=>String(url).includes('players.json')?pending:{ok:true,json:async()=>[{payload:p}]},w=>{
+  w.eval(fs.readFileSync(path.join(__dirname,'..','player-catalog.js'),'utf8'));
+  w.PLAYER_CATALOG_PROMISE=w.CubanLeaguePlayerCatalog.load().then(c=>w.PLAYER_CATALOG=c);
+ }),w=dom.window,d=w.document;
+ try{
+  d.body.dataset.section='market';await tick();
+  const row=i=>d.querySelector(`[data-market-player-row="${100-i}"]`);
+  row(0).querySelector('button').click();
+  release({ok:true,json:async()=>({clubs,players:[
+   {id:'old',mister_id:'99',display_name:'Traspasado',club_id:'real-madrid',position:'MC'}
+  ]})});
+  await w.PLAYER_CATALOG_PROMISE;await tick();
+  for(const [i,[name,crest]] of cases.entries()){
+   const images=row(i).querySelectorAll('.market-player-visual > .st-club');
+   assert.equal(images.length,crest?1:0,name);
+   if(crest){
+    assert.equal(images[0].getAttribute('src'),'catalog/'+crest,name);
+    assert.ok(fs.existsSync(path.join(__dirname,'..','catalog',crest)));
+   }
+  }
+  assert.equal(d.querySelector('.st-focus .st-club').getAttribute('src'),'catalog/'+cases[0][1]);
+  d.querySelector('#marketSearch').value='Barcelona';
+  d.querySelector('#marketSearch').dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(d.querySelectorAll('[data-market-player-row] .st-club[src="catalog/crests/fc-barcelona.webp"]').length,2);
+ }finally{w.close();}
+});
 test('Most expensive clauses UI: payer/payee logos, safe names, exact prices and refresh from shared history',async()=>{
  const p=fixture();p.schemaVersion=2;p.history.source='reconciled';p.history.reconciliation='minimum_confirmed';
  p.players[1].name='<img src=x onerror=alert(1)>';let reads=0;
