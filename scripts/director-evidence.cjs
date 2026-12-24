@@ -31,6 +31,7 @@ function side(data,key,team){
   const roles=['PT',...shape.flatMap((n,i)=>Array(n).fill(!i?'DF':i===shape.length-1?'DL':i>1?'MP':'MC'))];
   const all=[...line.starts,...line.subs].map(l=>({person:l.person,mid:identify(l.person,squad),
     role:l.status==='start'?roles[l.position-1]:'B',start:l.status==='start'?0:null,end:90,pen:0,exit:''}));
+  const swaps=[];
   const find=l=>{
     const a=all.filter(p=>p.person.name===l?.person?.name&&p.person.nickname===l?.person?.nickname);
     return a.length===1?a[0]:null;
@@ -54,7 +55,7 @@ function side(data,key,team){
     if(off.out)return null;
     off.end=Math.min(end,e.time);off.out=true;
     off.exit=red?'red':name==='Injury'?'injury':'';
-    if(sub)p.start=off.end;
+    if(sub){p.start=off.end;swaps.push([off,p]);}
   }
   const result={};
   for(const p of all){
@@ -63,7 +64,15 @@ function side(data,key,team){
     result[p.mid]=[p.end-p.start,p.role,p.pen,p.exit];
   }
   const keys=['ontarget_scoring_att','total_cross','total_tackle','attempts_conceded_ibox'];
-  return {players:result,stats:keys.map(k=>stats[k]??null)};
+  // Keep the sport-only relationships. Never infer a change from equal minutes.
+  const unique=p=>p.mid&&all.filter(q=>q.mid===p.mid).length===1;
+  const boss=line.manager?.length===1?line.manager[0].person:null;
+  const coach=norm(boss?.name||boss?.nickname);
+  const tactics={shape:shape.join('-'),coach:coach&&coach.length<=80?coach:null,
+    slots:Object.fromEntries(all.slice(0,11).flatMap((p,i)=>unique(p)?[[p.mid,line.starts[i].position]]:[])),
+    bench:all.slice(11).filter(unique).map(p=>p.mid),
+    swaps:swaps.filter(([a,b])=>unique(a)&&unique(b)).map(([a,b])=>[a.mid,b.mid])};
+  return {players:result,stats:keys.map(k=>stats[k]??null),tactics};
 }
 function parse(data,game,now){
   const m=data?.match,{home,away,at,day}=game;
@@ -99,11 +108,12 @@ async function collect(rows,previous,now,reader=load){
     while(jobs.length){
       const g=jobs.shift();
       const existing=previous?.games.find(p=>p.day===g.day&&p.at===g.at&&p.home===g.home&&p.away===g.away);
-      if(existing){games.push(existing);continue;}
+      if(existing?.sides[g.home].tactics&&existing?.sides[g.away].tactics){games.push(existing);continue;}
       try{
         const record=parse(await reader(g),g,now);
-        if(record)games.push(record);
-      }catch{/* Omit the whole fixture on ambiguous or unavailable substitutions. */}
+        if(record){games.push(record);continue;}
+      }catch{/* Never replace a good reading with a failed request. */}
+      if(existing)games.push(existing);
     }
   }
   await Promise.all([worker(),worker(),worker()]);
