@@ -18023,5 +18023,19 @@
     "verified_at": "2026-12-08T14:44:04.125Z",
     "profile_sha256": "c6abe0251caa9d0f839858a263679cac9d7ed5a406809bc9adb9c114b9ec9f4a",
     "reason": "FutbolFantasy y Villarreal identifican a Rubén Gómez Peris, portero nacido el 24/01/2002 en Alzira. LaLiga confirma el club y la posición."
+  },
+  {
+    "team": "malaga",
+    "id": "sergio-akieme",
+    "names": [
+      "Akieme",
+      "Sergio Akieme",
+      "Sergio Akieme Rodríguez"
+    ],
+    "catalog_url": "https://www.malagacf.com/noticias/sergio-akieme-se-incorpora-al-malaga-cf",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/sergio-akieme/laliga-26-27",
+    "verified_at": "2026-12-22T11:15:15.585Z",
+    "profile_sha256": "ab21de0dad7b2fce1dc04d9cf7dce9c075843b5c0225a5fe5cbde0f1e880ee17",
+    "reason": "El Málaga CF confirma la incorporación del lateral Sergio Akieme Rodríguez. Su ficha de FutbolFantasy lo identifica como defensa del Málaga en LaLiga 2026/27."
   }
 ]
