@@ -1,6 +1,7 @@
 // Regular XI. Evidence is chronological, independent of next week's prediction.
 import {timeline,clubByCode} from './fixtures.mjs';
 import {validGame} from './evidence.mjs';
+import {validField,zones,roleProfile,likeRole,lineOf,positionalXI,names} from './regular-positions.mjs';
 const positions=['PT','DF','MC','DL'];
 const order=(a,b)=>b.rank-a.rank||b.n-a.n||a.id.localeCompare(b.id);
 const nstart=rows=>rows.filter(r=>r.s).length;
@@ -25,24 +26,31 @@ function shapeOK(s){
 function cleanSide(side){
   const t=side?.tactics;
   if(!shapeOK(t?.shape))return {};
-  const slots=Object.entries(t.slots||{}).filter(([id,i])=>side.players[id]&&Number.isInteger(i)&&i>=1&&i<=11);
-  if(new Set(slots.map(x=>x[1])).size!==slots.length)return {};
   const bench=Array.isArray(t.bench)?t.bench.filter(x=>/^[0-9]{1,9}$/.test(x)):[];
   const swaps=Array.isArray(t.swaps)?t.swaps.filter(pair=>Array.isArray(pair)&&pair.length===2&&
     side.players[pair[0]]&&side.players[pair[1]]?.[1]==='B'&&pair[0]!==pair[1]):[];
   return {coach:typeof t.coach==='string'&&/^[a-z0-9 ]{2,80}$/.test(t.coach)?t.coach:null,shape:t.shape,
-    slots:Object.fromEntries(slots),bench,swaps};
+    bench,swaps};
 }
 export function seasonData(input,catalog,feed=[],now=Date.now()){
   if(input.season!=='2026-27'||catalog.clubs.length!==20||!input.cards||!input.official?.length)throw Error('season');
   const calendar=timeline(input.official,input.calendar||[]);
   const reports=new Map(),official=new Map();
   for(const g of [...(input.archive||[]),...feed]){
-    if(!validGame(g,now))continue;
+    if(g?.fieldsOnly===true){
+      if(!Number.isSafeInteger(g.at)||g.at+7200000>=now||!g.sides?.[g.home]||!g.sides?.[g.away])continue;
+    }else if(!validGame(g,now))continue;
     const key=g.home+'/'+g.day, fixture=calendar.get(key);
     if(!fixture||fixture.at!==g.at||fixture.opponent!==g.away)continue;
     const old=reports.get(key);
-    if(!old?.sides[g.home]?.tactics||g.sides[g.home]?.tactics)reports.set(key,g);
+    if(!old){reports.set(key,g);continue}
+    // A rolling feed without a field must never erase an archived confirmed field.
+    const merged={...(g.fieldsOnly?old:g),sides:{}};
+    for(const team of [g.home,g.away]){
+      const prior=old.sides[team],next=g.sides[team];
+      merged.sides[team]={...(g.fieldsOnly||prior.tactics&&!next.tactics?prior:next),field:next.field??prior.field};
+    }
+    reports.set(key,merged);
   }
   for(const f of input.official){
     if(f.status!=='evaluated'||f.ids?.length!==11||new Set(f.ids).size!==11)continue;
@@ -55,13 +63,15 @@ export function seasonData(input,catalog,feed=[],now=Date.now()){
     const games=[];
     for(const [key,g] of calendar){
       if(!key.startsWith(team+'/')||g.at>now+4*3600000)continue;
-      const day=g.day, xi=official.get(key);
+      const day=g.day, confirmed=official.get(key);
       const side=reports.get((g.home?team:g.opponent)+'/'+day)?.sides[team], sheet=cleanSide(side);
+      const field=validField(side?.field,roster,confirmed)?side.field:null;
+      const xi=confirmed||(field?new Set(field.ids):null);
       const rows=new Map();
       for(const p of roster){
         const id=p.id, mid=p.mister_id;
         const a=index.get(id).get(day), k=a?.opp===g.opponent?a.k:'?';
-        const fact=side?.players[mid];
+        const fact=side?.players?.[mid];
         // XI is authoritative. Never infer a suspension, a bench or fitness from a missing name.
         const s=xi?xi.has(id):k==='s'||(!!fact&&fact[1]!=='B'&&k==='?');
         const used=!s&&(k==='b'||fact?.[1]==='B');
@@ -72,13 +82,15 @@ export function seasonData(input,catalog,feed=[],now=Date.now()){
         const exits=fact?.[3]==='injury'||fact?.[3]==='red';
         const raw=fact&&s===(fact[1]!=='B')?fact[0]:mins;
         const minutes=exits?null:bench&&!used?0:(s||used)&&Number.isFinite(raw)&&raw>=0&&raw<=130?Math.min(90,raw):null;
-        const role=s&&fact&&fact[1]!=='B'?(fact[1]==='MP'?'MC':fact[1]):null;
-        rows.set(id,{day,s,used,bench,forced,minutes,role,slot:s?sheet.slots?.[mid]:null,shape:sheet.shape,
+        const slot=field&&s?field.ids.indexOf(id)+1:null;
+        const zone=slot?zones(field.shape)[slot-1]:null;
+        const role=zone?lineOf(zone):s&&fact&&fact[1]!=='B'?(fact[1]==='MP'?'MC':fact[1]):null;
+        rows.set(id,{day,s,used,bench,forced,minutes,role,slot,zone,shape:field?.shape||sheet.shape,
           replaced:sheet.swaps?.find(x=>x[1]===mid)?.[0]});
       }
       const starts=nstart([...rows.values()]);
       if(!xi&&(starts<9||starts>11||g.at+7200000>now))continue;
-      games.push({day,at:g.at,rows,shape:sheet.shape,coach:sheet.coach,official:!!xi,opponent:g.opponent});
+      games.push({day,at:g.at,rows,field:!!field,shape:field?.shape||sheet.shape,coach:sheet.coach,official:!!confirmed,opponent:g.opponent});
     }
     teams.set(team,{team,roster,games:games.sort((a,b)=>a.at-b.at)});
   }
@@ -151,17 +163,20 @@ function pair(a,b){
     if(!x.s&&y.s&&a.slot&&y.slot&&a.shape===y.shape){compared++;if(a.slot===y.slot)slots++}
   }
   const same=a.pos===b.pos;
-  const matching=compared?slots/compared:(same ? .65 : 0);
+  const known=a.main&&b.main;
+  const alike=likeRole(a.main,b.main);
+  const matching=known?(a.main===b.main?1:alike ? .8 : Math.min(.6,slots/(compared||1))):
+    compared?slots/compared:(same ? .65 : 0);
   const support=opps>=3&&decisions>=3&&exclusive>=2&&together/decisions<.4;
   // A common line alone (two central midfielders, for example) is insufficient.
-  const equivalent=same&&(a.pos==='PT'||swaps>0||slots>0||
+  const equivalent=known?(alike||slots>0):same&&(a.pos==='PT'||swaps>=2||slots>0||
     (a.slot&&a.slot===b.slot&&a.shape&&a.shape===b.shape));
   const provisional=equivalent&&b.rows.slice(-4).some(r=>r.s)&&streak>0&&back<3&&support&&starts/opps>=.65&&(absent>=2||a.pos==='PT')
     &&a.n>=5&&fills/absent>=.66&&together<=opps*.25;
   const strength=weight([[35,absent?fills/absent:null],[25,swaps?Math.min(1,swaps/3):null],
     [20,matching],[15,decisions?exclusive/decisions:null],[5,same?1:0]])*(1-.8*together/(decisions||1));
   return {a,b,opps,starts,together,absent,fills,swaps,slots,exclusive,decisions,back,provisional,strength,
-    competitor:support&&(equivalent||(!a.slot&&!b.slot&&same&&exclusive>=3))};
+    competitor:support&&(equivalent||(!a.main&&!b.main&&!a.slot&&!b.slot&&same&&exclusive>=3))};
 }
 function shapeOf(g,roster){
   if(g.shape)return g.shape;
@@ -191,11 +206,16 @@ function choose(squad,shapes){
 export function hierarchy(team,history,roster){
   const games=era(history);
   if(!games.length)throw Error('empty');
-  const squad=roster.map(p=>profile(p,games));
+  const squad=roster.map(p=>{
+    const player=profile(p,games),roles=roleProfile(p.id,history,games);
+    return {...player,...roles,pos:roles.main?lineOf(roles.main):player.pos};
+  });
   for(const a of squad){
     const peers=a.n?squad.filter(b=>a!==b&&b.n>0).map(b=>pair(a,b)):[];
     a.links=peers.filter(x=>x.a.pos===x.b.pos||x.slots>=2||x.swaps>=2);
-    const opponent=a.links.filter(x=>x.competitor).sort((x,y)=>y.strength-x.strength||y.opps-x.opps)[0];
+    const opponent=a.links.filter(x=>x.competitor).sort((x,y)=>
+      Number(y.b.main===a.main)-Number(x.b.main===a.main)||
+      (y.strength+.03*Math.min(6,y.b.starts))-(x.strength+.03*Math.min(6,x.b.starts))||y.opps-x.opps)[0];
     const vs=opponent?opponent.starts/opponent.opps:null;
     const index=weight([[40,vs],[20,a.long],[20,a.current],[10,a.minuteRate],[10,a.run/5]]);
     // Sparse participation is not proof of fitness. Regularize small samples for selection.
@@ -217,33 +237,45 @@ export function hierarchy(team,history,roster){
     b.rank=Math.min(b.rank,a.rank-.5);
     if(a.state==='review'&&a.n>=8&&a.current>=.8)a.state='regular';
   }
-  const formation=choose(squad,games.slice(-10).reverse().map(g=>shapeOf(g,roster)));
+  const tactical=positionalXI(squad,games);
+  const formation=tactical||choose(squad,games.slice(-10).reverse().map(g=>shapeOf(g,roster)));
+  if(tactical)formation.xi.forEach((p,i)=>{p.zone=zones(formation.shape)[i]});
   const xi=formation.xi.map(x=>x.id),players={};
   const assigned=new Set();
   for(const p of squad)if(!xi.includes(p.for))p.for=null;
   const links=formation.xi.flatMap(p=>p.links.filter(x=>!xi.includes(x.b.id)&&
-    (!x.b.for||x.b.for===p.id)&&(x.swaps||x.slots||x.fills||x.exclusive>=2)&&
+    (!x.b.for||x.b.for===p.id)&&
+    (p.zone?(x.b.obs.some(([z])=>likeRole(p.zone,z))||x.swaps>=2||
+      (!x.b.main&&x.swaps>0&&x.a.pos===x.b.pos)||x.b.for===p.id):
+      (x.swaps||x.slots||x.fills||x.exclusive>=2))&&
     (x.decisions<3||x.together/x.decisions<.65)))
     .sort((x,y)=>Number(y.a.cover===y.b.id)-Number(x.a.cover===x.b.id)||
-      (y.strength+.003*y.b.rank)-(x.strength+.003*x.b.rank));
+      Number(y.b.main===y.a.zone)-Number(x.b.main===x.a.zone)||
+      Number(likeRole(y.b.main,y.a.zone))-Number(likeRole(x.b.main,x.a.zone))||
+      (y.strength+.007*y.b.rank+.03*Math.min(6,y.b.starts))-(x.strength+.007*x.b.rank+.03*Math.min(6,x.b.starts)));
   for(const round of [1,2])for(const x of links){
     const {a,b}=x;
     if(assigned.has(b.id)||(a.alts||[]).length>=round)continue;
     if(b.for===a.id)b.state='temporary';
-    const label=b.for===a.id?'cover':x.competitor?'direct':x.swaps&&a.pos!==b.pos?'tactical':
+    const matches=a.zone?b.obs.filter(([z])=>likeRole(z,a.zone)).length:0;
+    const label=b.for===a.id?'cover':x.competitor&&(!a.zone||matches)?'direct':x.swaps&&(a.zone?!matches:a.pos!==b.pos)?'tactical':
       x.together>=2?'compatible':'possible';
     const rel={id:b.id,label,together:x.together,opps:x.opps,starts:x.starts,absent:x.absent,
-      fills:x.fills,swaps:x.swaps,slots:x.slots,back:x.back};
+      fills:x.fills,swaps:x.swaps,slots:x.slots,back:x.back,matches};
     (a.alts??=[]).push(rel);b.parent=a.id;assigned.add(b.id);
   }
   for(const p of squad){
     // Do not publish raw match events or medical history.
     const {pos,index,confidence,state,n,starts,n10,last,recentN,prev,prevN,minutes,trend,delta,vs,alts,parent}=p;
-    players[p.id]={pos,index,confidence,state,n,starts,n10,last,recentN,prev,prevN,minutes,trend,delta,vs,alts,parent};
+    const zone=p.zone||p.main,observed=p.obs.filter(([z])=>z===zone).length;
+    const otherRoles={};
+    for(const [v] of p.obs)if(v!==zone)otherRoles[names[v]]=(otherRoles[names[v]]||0)+1;
+    players[p.id]={pos,index,confidence,state,n,starts,n10,last,recentN,prev,prevN,minutes,trend,delta,vs,alts,parent,otherRoles,
+      role:names[zone],usual:names[p.main],observed,located:p.obs.length};
   }
   const day=games.at(-1).day;
   return {team,day,asOf:new Date(games.at(-1).at).toISOString(),games:games.length,
-    newCoach:games.length!==history.length,shape:formation.shape,estimated:formation.estimated,
+    newCoach:games.length!==history.length,shape:formation.shape,estimated:!tactical,fields:games.filter(g=>g.field).length,
     xi,players};
 }
 
@@ -274,5 +306,5 @@ export function project(input,catalog,feed,bans,now){
     records.push(cur);
   }
   return {records,games:reports,notes:{matches:[...teams.values()].reduce((sum,t)=>sum+t.games.length,0),
-    reports:reports.length,version:1}};
+    reports:reports.length,fields:records.reduce((n,r)=>n+r.fields,0),version:2}};
 }

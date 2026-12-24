@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v354-once-relevos';
+const CACHE_NAME = 'cuban-league-v355-puestos';
 const APP_SHELL = [
   './',
   './index.html',
@@ -56,9 +56,9 @@ const APP_SHELL = [
   './set-pieces.js?v=226-20261114',
   './set-pieces.css?v=226-20261114',
   './forecast-context.js?v=352-fotos-bajas',
-  './forecast-regular.js?v=354-once-relevos',
+  './forecast-regular.js?v=355-puestos',
   './forecast-context.css?v=352-fotos-bajas',
-  './forecast-regular.css?v=354-once-relevos',
+  './forecast-regular.css?v=355-puestos',
   './forecast-season-admin.js?v=212-20261112',
   './forecast-history-core.js?v=209-20261112',
   './forecast-comparison.js?v=333',
