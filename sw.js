@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v352-fotos-bajas';
+const CACHE_NAME = 'cuban-league-v353-once-tipo';
 const APP_SHELL = [
   './',
   './index.html',
@@ -56,7 +56,9 @@ const APP_SHELL = [
   './set-pieces.js?v=226-20261114',
   './set-pieces.css?v=226-20261114',
   './forecast-context.js?v=352-fotos-bajas',
+  './forecast-regular.js?v=353-once-tipo',
   './forecast-context.css?v=352-fotos-bajas',
+  './forecast-regular.css?v=353-once-tipo',
   './forecast-season-admin.js?v=212-20261112',
   './forecast-history-core.js?v=209-20261112',
   './forecast-comparison.js?v=333',
@@ -236,7 +238,7 @@ self.addEventListener('fetch', event => {
     /\/news(?:-admin)?\.(?:js|css)$/.test(url.pathname) ||
     url.pathname.endsWith('/admin.css') ||
     url.pathname.endsWith('/admin.js') ||
-    /\/forecast-(?:squad(?:-core)?|review(?:-core)?|publish(?:-core)?|round-(?:core|config)|season-(?:public|admin)|history(?:-core|-admin)?|context|delivery|layout-repair|pitch|public|editor)\.(?:js|css)$/.test(url.pathname) ||
+    /\/forecast-(?:squad(?:-core)?|review(?:-core)?|publish(?:-core)?|round-(?:core|config)|season-(?:public|admin)|history(?:-core|-admin)?|regular|context|delivery|layout-repair|pitch|public|editor)\.(?:js|css)$/.test(url.pathname) ||
     url.pathname.endsWith('/mister-import-helper.js') ||
     url.pathname.endsWith('/mister-import-core.js') ||
     url.pathname.endsWith('/player-catalog.js') ||
