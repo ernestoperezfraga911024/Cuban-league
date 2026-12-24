@@ -88,18 +88,22 @@ test('Navegación y elección de los 19 perfiles, error del historial y vuelta a
   w.CUBAN_LEAGUE_SUPABASE={url:'https://example.invalid'};
   w.fetch=async(url,opts)=>{assert.match(url,/forecast_previous_public/);assert.equal(opts.method,undefined);calls++;return{ok:false};};
   w.CubanForecastRoundCore={config:require('../forecast-round-config.js'),validate:()=>true};
-  for(const f of ['forecast-squad-core.js','forecast-squad.js'])w.eval(read(f));
+  const photo='catalog/faces/e-camavinga.webp';
+  catalog.playersById.set('camavinga',{photo});
+  for(const f of ['forecast-pitch.js','forecast-context.js','forecast-squad-core.js','forecast-squad.js'])w.eval(read(f));
+  w.CubanForecastContext.loadAlerts=async()=>new Map([[core.key(team,'camavinga'),{status:'doubt',period:'Sin tiempo estimado de baja'}]]);
   const $=s=>w.document.querySelector(s),tab=s=>$('[data-fs-tab="'+s+'"]').click();
   w.document.dispatchEvent(new w.CustomEvent('forecast:loaded',{detail:{catalog,rows:feed(),selected:team}}));
   assert.equal(calls,0);tab('squad');await new Promise(r=>setTimeout(r,10));
   assert.equal($('[data-fs-person]').options.length,19);
+  assert.equal($('#fs-panel .fc-recovery-row img').getAttribute('src'),photo);
   for(let id=1;id<=19;id++){
    const select=$('[data-fs-person]');select.value=String(id);select.dispatchEvent(new w.Event('change',{bubbles:true}));
    assert.equal($('.fs-player .fs-name').textContent,'Jugador '+(id-1));
   }
   viewer=2;w.dispatchEvent(new w.Event('cuban-viewer-change'));assert.equal($('[data-fs-person]').value,'2');
   assert.equal($('[data-fs-tab="duels"]'),null);
-  for(const source of ['.fs-player','.fs-risk']){
+  for(const source of ['.fs-player','.fs-risk','.fc-recovery-row']){
    const button=$(source);button.click();
    assert.match($('#fs-comparison[open] .fs-compare').textContent,/50%.*33%/);
    assert.equal($('[data-fs-tab="squad"]').getAttribute('aria-pressed'),'true');

@@ -198,9 +198,9 @@
     panel.innerHTML=html;
     const target=panel.querySelector('[data-fs-alerts]');
     if(target && rosterView){
-      const items=rosterView.members.map(x=>({name:x.name,h:alerts.get(core.key(x.team,x.id)),
+      const items=rosterView.members.map(x=>({id:x.id,name:x.name,h:alerts.get(core.key(x.team,x.id)),
         open:x.duel?e=>openPair(x.team,x.id,e.currentTarget):null}));
-      const list=window.CubanForecastContext.physicalList(items);
+      const list=window.CubanForecastContext.physicalList(items,catalog);
       if(list)target.append(list);else target.remove();
     }
     if (attr) [...panel.querySelectorAll('['+attr+']')].find(el=>el.getAttribute(attr)===attrValue)?.focus({preventScroll:true});
