@@ -120,14 +120,15 @@
   line.title='FutbolFantasy · '+date(h.fetched_at);
   return line;
  }
- function physicalList(items){
+ function physicalList(items,catalog){
   const box=el('section',null,'fc-recovery');
   box.append(el('div','Lesionados y dudas','fc-recovery-title'));
-  for(const {name,h,open} of items){
+  for(const {id,name,h,open} of items){
    if(!h||h.status==='available')continue;
    const row=el(open?'button':'div',null,'fc-recovery-row');
    if(open){row.type='button';row.setAttribute('aria-haspopup','dialog');row.addEventListener('click',open);}
-   row.append(el('strong',name),healthLine(h));box.append(row);
+   row.append(window.CubanForecastPitch.portrait({id,name},catalog),el('strong',name),healthLine(h));
+   box.append(row);
   }
   if(box.children.length===1)return null;
   box.append(el('div','Plazos orientativos de FutbolFantasy','fc-recovery-credit'));
@@ -240,8 +241,8 @@
     squad.querySelector('.fc-recovery')?.remove();
     const list=physicalList(medical.physical.map(r=>{
      const player=host.querySelector('.fp-once [data-player-id="'+r.player_id+'"]');
-     return {name:r.payload.name,h:state(r.player_id),open:player?()=>player.click():null};
-    }));
+     return {id:r.player_id,name:r.payload.name,h:state(r.player_id),open:player?()=>player.click():null};
+    }),catalog);
     if(list)squad.prepend(list);
    }
    for(const slot of host.querySelectorAll('[data-fc-status]')){
