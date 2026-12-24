@@ -11,6 +11,9 @@ function deployment(target='director-last-xi'){
     for(const [,ref] of content.matchAll(/from ['"](\.\/[^'"]+\.mjs)['"]/g))
       add(path.posix.join(path.posix.dirname(name),ref));
   }
+  if(target==='regular-xi'){
+    add('confirmed/profiles.json','supabase/functions/official-xi-reader/profiles.json');
+  }
   add('index.ts','supabase/functions/'+target+'/index.ts');
   return [...files.values()];
 }

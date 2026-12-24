@@ -25,7 +25,7 @@
  const health=p=>[p.health==='injured'?'Lesionado':p.health==='doubt'?'En duda':'',p.ban?'Sancionado':''].filter(Boolean).join(' · ');
  const availability=p=>[health(p),p.health?(p.eta?'Hasta '+p.eta:'Sin tiempo estimado de baja'):''].filter(Boolean).join(' · ');
  const flag=p=>p.ban?'▮':p.health==='injured'?'+':'?';
- const limited=a=>a.label==='possible'&&!a.fills&&!a.swaps&&!a.slots;
+ const limited=a=>a.label==='possible'&&!a.matches&&!a.fills&&!a.swaps&&!a.slots;
  const signed=n=>(n>0?'+':'')+n;
  function render(box,row,catalog){
    const data=row?.payload, ps=data?.players;
@@ -39,7 +39,7 @@
      const priority=a=>{
        const other=ps[a.id];
        const out=other.ban||other.health==='injured';
-       return (out?8:other.health==='doubt'?3:0)+(a.label==='cover'?0:limited(a)?2:1);
+       return (a.label==='tactical'?20:0)+(out?8:other.health==='doubt'?3:0)+(a.label==='cover'?0:limited(a)?2:1);
      };
      return [...(p.alts||[])].sort((a,b)=>priority(a)-priority(b));
    };
@@ -58,6 +58,17 @@
      const head=node('div',null,'rx-head'),who=node('div');
      who.append(node('h3',name(id)),tag(p.state));head.append(portrait(id),who,close);body.append(head);
      if(health(p))body.append(node('p',availability(p),'rx-alert'));
+     if(p.role){
+       const titular=data.xi.includes(id);
+       body.append(pair(titular?'Puesto en el once tipo':'Puesto habitual',p.role));
+       if(p.usual&&p.usual!==p.role)body.append(pair('Puesto más frecuente',p.usual));
+       if(p.located)body.append(pair('Titularidades en ese puesto',p.observed+' de '+p.located));
+       if(p.otherRoles&&Object.keys(p.otherRoles).length){
+         const other=Object.entries(p.otherRoles).sort((a,b)=>b[1]-a[1]).map(([role,n])=>role+' ('+n+')');
+         body.append(node('p','Otras titularidades · '+other.join(' · ')));
+       }
+       if(!p.observed)body.append(node('p','Ubicación estimada por compatibilidad. Faltan titularidades confirmadas en este puesto.'));
+     }
      body.append(pair('Jerarquía',p.index==null?'En evaluación':p.index+' / 100'),pair('Confianza',trust[p.confidence]),
        pair('Titularidades recientes',p.n10?p.starts+' de '+p.n10:'Sin muestra'),pair('Últimos partidos disponibles',p.recentN?p.last+' de '+p.recentN:'—'),
        pair('Tramo anterior',p.prevN?p.prev+' de '+p.prevN:'—'));
@@ -72,6 +83,8 @@
        const main=p.parent||id, short=name(main),sub=name(a.id);
        body.append(node('h4',relation[a.label]));
        if(!p.parent)body.append(playerLine(a.id));
+       if(a.label==='tactical')body.append(node('p','El cambio se produjo durante el partido. Puede implicar un ajuste del sistema.'));
+       if(a.matches)body.append(pair('Titularidades de '+sub+' en esa función',a.matches));
        if(limited(a))body.append(node('p','Comparten línea de juego. Todavía faltan datos para confirmar que compitan por el mismo puesto.'));
        if(a.opps)body.append(node('p',short+' y '+sub+' coincidieron en el once en '+a.together+' de '+a.opps+' partidos con disponibilidad de ambos acreditada.'));
        if(a.absent)body.append(node('p','Cuando faltó '+short+' por una baja confirmada, '+sub+' fue titular en '+a.fills+' de '+a.absent+' partidos con participación o convocatoria acreditada.'));
@@ -90,8 +103,8 @@
    for(const count of [1,...data.shape.split('-').map(Number)]){
      const line=node('div',null,'rx-row');
      for(const id of data.xi.slice(cursor,cursor+count)){
-       const p=ps[id],candidate=alternatives(p)[0],alt=candidate?.id,alternate=ps[alt];
-       const label=['Ver ficha de '+name(id),labels[p.state][1],health(p),alt&&(limited(candidate)?'Posible alternativa ':'Alternativa ')+name(alt),alt&&health(alternate)];
+       const p=ps[id],candidate=alternatives(p).find(a=>a.label!=='tactical'),alt=candidate?.id,alternate=ps[alt];
+       const label=['Ver ficha de '+name(id),labels[p.state][1],p.role,health(p),alt&&(limited(candidate)?'Posible alternativa ':'Alternativa ')+name(alt),alt&&health(alternate)];
        const b=button('rx-person',label.filter(Boolean).join('. '),()=>open(id));
        b.setAttribute('aria-haspopup','dialog');
        const head=node('span',null,'rx-faces');head.append(portrait(id),marker(p.state));
@@ -116,11 +129,13 @@
      cursor+=count;pitch.prepend(line);
    }
    const intro=node('p','Jerarquía de 0 a 100 · '+data.games+' partidos'+(data.newCoach?' con el nuevo técnico':'')+' · Hasta la J'+data.day,'rx-intro');
+   if(data.estimated)intro.append(' · Ubicaciones estimadas');
    const hint=node('p','Toca una posición para ver las alternativas y los motivos.','rx-note');
    const legend=group('Estados y criterio de selección'),badges=node('div',null,'rx-grid');
    for(const s of Object.keys(labels))badges.append(tag(s));
    legend.append(badges,node('p','El índice resume las decisiones del técnico. Se valoran los partidos con el competidor disponible (40 %), el historial (20 %), los cinco recientes (20 %), los minutos (10 %) y la continuidad (10 %). El peso se reparte entre los datos conocidos.'),
      node('p','Se excluyen las bajas confirmadas. Los partidos se ordenan por fecha real. La forma del equipo se estima con las actas y posiciones disponibles. El índice no expresa una probabilidad de jugar.'));
+   if(data.fields)legend.append(node('p','Se contrastaron '+data.fields+' dibujos confirmados de FutbolFantasy en este tramo. Cada puesto se asigna con las posiciones observadas, dando más peso a las recientes. El recuento de la ficha incluye las titularidades con posición verificada de toda la temporada en este club.'));
    const moves=group('Movimientos en la jerarquía · '+data.changed.length);
    for(const {id,from,was} of data.changed){
      const after=data.xi.includes(id),change=was===after?'':after?'Entra en el once tipo':'Sale del once tipo';
