@@ -18062,5 +18062,19 @@
     "verified_at": "2026-12-08T14:44:04.125Z",
     "profile_sha256": "c6abe0251caa9d0f839858a263679cac9d7ed5a406809bc9adb9c114b9ec9f4a",
     "reason": "FutbolFantasy y Villarreal identifican a Rubén Gómez Peris, portero nacido el 24/01/2002 en Alzira. LaLiga confirma el club y la posición."
+  },
+  {
+    "team": "osasuna",
+    "id": "anai-morales",
+    "names": [
+      "Morales",
+      "Anai Morales",
+      "Anai Morales Piudo"
+    ],
+    "catalog_url": "https://www.osasuna.es/entrenamiento-27-12-2026",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/anai-morales/laliga-26-27",
+    "verified_at": "2026-12-29T11:17:56.828Z",
+    "profile_sha256": "7dc4fe1ab61510673b0a742b93666e5d81aa024848eee789d9db2cb4f5d62fd2",
+    "reason": "El club confirma la vuelta de Anai Morales Piudo. El enlace de Morales en el partido de la J18 lleva a su ficha de FutbolFantasy con el escudo de Osasuna."
   }
 ]
