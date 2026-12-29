@@ -83,7 +83,16 @@ class SeasonGateway {
     if(!Number.isInteger(day)||day<22||day>38)throw Error('Jornada de pesos inválida');
     return this.query(`SELECT forecast_fair.profile(${literal(team)},${day}) AS result;`,{phase:'plan',team});
   }
-  roster(team) { return this.query(`SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'team',team) ORDER BY id),'[]'::jsonb) AS result FROM forecast_league.roster WHERE team=${literal(team)};`,{phase:'roster',team}); }
+  roster(team) {
+    // Same transaction and roster scope. Market data is an identity hint only.
+    return this.query(`WITH changes AS MATERIALIZED (
+      SELECT item FROM jsonb_array_elements(public.market_catalog_updates()) AS item
+      WHERE item->>'club_id'=${literal(team)} AND item->'active'='true'::jsonb
+    ) SELECT coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+      'id',r.id,'name',r.name,'team',r.team,'market_mister_id',
+      (SELECT min(item->>'mister_id') FROM changes WHERE item->>'id'=r.id HAVING count(*)=1)
+    )) ORDER BY r.id),'[]'::jsonb) AS result FROM forecast_league.roster r WHERE r.team=${literal(team)};`,{phase:'roster',team});
+  }
   guard(team, allowed='missing') {
     if (!/^[a-z0-9-]+$/.test(team)) throw Error('Invalid team ID');
     const attempt = allowed === 'saved' ? `NOT EXISTS(SELECT 1 FROM forecast_season.attempts WHERE key=${literal(this.runKey+'-'+team)} AND outcome='saved')` : `EXISTS(SELECT 1 FROM forecast_season.attempts WHERE run_key=${literal(this.runKey)} AND team=${literal(team)})`;

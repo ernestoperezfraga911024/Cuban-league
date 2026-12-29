@@ -73,7 +73,7 @@ test('migración completa, control de acceso, disparador, fallo aislado y conser
  await q("insert into public.mister_market_public values('649733','2026-27',true,'initial',now(),$1)",[JSON.stringify({players:publicRows(snapshot),snapshotHash:'verified'})]);
  await db.exec(sql);
  const count=async()=>Number((await q('select count(*) n from forecast_league.roster')).n);
- assert.equal(await count(),627);
+ assert.equal(await count(),catalog.players.length);
  const overview=(await q('select public.cuban_panel_overview() d')).d;
  assert.equal(overview.preserved,true);assert.equal(overview.catalog.pending.length,9);
  assert.equal(overview.catalog.events.length,27);
@@ -89,11 +89,53 @@ test('migración completa, control de acceso, disparador, fallo aislado y conser
   await q("insert into mister_market.worker_runs values($1,'reading',$2,$3)",[mode,JSON.stringify({catalog:data}),rev]);
   await q("update mister_market.worker_runs set status='published' where revision=$1",[rev]);
  };
- await update('test',sync,'test');assert.equal(await count(),627);
- await update('next',sync);assert.equal(await count(),628);
+ await update('test',sync,'test');assert.equal(await count(),catalog.players.length);
+ await update('next',sync);assert.equal(await count(),catalog.players.length+1);
  await update('conflict',{...sync,changes:[{...sync.changes[0],id:'other'}]});
  assert.equal((await q("select status from private.catalog_checks where revision='conflict'")).status,'failed');
  assert.equal((await q("select status from mister_market.worker_runs where revision='conflict'")).status,'published');
- assert.equal(await count(),628);
+ assert.equal(await count(),catalog.players.length+1);
  assert.equal((await q("select name from forecast_league.roster where id='j-carlos-arana'")).name,'J. Carlos Arana');
+});
+
+test('Pitarch conserva su ID en Racing y solo un traslado confirmado habilita la referencia en otro club',async t=>{
+ const {SeasonGateway}=require('../scripts/forecast/season-gateway.cjs');
+ const {identityReference}=require('../scripts/forecast/identity-reference.cjs');
+ const {inspectReview}=require('../scripts/forecast/inspect-review.cjs');
+ const [pitarch]=catalog.players.filter(p=>p.mister_id==='65188');
+ assert.equal(pitarch.id,'t-pitarch');
+ assert.equal(pitarch.club_id,'racing-santander');
+ assert.equal(pitarch.mister_source.club_id,'1490');
+ const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`create schema forecast_league;
+ create table forecast_league.roster(id text primary key,team text,name text);
+ insert into forecast_league.roster values ('t-pitarch','racing-santander','T. Pitarch');
+ create table changes(item jsonb);
+ create function public.market_catalog_updates() returns jsonb language sql as $$
+ select coalesce(jsonb_agg(item),'[]'::jsonb) from changes $$;`);
+ const gateway=new SeasonGateway({runKey:'season-test',execute:async({query})=>(await db.exec(query))[2].rows[0].result});
+ const names=['Thiago','Thiago Pitarch','T. Pitarch'],team=pitarch.club_id;
+ const roster=await gateway.roster(team);
+ const refs=identityReference(team,roster,names);
+ assert.equal(refs.requires_review,true);
+ assert.deepEqual(refs.candidates.map(x=>x.observed_name),names);
+ assert.ok(refs.candidates.every(x=>x.id===pitarch.id && x.verified_alias.team===team));
+ assert.deepEqual(await gateway.roster('real-madrid'),[]);
+ // Simulate a later transfer while the local copy still lists Racing.
+ await db.exec("update forecast_league.roster set team='real-madrid'");
+ const reference=async()=>{
+   const team='real-madrid',roster=await gateway.roster(team);
+   const out=identityReference(team,roster,names);
+   assert.equal(out.candidates.some(x=>x.verified_alias),false);
+   const report=inspectReview({packet:{team,docs:{}},roster,identity_names:names});
+   assert.equal(report.roster[0].profile_url,out.players[0].profile_url);
+   return out.players[0].profile_url;
+ };
+ assert.equal(await reference(),null);
+ const change={club_id:'real-madrid',id:pitarch.id,mister_id:'65188',active:true};
+ for(const patch of [{active:false},{mister_id:'65189'},{club_id:team},{id:'other'},{}]){
+   await db.exec('delete from changes');
+   await db.query('insert into changes values ($1)',[JSON.stringify({...change,...patch})]);
+   assert.equal(await reference(),Object.keys(patch).length?null:pitarch.mister_source.url);
+ }
 });

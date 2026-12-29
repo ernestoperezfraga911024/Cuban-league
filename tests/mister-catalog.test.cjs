@@ -13,8 +13,12 @@ test('los 522 futbolistas observados en Mister resuelven por ID con su club y po
     const identities=new Set();
     for (const raw of observedRoster.players) {
       const club=c.clubsByMisterId.get(raw.misterClubId);
+      // Keep the September evidence immutable and verify the confirmed transfer separately.
+      const moved=raw.misterPlayerId==='65188';
+      if(moved) assert.equal(club.id,'real-madrid');
+      const currentClub=moved?'racing-santander':club.id;
       const found=c.resolveMister({...raw,clubId:club?.id});
-      if (!found || found.misterId!==raw.misterPlayerId || found.clubId!==club.id || found.position!==raw.position || identities.has(found.id)) {
+      if (!found || found.misterId!==raw.misterPlayerId || found.clubId!==currentClub || found.position!==raw.position || identities.has(found.id)) {
         problems.push(raw.playerName+' / '+raw.misterPlayerId);
       }
       if (found) identities.add(found.id);
@@ -41,7 +45,8 @@ test('identidad Mister distingue homónimos y conserva los identificadores del h
     assert.equal(c.resolve({misterPlayerId:'999999',playerName:'C. Romero'}),null);
     assert.equal(c.search('Cristian Romero')[0].clubId,'atletico-madrid');
     assert.equal(c.search('Carlos Romero')[0].clubId,'villarreal');
-    assert.equal(c.recordCount,618);
+    assert.equal(c.recordCount,619);
+    assert.equal(c.resolve({playerId:'anai-morales'}).clubId,'osasuna');
     for (const [playerId, clubId] of [
       ['ruben-montero', 'alaves'],
       ['aitor-fraga', 'real-sociedad'],
