@@ -2,6 +2,7 @@
 // Read-only evidence index and local producer preview for a supplied review.
 const fs=require('node:fs'),crypto=require('node:crypto');
 const {JSDOM,VirtualConsole}=require('jsdom');
+const {catalogEntry}=require('./identity-reference.cjs');
 const catalog=require('../../catalog/players.json').players;
 const clean=node=>node?.textContent.replace(/\s+/g,' ').trim()||'';
 const direct=node=>[...(node?.childNodes||[])].filter(n=>n.nodeType===3).map(clean).join(' ').trim();
@@ -75,7 +76,7 @@ function inspectReview(request,{review=null,readFile=path=>fs.readFileSync(path)
  const resolve=name=>{const same=roster.filter(r=>r.name===name),id=review?.identities?.[name]??(same.length===1?same[0].id:null);return byId.has(id)?id:null;};
  const report={team:p.team,planned_fixture:p.expected_fixture,fixture_verified:false,correction:request.correction||null,
   observations:p.observations,layouts:Object.fromEntries(Object.entries(p.layouts||{}).map(([k,v])=>[k,{sha256:v.sha256,points:v.points}])),
-  identities:request.identity_names,roster:roster.map(r=>{const c=catalogPlayers.find(c=>c.id===r.id&&c.club_id===p.team);return {...r,catalog_position_hint:c?.position||null,profile_url:c?.mister_source?.url||c?.source?.url||null};}),
+  identities:request.identity_names,roster:roster.map(r=>{const c=catalogEntry(p.team,r,catalogPlayers);return {...r,catalog_position_hint:c?.position||null,profile_url:c?.mister_source?.url||c?.source?.url||null};}),
   identity_reference:request.identity_reference,sources:[],potential_availability_conflicts:[],alternative_checks:[],errors:[...(p.errors||[])],
   physical_status_policy:{source:'futbolfantasy',purpose:'icon_only',affects_lineup:false},
   limitations:['Texto extraído, no verificación semántica ni confirmación médica.','El estado físico directo FF solo informa el símbolo: nunca modifica titulares, candidatos, porcentajes, puestos o alternativas.','Una sección FF ausente no acredita ausencia de bajas.','Las posiciones del catálogo son pistas amplias: no invalidan una pareja táctica documentada.']};

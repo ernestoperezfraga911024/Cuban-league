@@ -14,3 +14,9 @@ El lote inicial cotejó los 542 identificadores en dos archivos completos del 28
 ## Instalación y control
 
 Aplicar la migración 20261229045000 una sola vez tras revisar el lote inicial. Verificar los recuentos en private.catalog_checks, private.catalog_ledger y cl_monitor.catalog_summary(). Ejecutar node scripts/build-official-xi-profiles.cjs --check y node --test tests/market-catalog.test.cjs tests/mister-catalog.test.cjs tests/official-xi-reader.test.cjs. Desplegar official-xi-reader y el paquete de regular-xi de la misma revisión. El panel lee el resumen en el control existente. Para pausar solo esta proyección deshabilitar el disparador sync_catalog_after_market en mister_market.worker_runs. Conservar historial, vínculos y publicaciones anteriores.
+
+## Traslados en la revisión de alineaciones
+
+La consulta de plantilla incorpora el ID de Mister de los cambios activos confirmados por Mercado para ese mismo club e ID interno. Si el club de la copia de Git aún difiere, el revisor solo recibe el perfil cuando también coinciden el ID de Mister y la URL de la ficha. Los alias se limitan al club actual y la revisión de identidad sigue siendo obligatoria. No se infieren traslados por coincidencia de nombres.
+
+El 29/12/2026 a las 09:31 de Miami Mercado registró el paso de Thiago Pitarch del Real Madrid al Racing. La referencia de recuperación conserva `t-pitarch`, Mister `65188` y la foto anterior. La captura de septiembre sigue indicando el club de entonces.

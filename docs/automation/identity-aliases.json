@@ -18076,5 +18076,20 @@
     "verified_at": "2026-12-29T11:17:56.828Z",
     "profile_sha256": "7dc4fe1ab61510673b0a742b93666e5d81aa024848eee789d9db2cb4f5d62fd2",
     "reason": "El club confirma la vuelta de Anai Morales Piudo. El enlace de Morales en el partido de la J18 lleva a su ficha de FutbolFantasy con el escudo de Osasuna."
+  },
+  {
+    "team": "racing-santander",
+    "id": "t-pitarch",
+    "mister_id": "65188",
+    "names": [
+      "Thiago",
+      "Thiago Pitarch",
+      "T. Pitarch"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/65188/thiago-pitarch",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/thiago-pitarch/laliga-26-27",
+    "verified_at": "2026-12-29T19:28:28.508Z",
+    "profile_sha256": "b0cc300c0c97b78ddc20fa392c4e4f61636b75627f5f33bb0f623847ed7224a9",
+    "reason": "FutbolFantasy muestra a Thiago Pitarch con el escudo del Racing. Mercado confirmó el traslado del perfil 65188 al club 1490 el 29/12/2026."
   }
 ]
