@@ -145,3 +145,6 @@ test('Club confirmation uses the same normalized manager identities as the compl
  const f=clubBrowser({spaces:true});
  assert.equal((await confirmFreeAbsences(f.page,f.current,[f.candidate],{wait:f.wait})).length,1);
 });
+
+// Run the catalog ledger tests in the existing offline market workflow.
+require('./market-sync-catalog.cjs');

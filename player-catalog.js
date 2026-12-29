@@ -137,12 +137,20 @@
   async function load(version = '') {
     if (!catalogPromise) {
       const suffix = version ? `?v=${encodeURIComponent(version)}` : '';
+      const config=window.CUBAN_LEAGUE_SUPABASE;
+      const live=config?.url&&config?.publishableKey&&typeof AbortSignal!=='undefined'
+        ? import('./director/catalog-live.mjs?v=356').then(async m=>[m,await m.updates(config)]).catch(()=>null)
+        : null;
       catalogPromise = fetch(`${BASE_PATH}players.json${suffix}`, { cache: 'no-store' })
         .then(response => {
           if (!response.ok) throw new Error('No se pudo cargar el catálogo de jugadores.');
           return response.json();
         })
-        .then(prepare)
+        .then(async base=>{
+          const result=await live;
+          if(result)try{return prepare(result[0].mergeCatalog(base,result[1]))}catch{/* Keep the verified bundle. */}
+          return prepare(base);
+        })
         .catch(error => {
           catalogPromise = null;
           throw error;

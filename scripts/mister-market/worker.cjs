@@ -57,10 +57,12 @@ async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=
   const prepared=prepare(next,participants,{reconciled:true});
   const sealedSession=sealSession(await context.storageState(),state.publicKey);
   const metrics={methodology:'mister-market-v2',aiCalls:0,catalogReads,confirmedFreeAbsences:absentFreePlayers.length,players:current.players.length,teams:rosters.teams.length,changes:delta.changes.length,feedEvents:ledger.events.length,newEvents:ledger.newlyObservedIds.length,documentedClauses:prepared.payload.history.events.length,coverageGaps:ledger.coverageGaps.length,...refreshed.metrics,readMs:Date.now()-start};
+  // Test runs never change the catalog. Avoid copying private review rows to Actions logs.
+  const catalog=mode==='sync'?await require('./catalog-sync.cjs').reconcileCatalog(previous,current):null;
   // Once finish is sent its outcome may be unknown. Never retry a write or mark
   // it failed merely because the response was lost; inspect the durable run.
   stage('publication');finishing=true;
-  const result=await request('finish',{payload:prepared.payload,archive:prepared.archive,sealedSession,expectedRevision:state.expectedRevision,metrics,director});
+  const result=await request('finish',{payload:prepared.payload,archive:prepared.archive,sealedSession,expectedRevision:state.expectedRevision,metrics:catalog?{...metrics,catalog}:metrics,director});
   console.log(JSON.stringify({...result,metrics,elapsedMs:Date.now()-start}));return result;
  }catch(error){
   console.error(JSON.stringify({status:'diagnostic',phase,code:error instanceof MarketError?error.code:'reader_failed',

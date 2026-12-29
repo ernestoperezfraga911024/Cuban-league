@@ -19,13 +19,13 @@ const adminScript = new Script(adminSource.replace(boot, `
   return {state, normalizeMisterPayload, importedRowData, playerGoalsForDraft, officialXiForDraft};
 })();`), {filename:'admin.js'});
 
-async function adminFor(matchday, bindings) {
+async function adminFor(matchday, bindings, catalog) {
   const window = {CUBAN_LEAGUE_SUPABASE:{season}, CubanMisterImportCore:core, addEventListener(){}};
   const localStorage = {getItem:key => key === 'cuban-mister-participants:' + season + ':' + leagueId
     ? JSON.stringify(bindings) : null};
   catalogScript.runInNewContext({window, document:{addEventListener(){}}, fetch:async path => {
     if (path !== 'catalog/players.json') fail('matchday_catalog_path');
-    return {ok:true, json:async () => require('../../catalog/players.json')};
+    return {ok:true, json:async () => catalog || require('../../catalog/players.json')};
   }});
   const admin = adminScript.runInNewContext({window, localStorage});
   Object.assign(admin.state, {participants, matchday, catalog:await window.CubanLeaguePlayerCatalog.load()});
@@ -82,7 +82,7 @@ function checkTeam(manager) {
   }
 }
 
-async function normalizeMatchday(payload, {matchday, managers, provisional}) {
+async function normalizeMatchday(payload, {matchday, managers, provisional, catalog}) {
   if (typeof provisional !== 'boolean' || !Number.isInteger(matchday) || matchday < 1 || matchday > 38
       || payload?.schemaVersion !== 3 || payload.source !== 'mister.mundodeportivo.com'
       || payload.season !== season || payload.league?.id !== leagueId || payload.matchday !== matchday
@@ -104,7 +104,7 @@ async function normalizeMatchday(payload, {matchday, managers, provisional}) {
   // caller (which checks all fixtures and the clock) may authorize finality.
   if (payload.provisional !== (pending > 0) || (!provisional && pending)) fail('matchday_pending');
   if (!provisional && !payload.officialXi) fail('matchday_xi_pending');
-  const admin = await adminFor(matchday, bindings);
+  const admin = await adminFor(matchday, bindings, catalog);
   let rows, playerGoals, officialXi;
   try {
     const teams = admin.normalizeMisterPayload(payload, payload.gameweekId);

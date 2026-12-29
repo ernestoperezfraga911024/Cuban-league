@@ -20,6 +20,18 @@ Deno.serve(async(req:Request)=>{
   try{
     const job=await rpc('claim',ticket);
     if(!job) return respond(401);
+    const currentProfiles:any={...profiles};
+    try{
+      const response=await fetch(base+'/rest/v1/rpc/market_catalog_updates',{
+        method:'POST',headers:{apikey:Deno.env.get('SUPABASE_ANON_KEY')!,'Content-Type':'application/json'},
+        body:'{}',redirect:'error',signal:AbortSignal.timeout(3200)
+      });
+      if(response.ok)for(const p of await response.json()){
+        if(p.active&&job.roster.some((x:any)=>x.id===p.id&&x.team===p.club_id)){
+          currentProfiles[p.id]=[...new Set([...(currentProfiles[p.id]||[]),p.slug])];
+        }
+      }
+    }catch{/* The last verified profile bundle remains available. */}
     let result;
     try{
       if(!/^https:\/\/www\.futbolfantasy\.com\/partidos\/[0-9]+-[a-z0-9-]+$/.test(job.fixture.source_url)) throw Error('url_invalida');
@@ -41,7 +53,7 @@ Deno.serve(async(req:Request)=>{
         }
         html+=decoder.decode();
         const fetched_at=new Date().toISOString();
-        result={...readMatch(parseHTML(html).document,job.fixture,job.roster,profiles),fetched_at};
+        result={...readMatch(parseHTML(html).document,job.fixture,job.roster,currentProfiles),fetched_at};
       }
     }catch(error){
       const known=['estructura_inesperada','calendario_distinto','rivales_distintos','secciones_ambiguas','pagina_demasiado_grande','url_invalida'];

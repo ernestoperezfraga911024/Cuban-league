@@ -41,7 +41,7 @@ test('identidad Mister distingue homónimos y conserva los identificadores del h
     assert.equal(c.resolve({misterPlayerId:'999999',playerName:'C. Romero'}),null);
     assert.equal(c.search('Cristian Romero')[0].clubId,'atletico-madrid');
     assert.equal(c.search('Carlos Romero')[0].clubId,'villarreal');
-    assert.equal(c.recordCount,607);
+    assert.equal(c.recordCount,618);
     for (const [playerId, clubId] of [
       ['ruben-montero', 'alaves'],
       ['aitor-fraga', 'real-sociedad'],
@@ -136,20 +136,20 @@ test('Burcio roster insertion is idempotent, preserves earlier players and rejec
  }finally{await db.close();}
 });
 
-test('Dani Díaz retains his verified Real Sociedad identity without an inferred Mister ID', async () => {
+test('Dani Díaz retains his verified Real Sociedad identity with the observed Mister ID', async () => {
   const {dom, catalog: c} = await catalog();
   try {
     const player = c.resolve({playerId: 'dani-diaz'});
     assert.equal(player.clubId, 'real-sociedad');
     assert.equal(c.search('Daniel Díaz Gándara')[0].id, player.id);
-    assert.ok(!player.misterId);
+    assert.equal(player.misterId,'62905');
     const {identityReference} = require('../scripts/forecast/identity-reference.cjs');
     const refs = identityReference(player.clubId, [{id:player.id, name:'Dani Díaz', team:player.clubId}], ['Daniel Díaz Gándara']);
     assert.equal(refs.candidates[0].verified_alias.id, player.id);
   } finally { dom.window.close(); }
 });
 
-test('Unai Santos retains his verified Osasuna identity without an inferred Mister ID', async () => {
+test('Unai Santos retains his verified Osasuna identity with the observed Mister ID', async () => {
   const {dom, catalog: c} = await catalog();
   try {
     const player = c.resolve({playerId: 'unai-santos'});
@@ -157,7 +157,7 @@ test('Unai Santos retains his verified Osasuna identity without an inferred Mist
     assert.equal(player.position, 'DF');
     assert.equal(c.search('Unai Santos')[0].id, player.id);
     assert.equal(c.search('Unai Santos Mañeru')[0].id, player.id);
-    assert.ok(!player.misterId);
+    assert.equal(player.misterId,'5358737');
   } finally { dom.window.close(); }
 });
 
@@ -182,7 +182,7 @@ test('Hugo Pérez Sañudo resuelve en el Racing con la identidad de LaLiga y Fut
     const player = c.resolve({playerId:'hugo-perez-sanudo'});
     assert.equal(player.clubId, 'racing-santander');
     assert.equal(player.position, 'MC');
-    assert.ok(!player.misterId);
+    assert.equal(player.misterId,'5525295');
     const {identityReference} = require('../scripts/forecast/identity-reference.cjs');
     const names = ['Hugo Pérez', 'Hugo Pérez Sañudo'];
     const refs = identityReference(player.clubId, [{id:player.id, name:'Hugo Pérez', team:player.clubId}], names);
@@ -217,7 +217,7 @@ test('Óscar González Campos del filial del Málaga tiene ficha y alias propios
     assert.equal(player.id, 'oscar-gonzalez-malaga');
     assert.equal(player.clubId, 'malaga');
     assert.equal(player.position, 'DF');
-    assert.ok(!player.misterId);
+    assert.equal(player.misterId,'5527041');
     const {identityReference} = require('../scripts/forecast/identity-reference.cjs');
     const roster = [{id: player.id, name: 'Óscar González', team: player.clubId}];
     const {candidates} = identityReference(player.clubId, roster, ['Óscar González Campos']);
@@ -255,7 +255,7 @@ test('Diallo y Selu Diallo corresponden al mismo centrocampista del Alavés', as
     assert.equal(player.id, 'selu-diallo');
     assert.equal(player.clubId, 'alaves');
     assert.equal(player.position, 'MC');
-    assert.ok(!player.misterId);
+    assert.equal(player.misterId,'5525212');
     const {identityReference} = require('../scripts/forecast/identity-reference.cjs');
     const names = ['Diallo', 'Selu Diallo', 'Mamadou Selu Diallo'];
     const roster = [{id: player.id, name: 'Selu Diallo', team: player.clubId}];
@@ -314,7 +314,7 @@ test('Blázquez y Córdoba resuelven a dos jugadores distintos del Valencia', as
       assert.equal(player.id, id);
       assert.equal(player.clubId, 'valencia');
       assert.equal(player.position, position);
-      assert.ok(!player.misterId);
+      assert.equal(player.misterId,{'iker-cordoba':'5298724','aimar-blazquez':'5523151'}[id]);
       const names = [short, name, fullName];
       const roster = [{id, name, team: 'valencia'}];
       const {candidates} = identityReference('valencia', roster, names);
@@ -338,7 +338,7 @@ test('Los tres debutantes convocados por el Sevilla tienen identidades distintas
       assert.equal(player.id, id);
       assert.equal(player.clubId, 'sevilla');
       assert.equal(player.position, position);
-      assert.ok(!player.misterId);
+      assert.equal(player.misterId,id==='marc-scuri'?'5528170':'');
       const roster = [{id, team: player.clubId, name: player.displayName}];
       const {candidates} = identityReference(player.clubId, roster, [alias]);
       assert.equal(candidates.length, 1);
@@ -359,7 +359,7 @@ test('Campos, Pachón y Castellanos resuelven con las identidades verificadas de
       const player = players.resolve({playerId: id});
       assert.equal(player.clubId, team);
       assert.equal(player.position, position);
-      assert.ok(!player.misterId);
+      assert.equal(player.misterId,id==='jorge-castellanos'?'5528171':'');
       assert.equal(players.search(fullName)[0].id, id);
       const refs = identityReference(team, [{id, team, name: player.name}], [observed]);
       assert.equal(refs.candidates.length, 1);
@@ -372,7 +372,7 @@ test('Campos, Pachón y Castellanos resuelven con las identidades verificadas de
  test('verified academy additions resolve separately without invented Mister identifiers', async()=>{
  const {dom,catalog:c}=await catalog();try {
  for(const [id,team,name,position] of [['javier-gil','atletico-madrid','Javier Gil Puche','DF'],['jorge-castillo','atletico-madrid','Jorge Castillo Frutos','MC'],['romeo-hueso','atletico-madrid','Romeo Hueso Moya','DF'],['juani','malaga','Juan Francisco Fernández Martín','MC'],['alberto-risco','getafe','Alberto Risco Alcántara','MC'],['ruben-gomez-peris','villarreal','Rubén Gómez Peris','PT']]) {
- const p=c.resolve({playerId:id});assert.equal(p.clubId,team);assert.equal(p.fullName,name);assert.equal(p.position,position);assert.ok(!p.misterId);assert.equal(c.search(name)[0].id,id);assert.equal(c.players.filter(x=>x.id===id).length,1);
+ const p=c.resolve({playerId:id});assert.equal(p.clubId,team);assert.equal(p.fullName,name);assert.equal(p.position,position);assert.equal(p.misterId,id==='alberto-risco'?'58128':'');assert.equal(c.search(name)[0].id,id);assert.equal(c.players.filter(x=>x.id===id).length,1);
  }
  }finally{dom.window.close();}
 });

@@ -64,7 +64,8 @@ async function runMatchday({request,mode,dispatchId,fixtures=readFixtures,read=r
       const {actionDetails,...payload}=await read(await context.newPage(),{matchday:task.day,includeActions,
         ...(timedAdvance?{provisionalGames:task.games}:{})});
       if(task.final&&(!payload.officialXi||payload.provisional))fail('matchday_not_final');
-      capture=await normalize(payload,{matchday:task.day,managers:state.managers,provisional:!task.final});
+      const catalog=normalize===normalizeMatchday?await require('./catalog-sync.cjs').liveCatalog():null;
+      capture=await normalize(payload,{catalog,matchday:task.day,managers:state.managers,provisional:!task.final});
       if(timedAdvance){
         capture=provisionalSnapshot(capture,payload,task.games);
       }

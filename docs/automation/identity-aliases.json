@@ -37,11 +37,14 @@
       "Dani Díaz",
       "Daniel Díaz Gándara"
     ],
-    "catalog_url": "https://www.futbolfantasy.com/jugadores/dani-diaz",
+    "catalog_url": "https://mister.mundodeportivo.com/players/62905/dani-diaz",
     "profile_url": "https://www.futbolfantasy.com/jugadores/dani-diaz",
     "verified_at": "2026-11-19T13:54:01.688Z",
     "profile_sha256": "953716be546aaf41b52ff8bf7a7ad05332e41170d44a61624d387c41198f678e",
-    "reason": "FutbolFantasy identifica a Daniel Díaz Gándara. Comuniate 3805 confirma Real Sociedad, delantero y nacimiento el 22/06/2006. El catálogo de mercado consultado no aportó una ficha Mister verificable."
+    "reason": "FutbolFantasy identifica a Daniel Díaz Gándara. Comuniate 3805 confirma Real Sociedad, delantero y nacimiento el 22/06/2006. El catálogo de mercado consultado no aportó una ficha Mister verificable.",
+    "previous_catalog_url": "https://www.futbolfantasy.com/jugadores/dani-diaz",
+    "mister_id": "62905",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "osasuna",
@@ -51,10 +54,13 @@
       "Unai Santos",
       "Unai Santos Mañeru"
     ],
-    "catalog_url": "https://www.laliga.com/jugador/unai-santos-1",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5358737/unai-santos",
     "profile_url": "https://www.osasuna.es/en/osasuna-rayo-squadlist-26-27",
     "verified_at": "2026-11-19T19:38:00Z",
-    "reason": "LaLiga confirma Unai Santos, defensa de Osasuna, nacido el 03/11/2005. Osasuna lo incluye como defensa del primer equipo y documenta su contrato con Osasuna Promesas. No se atribuye ID Mister ni perfil Mister no verificado."
+    "reason": "LaLiga confirma Unai Santos, defensa de Osasuna, nacido el 03/11/2005. Osasuna lo incluye como defensa del primer equipo y documenta su contrato con Osasuna Promesas. No se atribuye ID Mister ni perfil Mister no verificado.",
+    "previous_catalog_url": "https://www.laliga.com/jugador/unai-santos-1",
+    "mister_id": "5358737",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "racing-santander",
@@ -63,10 +69,13 @@
       "Hugo Pérez",
       "Hugo Pérez Sañudo"
     ],
-    "catalog_url": "https://www.laliga.com/jugador/hugo-perez-2",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5525295/hugo-perez",
     "profile_url": "https://www.futbolfantasy.com/jugadores/hugo-perez-2/laliga-26-27",
     "verified_at": "2026-11-20T13:09:16Z",
-    "reason": "LaLiga y FutbolFantasy identifican al centrocampista del Racing, nacido el 12/06/2007. FutbolFantasy aporta el nombre completo y lo menciona en el entrenamiento del 20/11/2026 (noticia 155087)."
+    "reason": "LaLiga y FutbolFantasy identifican al centrocampista del Racing, nacido el 12/06/2007. FutbolFantasy aporta el nombre completo y lo menciona en el entrenamiento del 20/11/2026 (noticia 155087).",
+    "previous_catalog_url": "https://www.laliga.com/jugador/hugo-perez-2",
+    "mister_id": "5525295",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "osasuna",
@@ -89,11 +98,14 @@
       "Óscar González",
       "Óscar González Campos"
     ],
-    "catalog_url": "https://www.malagacf.com/jugadores/oscar-gonzalez",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5527041/oscar-gonzalez",
     "profile_url": "https://www.futbolfantasy.com/jugadores/oscar-gonzalez-1",
     "verified_at": "2026-11-20T14:09:16.079Z",
     "profile_sha256": "29c795fb1f8fe3861d7d587066cd27ee2497055caccb9d22db664310e20e6321",
-    "reason": "El Málaga CF identifica a Óscar González Campos como defensa del Atlético Malagueño. FutbolFantasy confirma nombre y fecha de nacimiento y recoge que Funes valora convocarlo ante Osasuna."
+    "reason": "El Málaga CF identifica a Óscar González Campos como defensa del Atlético Malagueño. FutbolFantasy confirma nombre y fecha de nacimiento y recoge que Funes valora convocarlo ante Osasuna.",
+    "previous_catalog_url": "https://www.malagacf.com/jugadores/oscar-gonzalez",
+    "mister_id": "5527041",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "espanyol",
@@ -130,11 +142,14 @@
       "Selu Diallo",
       "Mamadou Selu Diallo"
     ],
-    "catalog_url": "https://www.laliga.com/jugador/selu-diallo",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5525212/selu-diallo",
     "profile_url": "https://www.futbolfantasy.com/jugadores/selu-diallo/laliga-26-27",
     "verified_at": "2026-11-20T19:13:00.236Z",
     "profile_sha256": "5fa5d4de39461972fd7c657f562e3559d8bfd467f0807e54007bcb394b87fd26",
-    "reason": "FutbolFantasy enlaza «Diallo» con el perfil de Mamadou Selu Diallo. LaLiga confirma que Selu Diallo es centrocampista del Deportivo Alavés en 2026/27 y nació el 01/10/2003."
+    "reason": "FutbolFantasy enlaza «Diallo» con el perfil de Mamadou Selu Diallo. LaLiga confirma que Selu Diallo es centrocampista del Deportivo Alavés en 2026/27 y nació el 01/10/2003.",
+    "previous_catalog_url": "https://www.laliga.com/jugador/selu-diallo",
+    "mister_id": "5525212",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "levante",
@@ -173,11 +188,14 @@
       "Aimar Blázquez",
       "Aimar Blázquez Labraca"
     ],
-    "catalog_url": "https://www.laliga.com/es-GB/jugador/aimar-blazquez",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5523151/aimar-blazquez",
     "profile_url": "https://www.futbolfantasy.com/jugadores/aimar-blazquez/laliga-26-27",
     "verified_at": "2026-11-20T19:47:35.881Z",
     "profile_sha256": "5b58f0f209121dd805a05da3b0d1909fdc35f3789eb2951da55e9912bcf3a4f7",
-    "reason": "LaLiga identifica a Aimar Blázquez como delantero del Valencia CF en 2026/27. FutbolFantasy enlaza «Blázquez» con la ficha de Aimar Blázquez Labraca."
+    "reason": "LaLiga identifica a Aimar Blázquez como delantero del Valencia CF en 2026/27. FutbolFantasy enlaza «Blázquez» con la ficha de Aimar Blázquez Labraca.",
+    "previous_catalog_url": "https://www.laliga.com/es-GB/jugador/aimar-blazquez",
+    "mister_id": "5523151",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "valencia",
@@ -188,11 +206,14 @@
       "Iker Córdoba Sánchez",
       "I. Córdoba"
     ],
-    "catalog_url": "https://www.laliga.com/jugador/iker-cordoba",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5298724/iker-cordoba",
     "profile_url": "https://www.futbolfantasy.com/jugadores/iker-cordoba/laliga-26-27",
     "verified_at": "2026-11-20T19:47:36.213Z",
     "profile_sha256": "6d1aea43c11b6b445bdec3a462be274ecb088d542d530b2c5f797b341c8e737e",
-    "reason": "LaLiga identifica a Iker Córdoba como defensa del Valencia CF en 2026/27. FutbolFantasy enlaza «Córdoba» con la ficha de Iker Córdoba Sánchez."
+    "reason": "LaLiga identifica a Iker Córdoba como defensa del Valencia CF en 2026/27. FutbolFantasy enlaza «Córdoba» con la ficha de Iker Córdoba Sánchez.",
+    "previous_catalog_url": "https://www.laliga.com/jugador/iker-cordoba",
+    "mister_id": "5298724",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "sevilla",
@@ -231,11 +252,14 @@
       "Marc Scuri Martí",
       "Scuri"
     ],
-    "catalog_url": "https://prod.sevillafc.es/en/actualidad/noticias/convocatoria-derbi-sevilla-betis-laliga-2026-2027",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5528170/marc-scuri",
     "profile_url": "https://www.futbolfantasy.com/jugadores/marc-scuri",
     "verified_at": "2026-11-21T13:09:04.076234+00:00",
     "profile_sha256": "3045bc38f9e25be5ae23d9dd72538ec9706b9c226aba21d6c80fad034361a4d0",
-    "reason": "Convocatoria del Sevilla FC del 20/11/2026 para el derbi, contrastada con la ficha de FutbolFantasy y los datos de BDFutbol."
+    "reason": "Convocatoria del Sevilla FC del 20/11/2026 para el derbi, contrastada con la ficha de FutbolFantasy y los datos de BDFutbol.",
+    "previous_catalog_url": "https://prod.sevillafc.es/en/actualidad/noticias/convocatoria-derbi-sevilla-betis-laliga-2026-2027",
+    "mister_id": "5528170",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "fc-barcelona",
@@ -274,11 +298,14 @@
       "Jorge Castellanos del Olmo",
       "Castellanos"
     ],
-    "catalog_url": "https://www.laliga.com/en-ID/player/jorge-castellanos",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5528171/jorge-castellanos",
     "profile_url": "https://www.futbolfantasy.com/jugadores/jorge-castellanos",
     "verified_at": "2026-11-26T13:12:24.978302+00:00",
     "profile_sha256": "6060b48c742a09348b0179d472acdfeb8e99b19bcc80e25cd833fdc86aa67705",
-    "reason": "LaLiga lo identifica con el Racing. El club confirma su posición de centrocampista y la federación registra su nombre completo en el Rayo Cantabria."
+    "reason": "LaLiga lo identifica con el Racing. El club confirma su posición de centrocampista y la federación registra su nombre completo en el Rayo Cantabria.",
+    "previous_catalog_url": "https://www.laliga.com/en-ID/player/jorge-castellanos",
+    "mister_id": "5528171",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "villarreal",
@@ -287,11 +314,14 @@
       "Cheikh Thiam",
       "Cheikh Tidiane Thiam"
     ],
-    "catalog_url": "https://villarrealcf.es/es/player/cheikh/",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5526533/cheikh-tidiane-thiam",
     "profile_url": "https://www.futbolfantasy.com/jugadores/cheikh-thiam",
     "verified_at": "2026-11-27T16:08:45.054380+00:00",
     "profile_sha256": "ffdc3b984db6bb68932ab769f0cb32bd3d76a40ac221431c539878dc87c74971",
-    "reason": "Villarreal identifica al centrocampista senegalés por su nombre completo. LaLiga y FutbolFantasy confirman su identidad en el club."
+    "reason": "Villarreal identifica al centrocampista senegalés por su nombre completo. LaLiga y FutbolFantasy confirman su identidad en el club.",
+    "previous_catalog_url": "https://villarrealcf.es/es/player/cheikh/",
+    "mister_id": "5526533",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "alaves",
@@ -15743,11 +15773,14 @@
       "José Antonio Morante Antúnez",
       "Morante"
     ],
-    "catalog_url": "https://www.realbetisbalompie.es/primer-equipo/jugador/j-morante-3452412",
+    "catalog_url": "https://mister.mundodeportivo.com/players/5515298/jose-morante",
     "profile_url": "https://www.futbolfantasy.com/jugadores/jose-antonio-morante/laliga-26-27",
     "verified_at": "2026-12-03T12:00:57.004Z",
     "profile_sha256": "6b280d1ec1f45911e1430b6df9ef7327918b481e7519f1173564382cff1906d5",
-    "reason": "Perfil FF observado en la página del club: nombre completo verificado y contrastado con el catálogo y referencia primaria del mismo jugador. Se conserva el ID canónico anterior."
+    "reason": "Perfil FF observado en la página del club: nombre completo verificado y contrastado con el catálogo y referencia primaria del mismo jugador. Se conserva el ID canónico anterior.",
+    "previous_catalog_url": "https://www.realbetisbalompie.es/primer-equipo/jugador/j-morante-3452412",
+    "mister_id": "5515298",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "sevilla",
@@ -15790,7 +15823,7 @@
     "names": [
       "D. Díaz"
     ],
-    "catalog_url": "https://www.futbolfantasy.com/jugadores/dani-diaz",
+    "catalog_url": "https://mister.mundodeportivo.com/players/62905/dani-diaz",
     "profile_url": null,
     "verified_at": "2026-12-03T19:30:31.527953Z",
     "reason": "Variante literal revisada contra la identidad y club del catálogo existente y las páginas públicas actuales. Evidencia nueva de esta ejecución;no cambia ficha,pronóstico ni fechas históricas.",
@@ -15801,7 +15834,10 @@
         "fetched_at": "2026-12-03T19:23:31.872Z",
         "body_sha256": "5e2886b6b32d2cccfba1e0d3ed5ff6aa7af5473a8ccd738765d684af1af55924"
       }
-    ]
+    ],
+    "previous_catalog_url": "https://www.futbolfantasy.com/jugadores/dani-diaz",
+    "mister_id": "62905",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "real-madrid",
@@ -18004,11 +18040,14 @@
       "Alberto Risco",
       "Alberto Risco Alcántara"
     ],
-    "catalog_url": "https://www.laliga.com/jugador/alberto-risco",
+    "catalog_url": "https://mister.mundodeportivo.com/players/58128/alberto-risco",
     "profile_url": "https://www.futbolfantasy.com/jugadores/alberto-risco/laliga-26-27",
     "verified_at": "2026-12-08T14:30:28.659Z",
     "profile_sha256": "762f6e50c40ea729e68d63cafac8fdc627c6e1d36bda24f0725f91d3a8ff570c",
-    "reason": "FutbolFantasy identifica a Alberto Risco Alcántara en el Getafe. LaLiga confirma club y posición de centrocampista."
+    "reason": "FutbolFantasy identifica a Alberto Risco Alcántara en el Getafe. LaLiga confirma club y posición de centrocampista.",
+    "previous_catalog_url": "https://www.laliga.com/jugador/alberto-risco",
+    "mister_id": "58128",
+    "mister_linked_at": "2026-12-29T04:31:23.598Z"
   },
   {
     "team": "villarreal",

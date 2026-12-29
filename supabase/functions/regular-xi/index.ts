@@ -2,6 +2,7 @@
 // Like director-last-xi, only a single-use database ticket authorizes any work.
 import profiles from './confirmed/profiles.json' with {type:'json'};
 import {confirmedFields,pendingFields} from './director/regular-fields.mjs';
+import {mergeCatalog,updates} from './director/catalog-live.mjs';
 import {project} from './director/regular-xi.mjs';
 import {feedURL} from './director/evidence.mjs';
 import {suspensionURL,verified} from './director/suspensions.mjs';
@@ -24,7 +25,7 @@ async function read(url:string){
 }
 // Only fetch a finished game's verified public match URL when a field is missing.
 // A failed lookup leaves previous evidence untouched and the next sweep retries it.
-async function collectFields(input:any,catalog:any,now:number){
+async function collectFields(input:any,catalog:any,now:number,currentProfiles:any){
   const jobs=pendingFields(input,now);
   const games=[];
   if(!jobs.length)return {games,pending:0};
@@ -55,7 +56,7 @@ async function collectFields(input:any,catalog:any,now:number){
           html+=decoder.decode(value,{stream:true});
         }
         html+=decoder.decode();
-        const result=confirmedFields(html,fixture,catalog,official,profiles);
+        const result=confirmedFields(html,fixture,catalog,official,currentProfiles);
         if(result)games.push(result);
       }catch{/* Unknown layouts are never replaced by shirt order. */}
     }
@@ -72,16 +73,21 @@ Deno.serve(async request=>{
     const input=await rpc('claim',{ticket});
     if(!input)return new Response(null,{status:401});
     stage='catalog';
-    const [catalog,feed,bans]=await Promise.all([
+    const [base,feed,bans,changes]=await Promise.all([
       read('https://ernestoperezfraga911024.github.io/Cuban-league/catalog/players.json'),
-      read(feedURL),read(suspensionURL)
+      read(feedURL),read(suspensionURL),
+      updates({url:Deno.env.get('SUPABASE_URL'),publishableKey:Deno.env.get('SUPABASE_ANON_KEY')}).catch(()=>[])
     ]);
+    const catalog=mergeCatalog(base,changes);
+    catalog.players=catalog.players.filter((p:any)=>p.active!==false);
+    const currentProfiles:any={...profiles};
+    for(const x of changes)if(x.active)currentProfiles[x.id]=[...new Set([...(currentProfiles[x.id]||[]),x.slug])];
     if(!catalog?.players?.length)throw Error('catalog');
     stage='calculation';
     const now=Date.now();
     const fresh=feed?.season===input.season&&feed.at<=now+300000&&Array.isArray(feed.games)&&feed.games.length<=70;
     const discipline=verified(bans,now)?bans:null;
-    const added=await collectFields(input,catalog,now);
+    const added=await collectFields(input,catalog,now,currentProfiles);
     const batch=project(input,catalog,[...(fresh?feed.games:[]),...added.games],discipline,now);
     stage='publication';
     const count=await rpc('finish',{ticket,...batch,notes:{...batch.notes,feed:fresh,bans:!!discipline,requested:added.pending,collected:added.games.length}});
