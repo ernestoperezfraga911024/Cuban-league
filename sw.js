@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v355-puestos';
+const CACHE_NAME = 'cuban-league-v356-catalogo';
 const APP_SHELL = [
   './',
   './index.html',
@@ -76,7 +76,7 @@ const APP_SHELL = [
   './second-division-admin.js?v=256-20261125-mobile',
   './data.json?v=174-20261014-mister-j8-catalog',
   './catalog/players.json?v=174-20261014-mister-j8-catalog',
-  './player-catalog.js?v=168-20260905-mister-catalog-audit',
+  './player-catalog.js?v=356-20261228-mercado',
   './supabase-config.js?v=161-20260902',
   './admin.html',
   './mister-mobile.html',

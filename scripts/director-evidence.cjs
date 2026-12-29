@@ -4,7 +4,7 @@
 const fs=require('node:fs');
 const {timeline}=require('../director/fixtures.mjs');
 const {readFeed,validGame,calibrate}=require('../director/evidence.mjs');
-const {players}=require('../catalog/players.json');
+let {players}=require('../catalog/players.json');
 const clubs={'elche':'elche-c-f','sevilla':'sevilla-fc','levante':'levante-ud','alaves':'d-alaves',
   'villarreal':'villarreal-cf','rayo-vallecano':'rayo-vallecano','malaga':'malaga-cf','fc-barcelona':'fc-barcelona',
   'real-betis':'real-betis','racing-santander':'r-racing-club','atletico-madrid':'atletico-de-madrid',
@@ -141,7 +141,8 @@ async function duties(now){
   }catch{return null;}
 }
 async function refresh(config,now){
-  const [feed,rows,pieces]=await Promise.all([readFeed(undefined,now),archive(config),duties(now)]);
+  const [feed,rows,pieces,live]=await Promise.all([readFeed(undefined,now),archive(config),duties(now),require('./mister-market/catalog-sync.cjs').liveCatalog()]);
+  players=live.players;
   return {...await collect(rows,feed,now),pieces};
 }
 if(require.main===module){
