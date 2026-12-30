@@ -4,6 +4,30 @@
 const {diagnoseLayout} = require('./lineup-layout.cjs');
 const BASE = ['futbolfantasy','jornadaperfecta','comuniate'];
 const probability = n => n === null || Number.isInteger(n) && n >= 0 && n <= 100;
+// A tactical relation is usable in either direction. Keep this diagnostic
+// separate from selection: only the reviewer may declare the observed IDs.
+function capturedAlternativePairs(packet, resolve) {
+  const pairs=[];
+  const link=(source,starter,alternative)=>{
+    if(typeof starter!=='string'||typeof alternative!=='string')return;
+    const starter_id=resolve(starter),alternative_id=resolve(alternative);
+    if(starter_id&&alternative_id&&starter_id!==alternative_id) {
+      pairs.push({source,starter,alternative,starter_id,alternative_id});
+    }
+  };
+  for(const source of ['futbolfantasy','jornadaperfecta']){
+    const points=packet.layouts?.[source]?.points;
+    if(!Array.isArray(points))continue;
+    const starters=points.filter(p=>p.kind==='starter');
+    for(const alternative of points.filter(p=>p.kind==='alternative')){
+      const owners=starters.filter(p=>p.x===alternative.x&&p.y===alternative.y);
+      if(owners.length===1)link(source,owners[0].name,alternative.name);
+    }
+  }
+  const comuniate=packet.comuniate_alternatives?.players;
+  if(Array.isArray(comuniate))for(const pair of comuniate)link('comuniate',pair?.starter,pair?.name);
+  return pairs;
+}
 function reviewPreflight(packet, review, roster) {
   const issues=[], byId=new Map(roster.map(p=>[p.id,p]));
   const add=(code,message,details={})=>issues.push({code,message,...details});
@@ -55,10 +79,33 @@ function reviewPreflight(packet, review, roster) {
   const selection=review.selection;
   const playersValid=Array.isArray(selection?.players)&&selection.players.every(p=>p&&typeof p.id==='string');
   if(selection?.players!==undefined&&!playersValid)add('review_shape_invalid',`${packet.team}: selección sin lista válida de jugadores`);
+  if(playersValid){
+    const declared=new Map(selection.players.map(choice=>[choice.id,new Set([
+      choice.alternative_id,...(Array.isArray(choice.alternative_ids)?choice.alternative_ids:[])
+    ].filter(id=>typeof id==='string'&&id!==choice.id))]));
+    const omitted=new Map();
+    const requireLink=(player_id,alternative_id,pair)=>{
+      const options=declared.get(player_id);
+      if(!options||options.has(alternative_id))return;
+      const key=JSON.stringify([player_id,alternative_id]);
+      if(!omitted.has(key))omitted.set(key,{player_id,alternative_id,pairs:[]});
+      const entry=omitted.get(key);
+      if(!entry.pairs.some(p=>p.source===pair.source&&p.starter===pair.starter&&p.alternative===pair.alternative))entry.pairs.push(pair);
+    };
+    for(const pair of capturedAlternativePairs(packet,resolve)){
+      requireLink(pair.starter_id,pair.alternative_id,pair);
+      requireLink(pair.alternative_id,pair.starter_id,pair);
+    }
+    for(const entry of omitted.values()){
+      const {player_id,alternative_id,pairs}=entry;
+      const player=byId.get(player_id),alternative=byId.get(alternative_id);
+      add('alternative_pair_omitted',`${packet.team}: pareja observada sin conservar para ${player?.name||player_id}: ${alternative?.name||alternative_id}`,entry);
+    }
+  }
   if(typeof selection?.formation==='string'&&/^\d+(?:-\d+)+$/.test(selection.formation)&&playersValid){
     const strictResolve=name=>{const id=resolve(name);if(!id)throw Error('Unresolved identity: '+name);return id;};
     for(const issue of diagnoseLayout(packet,selection,strictResolve))add('layout_invalid',issue.message,{row:issue.row});
   }
   return issues;
 }
-module.exports={reviewPreflight};
+module.exports={reviewPreflight,capturedAlternativePairs};

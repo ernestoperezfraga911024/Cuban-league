@@ -112,6 +112,10 @@ nueva, ni cambiar hashes o fechas para aceptar un cuerpo.
    respalda. Elegir once y alternativas por el cálculo y el puesto observado,
    nunca por salud. Un titular puede cubrir otro puesto con evidencia, pero nunca
    ser alternativa de sí mismo. No reutilizar un suplente para todas las posiciones automáticamente.
+   Revisar también `alternative_pair_coverage`: reúne los IDs de las parejas
+   observadas en ambos sentidos, incluso si el jugador seleccionado apareció
+   como alternativa del titular de otra fuente. No debe quedar ningún
+   `missing_alternative_ids` sin revisar antes de entregar la respuesta.
    Si un titular queda por debajo del 70%, revisar las parejas en ambos sentidos,
    las variantes de dibujo y los candidatos de las fuentes. Conservar todas las
    opciones en `alternative_ids`. Solo si la revisión completa descarta todo
@@ -125,7 +129,8 @@ nueva, ni cambiar hashes o fechas para aceptar un cuerpo.
    fuente o una sustitución táctica explícita, conforme al contrato.
 
 `review-preflight.cjs` reúne todos los nombres sin resolver, duplicados de cada
-fuente, porcentajes inválidos y errores de todas las filas antes de consumir la
+fuente, porcentajes inválidos, pares tácticos observados que faltan en
+`alternative_ids` y errores de todas las filas antes de consumir la
 única corrección. El productor enumera también todas las alternativas obligatorias
 faltantes. La corrección recibe `issues` completos y usa los mismos cuerpos,
 fechas y roster. No aumenta el número de intentos ni relaja el compilador/SQL.

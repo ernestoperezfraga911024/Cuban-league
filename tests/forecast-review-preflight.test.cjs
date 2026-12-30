@@ -60,6 +60,23 @@ test('all missing alternatives are reported together without raising probabiliti
  });
 });
 
+test('J18 Real Sociedad reverse Comuniate pair is required before the review is submitted',()=>{
+ const x=example(),selected=x.roster[6],alternate=x.roster[11];
+ x.packet.observations.comuniate[6]={name:alternate.name,probability:null};
+ x.review.sources.comuniate.alternatives=[{name:selected.name,probability:null}];
+ x.packet.comuniate_alternatives.players=[{starter:alternate.name,name:selected.name,probability:null}];
+ x.review.selection.players[6]={id:selected.id,alternative_ids:[]};
+ const before=structuredClone(x);
+ const issue=reviewPreflight(x.packet,x.review,x.roster).find(i=>i.code==='alternative_pair_omitted');
+ assert.equal(issue.player_id,selected.id);
+ assert.equal(issue.alternative_id,alternate.id);
+ assert.equal(issue.pairs[0].source,'comuniate');
+ assert.equal(issue.pairs[0].starter_id,alternate.id);
+ assert.deepEqual(x,before);
+ x.review.selection.players[6].alternative_ids=[alternate.id];
+ assert.equal(reviewPreflight(x.packet,x.review,x.roster).some(i=>i.code==='alternative_pair_omitted'),false);
+});
+
 test('Athletic keeps both tactical links and counts one alternative per source',()=>{
  for (const probability of [null,0,35]) {
    const x=example(), player=x.roster[11], source=x.review.sources.comuniate;

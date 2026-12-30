@@ -14,6 +14,22 @@ test('same-player alternatives are flagged and never used as tactical evidence; 
  assert.equal(out.sources[0].alternative_pairs[1].ignored_self_alternative,false);
  assert.equal(out.alternative_checks[0].direct_pair_evidence.length,0);
  assert.equal(out.alternative_checks[1].direct_pair_evidence.length,1);
+ const coverage=Object.fromEntries(out.alternative_pair_coverage.map(row=>[row.player_id,row]));
+ assert.deepEqual(coverage[a.id].missing_alternative_ids,[b.id]);
+ assert.deepEqual(coverage[b.id].missing_alternative_ids,[]);
+});
+
+test('inspection reports an observed reverse pair even when alternative_ids is omitted',()=>{
+ const x=example(),starter=x.roster[1],selected=x.roster[2];
+ const html=`<div class="match-p11-side row-local"><div data-onceff="titular"><span class="truncate-name">${starter.name}</span><span class="truncate-name">${selected.name}</span></div></div>`;
+ x.packet.docs={futbolfantasy:{path:'ff',sha256:hash(html),fetched_at:x.window.notBefore,url:'https://www.futbolfantasy.com/partido/test'}};
+ x.review.selection.players=[{id:selected.id,alternative_ids:[]}];
+ let out=inspectReview({packet:x.packet,roster:x.roster},{review:x.review,readFile:()=>Buffer.from(html),catalogPlayers:[]});
+ assert.deepEqual(out.alternative_pair_coverage[0].missing_alternative_ids,[starter.id]);
+ x.review.selection.players[0].alternative_ids=[starter.id];
+ out=inspectReview({packet:x.packet,roster:x.roster},{review:x.review,readFile:()=>Buffer.from(html),catalogPlayers:[]});
+ assert.deepEqual(out.alternative_pair_coverage[0].missing_alternative_ids,[]);
+ assert.equal(out.alternative_checks[0].direct_pair_evidence.length,1);
 });
 
 test('partial ligament tear is not confused with partial training',()=>{

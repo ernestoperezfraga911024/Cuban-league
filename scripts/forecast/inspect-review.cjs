@@ -77,7 +77,7 @@ function inspectReview(request,{review=null,readFile=path=>fs.readFileSync(path)
  const report={team:p.team,planned_fixture:p.expected_fixture,fixture_verified:false,correction:request.correction||null,
   observations:p.observations,layouts:Object.fromEntries(Object.entries(p.layouts||{}).map(([k,v])=>[k,{sha256:v.sha256,points:v.points}])),
   identities:request.identity_names,roster:roster.map(r=>{const c=catalogEntry(p.team,r,catalogPlayers);return {...r,catalog_position_hint:c?.position||null,profile_url:c?.mister_source?.url||c?.source?.url||null};}),
-  identity_reference:request.identity_reference,sources:[],potential_availability_conflicts:[],alternative_checks:[],errors:[...(p.errors||[])],
+  identity_reference:request.identity_reference,sources:[],potential_availability_conflicts:[],alternative_checks:[],alternative_pair_coverage:[],errors:[...(p.errors||[])],
   physical_status_policy:{source:'futbolfantasy',purpose:'icon_only',affects_lineup:false},
   limitations:['Texto extraído, no verificación semántica ni confirmación médica.','El estado físico directo FF solo informa el símbolo: nunca modifica titulares, candidatos, porcentajes, puestos o alternativas.','Una sección FF ausente no acredita ausencia de bajas.','Las posiciones del catálogo son pistas amplias: no invalidan una pareja táctica documentada.']};
  for(const source of ['futbolfantasy','jornadaperfecta','comuniate','comuniate_team','p11match']){
@@ -97,15 +97,22 @@ function inspectReview(request,{review=null,readFile=path=>fs.readFileSync(path)
  // Keep the legacy empty field for consumers, but never compare medical sources
  // or request reconciliation as part of choosing the lineup.
  for(const choice of Array.isArray(review?.selection?.players)?review.selection.players:[]){
-  if(!choice?.alternative_id)continue;
-  const evidence=report.sources.flatMap(s=>s.alternative_pairs.filter(pair=>
-   !pair.ignored_self_alternative&&(pair.starter_id===choice.id&&pair.alternative_id===choice.alternative_id||pair.starter_id===choice.alternative_id&&pair.alternative_id===choice.id)
-  ).map(pair=>({source:s.source,sha256:s.sha256,fetched_at:s.fetched_at,...pair})));
-  report.alternative_checks.push({player_id:choice.id,alternative_id:choice.alternative_id,
-   player_position_hint:report.roster.find(p=>p.id===choice.id)?.catalog_position_hint||null,
-   alternative_position_hint:report.roster.find(p=>p.id===choice.alternative_id)?.catalog_position_hint||null,
-   direct_pair_evidence:evidence,requires_tactical_explanation:!evidence.length,
-   note:'Se comprueba la compatibilidad editorial si esta alternativa es necesaria tras el cálculo; una ausencia de pareja directa no prueba incompatibilidad.'});
+  if(!choice?.id)continue;
+  const declared=[...new Set([choice.alternative_id,...(Array.isArray(choice.alternative_ids)?choice.alternative_ids:[])].filter(Boolean))];
+  const observed=report.sources.flatMap(s=>s.alternative_pairs.filter(pair=>
+   !pair.ignored_self_alternative&&(pair.starter_id===choice.id||pair.alternative_id===choice.id)
+  ).map(pair=>({...pair,source:s.source,sha256:s.sha256,fetched_at:s.fetched_at})));
+  const observedIds=[...new Set(observed.map(pair=>pair.starter_id===choice.id?pair.alternative_id:pair.starter_id).filter(Boolean))];
+  report.alternative_pair_coverage.push({player_id:choice.id,declared_alternative_ids:declared,
+   observed_alternative_ids:observedIds,missing_alternative_ids:observedIds.filter(id=>!declared.includes(id)),observed_pair_evidence:observed});
+  for(const alternative_id of declared){
+   const evidence=observed.filter(pair=>pair.starter_id===choice.id&&pair.alternative_id===alternative_id||pair.starter_id===alternative_id&&pair.alternative_id===choice.id);
+   report.alternative_checks.push({player_id:choice.id,alternative_id,
+    player_position_hint:report.roster.find(p=>p.id===choice.id)?.catalog_position_hint||null,
+    alternative_position_hint:report.roster.find(p=>p.id===alternative_id)?.catalog_position_hint||null,
+    direct_pair_evidence:evidence,requires_tactical_explanation:!evidence.length,
+    note:'Se comprueba la compatibilidad editorial si esta alternativa es necesaria tras el cálculo; una ausencia de pareja directa no prueba incompatibilidad.'});
+  }
  }
  const ballots=new Map();for(const prediction of p.predictions||[]){const names=prediction.data?.participacion?.map(x=>x.nombre?.trim()).sort()||[];const k=JSON.stringify([prediction.status,names]);if(!ballots.has(k))ballots.set(k,{status:prediction.status,names,author_ids:[]});ballots.get(k).author_ids.push(prediction.author_id);}
  report.ballots=[...ballots.values()];
