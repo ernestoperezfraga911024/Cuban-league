@@ -379,6 +379,20 @@ test('verified Antony reference is scoped to current roster/catalog and never si
  assert.equal(identityReference('other',roster.map(p=>({...p,team:'other'})),['Antony']).candidates.length,0);
  const x=example();x.packet.observations.comuniate[0].name='Antony';assert.throws(()=>produce(x),/identidad sin resolver/);
 });
+test('J18 Elche and Getafe literal aliases resolve only to their verified same-club catalog identities',()=>{
+ const {identityReference}=require('../scripts/forecast/identity-reference.cjs');
+ const examples=[
+  {team:'elche',id:'t-morente',name:'T. Morente',names:['Tete','Tete Morente']},
+  {team:'elche',id:'r-sanchez',name:'R. Sánchez',names:['Rubén Sánchez Sáez']},
+  {team:'getafe',id:'mister-2196106',name:'F. Serrano',names:['Francho']}
+ ];
+ for(const {team,id,name,names} of examples){
+  const roster=[{team,id,name}],ref=identityReference(team,roster,names);
+  assert.deepEqual(ref.candidates.map(c=>c.observed_name),names);
+  assert.ok(ref.candidates.every(c=>c.id===id&&c.verified_alias));
+  assert.equal(identityReference('other',[{team:'other',id,name}],names).candidates.length,0);
+ }
+});
 test('producer canonicalizes UTC offsets in payload and evidence without rounding or shifting the instant',()=>{
  for(const offset of ['+00:00','-05:00']){
   const x=example(),expected=x.review.fixture.kickoff_at;

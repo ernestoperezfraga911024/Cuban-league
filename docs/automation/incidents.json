@@ -1,7 +1,21 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-22",
+  "updated_on": "2026-12-30",
   "incidents": [
+    {
+      "code": "forecast-aliases-and-reverse-pair-j18",
+      "flow": "forecasts",
+      "status": "regression-tested-awaiting-run",
+      "failure": "Turno 30/12/2026 14:00 Miami: 17/20 publicaciones verificadas. Elche quedó pendiente por Tete y Rubén Sánchez Sáez; Getafe por Francho; Real Sociedad por una alternativa evaluada de O. Óskarsson (63%).",
+      "cause": "Los tres nombres literales no estaban en el índice de aliases verificados del club. La revisión de Real Sociedad conservó Óskarsson → L. Sučić solo en una dirección, y omitió la pareja inversa observada Kubo → Oskarsson en Comuniate.",
+      "prevention": "Persistir los aliases contrastados contra el roster y los perfiles canónicos del mismo club. La inspección y el preflight deben enumerar las parejas declaradas y las observadas en ambos sentidos, y detectar las relaciones omitidas antes del primer envío. No completar porcentajes, identidades ni no_supported_alternative automáticamente.",
+      "tests": [
+        "tests/forecast-producer.test.cjs",
+        "tests/forecast-review-preflight.test.cjs",
+        "tests/forecast-inspect-review.test.cjs"
+      ],
+      "evidence": "Los aliases Tete/Tete Morente, Rubén Sánchez Sáez y Francho se reconciliaron con IDs de catálogo existentes; se añadieron únicamente variantes verificadas. La reproducción local del paquete original detectó ambas relaciones omitidas y compiló Óskarsson al 63% con Kubo como alternativa, sin leer ni publicar otro pronóstico. Pendiente comprobar una lectura deportiva nueva autorizada."
+    },
     {
       "code": "market-pending-dates-miami",
       "flow": "market",

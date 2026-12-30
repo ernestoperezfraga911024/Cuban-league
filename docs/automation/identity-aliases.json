@@ -18091,5 +18091,76 @@
     "verified_at": "2026-12-29T19:28:28.508Z",
     "profile_sha256": "b0cc300c0c97b78ddc20fa392c4e4f61636b75627f5f33bb0f623847ed7224a9",
     "reason": "FutbolFantasy muestra a Thiago Pitarch con el escudo del Racing. Mercado confirmó el traslado del perfil 65188 al club 1490 el 29/12/2026."
+  },
+  {
+    "team": "elche",
+    "id": "t-morente",
+    "names": [
+      "Tete",
+      "Tete Morente"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/23147/tete-morente",
+    "profile_url": "https://mister.mundodeportivo.com/players/23147/tete-morente",
+    "verified_at": "2026-12-30T19:23:23.028Z",
+    "reason": "Jornada Perfecta mostró Tete y el once completo del líder del Elche en Predicted11 mostró Tete Morente. Ambas variantes corresponden al perfil canónico 23147 del mismo club.",
+    "evidence": [
+      {
+        "source": "jornadaperfecta",
+        "url": "https://www.jornadaperfecta.com/partido/13487/malaga-elche",
+        "fetched_at": "2026-12-30T19:22:58.778Z",
+        "body_sha256": "b220cdd1291e2089af5bd6fbb2e8b2b561bd59d40586b7f321f66d3848b32be6",
+        "names": ["Tete"]
+      },
+      {
+        "source": "predicted11",
+        "url": "https://www.predicted11.com/es/usuario/JaviiG99?campeonato=laliga",
+        "fetched_at": "2026-12-30T19:23:23.028Z",
+        "profile_sha256": "1ac6bdd5ecf08aac2f5caca7c5455e4e627d128fdfece8fbd5f0f8a385ed22f7",
+        "names": ["Tete Morente"]
+      }
+    ],
+    "mister_id": "23147"
+  },
+  {
+    "team": "elche",
+    "id": "r-sanchez",
+    "names": [
+      "Rubén Sánchez Sáez"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/33717/ruben-sanchez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/ruben-sanchez-1/laliga-26-27",
+    "verified_at": "2026-12-30T19:22:58.781Z",
+    "reason": "Nombre completo observado como alternativa de Comuniate y contrastado con la ficha canónica de Rubén Sánchez del Elche ya verificada.",
+    "evidence": [
+      {
+        "source": "comuniate",
+        "url": "https://www.comuniate.com/equipos/75/elche-alineacion",
+        "fetched_at": "2026-12-30T19:22:58.781Z",
+        "body_sha256": "a1258d8876d8a49fae753aaf707a9a21459e54b58f42272c3dd90086bb4de128",
+        "names": ["Rubén Sánchez Sáez"]
+      }
+    ],
+    "mister_id": "33717"
+  },
+  {
+    "team": "getafe",
+    "id": "mister-2196106",
+    "names": [
+      "Francho"
+    ],
+    "catalog_url": "https://mister.mundodeportivo.com/players/2196106/francho-serrano",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/francho-serrano/laliga-26-27",
+    "verified_at": "2026-12-30T19:27:17.732Z",
+    "reason": "Nombre abreviado observado en las coordenadas de Jornada Perfecta y contrastado con el perfil canónico de Francho Serrano del Getafe ya verificado.",
+    "evidence": [
+      {
+        "source": "jornadaperfecta",
+        "url": "https://www.jornadaperfecta.com/partido/13490/real-madrid-getafe",
+        "fetched_at": "2026-12-30T19:27:17.732Z",
+        "body_sha256": "8ecc1251c183d0435b8d3f0a5daa523ec86df84bda8db6d1537d41f1882b9999",
+        "names": ["Francho"]
+      }
+    ],
+    "mister_id": "2196106"
   }
 ]
