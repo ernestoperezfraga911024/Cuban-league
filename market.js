@@ -197,7 +197,7 @@
  }
  function rivalDetails(p,target){
   if(!target.top.length)return '<p class="market-empty">Sin clausulazos recibidos en el historial registrado.</p>';
-  const players=new Map(p.players.map(player=>[player.id,player]));
+  const players=core.historyPlayers(p);
   return `<ul class="market-rivals">${target.top.map(rival=>`<li class="market-rival"><details><summary class="market-rival-heading">${participantPhoto(rival)}<strong>${escape(rival.name)}</strong><span>${rival.count} ${rival.count===1?'clausulazo':'clausulazos'}</span></summary><ul class="market-rival-players" aria-label="Futbolistas que ${escape(rival.name)} le fichó a ${escape(target.name)}">${rival.events.map(event=>`<li><div><strong>${escape(players.get(event.playerId).name)}</strong>${event.date?`<time datetime="${event.date}" title="${event.date.split('-').reverse().join('/')}" aria-label="${event.date.split('-').reverse().join('/')}">${clauseDate(event.date)}</time>`:pendingDate(event)}</div><div class="market-rival-price">${price(event.amount)}</div></li>`).join('')}</ul></details></li>`).join('')}</ul>`;
  }
  function participantDetails(p,id){
@@ -216,7 +216,7 @@
   state.participant=next;
  }
  function expensiveHistory(p){
-  const events=core.topClauses(p),players=new Map(p.players.map(player=>[player.id,player])),managers=new Map(p.managers.map(manager=>[manager.id,manager]));
+  const events=core.topClauses(p),players=core.historyPlayers(p),managers=new Map(p.managers.map(manager=>[manager.id,manager]));
   const party=(label,manager)=>`<div><span>${label}</span>${participantPhoto(manager)}<strong>${escape(manager.name)}</strong></div>`;
   return `<div class="market-rivals-intro"><h4>Top 10 operaciones más caras</h4><p>Los mayores importes pagados por cláusula en el historial registrado. Los empates comparten puesto.</p></div>${events.length?`<ol class="market-expensive" aria-label="Operaciones de mayor importe">${events.map(event=>`<li><span class="market-rank" aria-label="Puesto ${event.rank}">${event.rank}</span><div class="market-expensive-main"><div class="market-expensive-heading"><div class="market-event-player">${photo(players.get(event.playerId))}<div><strong>${escape(players.get(event.playerId).name)}</strong>${event.date?`<time datetime="${event.date}">${event.date.split('-').reverse().join('/')}</time>`:pendingDate(event)}</div></div><div class="market-expensive-amount">${price(event.amount)}</div></div><div class="market-expensive-parties">${party('Pagó',managers.get(event.to))}${party('Cobró',managers.get(event.from))}</div></div></li>`).join('')}</ol>`:'<p class="market-empty">Todavía no hay clausulazos registrados.</p>'}`;
  }
@@ -332,7 +332,7 @@
  }
  function activityRow(model,day){return model.byDay.get(day)||{date:day,count:0,amount:0,events:[]};}
  function activityEvents(p,events){
-  const players=new Map(p.players.map(x=>[x.id,x])),owners=new Map(p.managers.map(x=>[x.id,x]));
+  const players=core.historyPlayers(p),owners=new Map(p.managers.map(x=>[x.id,x]));
   return `<ul class="market-events market-activity-events">${events.slice(0,activityState.limit).map(event=>`<li><div class="market-event-player">${photo(players.get(event.playerId))}<div><strong>${escape(players.get(event.playerId).name)}</strong><span class="market-activity-party">${participantPhoto(owners.get(event.to))}<span>Pagó ${escape(owners.get(event.to).name)}</span></span><span class="market-activity-party">${participantPhoto(owners.get(event.from))}<span>Cobró ${escape(owners.get(event.from).name)}</span></span>${event.detectedOn?pendingDate(event):''}</div></div><div class="market-event-amount">${price(event.amount)}</div></li>`).join('')}</ul>${events.length>activityState.limit?`<button type="button" class="market-more" data-activity-more>Ver más operaciones <small>${Math.min(activityState.limit,events.length)} de ${events.length}</small></button>`:''}`;
  }
  function activityContent(p){
@@ -383,7 +383,7 @@
   const {days}=core.clauseActivity(p);
   if(!days.length)return '';
   const recent=days.slice(-14),peak=Math.max(1,...recent.map(d=>d.count));
-  const players=new Map(p.players.map(x=>[x.id,x])),owners=new Map(p.managers.map(m=>[m.id,m.name]));
+  const players=core.historyPlayers(p),owners=new Map(p.managers.map(m=>[m.id,m.name]));
   const moves=p.history.events.filter(core.activityDay).sort(core.historyOrder).slice(0,3);
   if(!moves.length)return '';
   return `<aside class="st-market-summary">
@@ -419,7 +419,7 @@
   const performanceTab=`<button type="button" data-market-history="performance" aria-pressed="${state.historyView==='performance'}">Rendimiento</button><button type="button" data-market-history="activity" aria-pressed="${state.historyView==='activity'}">Actividad</button>`;
   const withPerformance=toolbar.replace(tabs,tabs.replace('</div>',performanceTab+'</div>'));
   if(history){
-   const owners=new Map(p.managers.map(m=>[m.id,m.name])),players=new Map(p.players.map(x=>[x.id,x]));
+   const owners=new Map(p.managers.map(m=>[m.id,m.name])),players=core.historyPlayers(p);
    const all=p.history.events.slice().sort(core.historyOrder),pending=all.filter(e=>!e.date);
    if(!pending.length)state.pendingOnly=false;
    const events=state.pendingOnly?pending:all;

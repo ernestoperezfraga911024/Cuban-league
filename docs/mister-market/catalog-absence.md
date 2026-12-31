@@ -10,7 +10,7 @@ La ausencia observada en el buscador no demuestra una retirada deportiva.
 La regla previa exigía que el catálogo nunca perdiera un ID. Ahora una captura
 incompleta se repite una sola vez. Solo se evalúa como ausencia persistente un
 conjunto de hasta 20 jugadores, como máximo 5% del catálogo previo, antes libres
-y sin referencia en el historial público. Los dos catálogos completos deben
+y sin cláusula actual. Los dos catálogos completos deben
 coincidir en jugadores, valores, propietarios, contexto y movimientos.
 
 Antes de aceptar esas ausencias, otra búsqueda de libres por cada club afectado
@@ -23,7 +23,7 @@ El archivo conserva catalogAbsences de forma acumulativa: filas anteriores exact
 última fecha de observación y pruebas de ambos catálogos y búsquedas por club.
 Mantiene también la captura base y todos sus perfiles. El catálogo público muestra
 solo datos leídos ahora; no inventa valores actuales, ventas, retiros ni fechas.
-Si un jugador tiene cláusulas o estaba en una plantilla, continúa el bloqueo.
+Si el jugador estaba en una plantilla, continúa el bloqueo.
 No cambia esquema público, puntos, participantes, calendario ni reloj.
 
 Pruebas: market-catalog y market-public, además del resto del lector.
@@ -57,3 +57,19 @@ El reloj interno y el worker permanecen habilitados; cron por minuto y modo sync
 Esta recuperación fue extraordinaria. No acredita por sí sola el próximo turno
 programado. 89 regresiones locales del lector aprobadas; la prueba intermitente
 de Predicted11 del control general consta como ajena en las revisiones.
+
+## Fichas con clausulazos anteriores · 31/12/2026
+
+Una ausencia verificada deja al jugador fuera de players. Cuando una operación
+lo necesita, history.archivedPlayers conserva solo ID, nombre, último club,
+posición y foto. El archivo privado mantiene la evidencia completa. Si el
+mismo ID reaparece se usa la ficha vigente y se reanudan las fechas pendientes.
+La confirmación deportiva de una baja sigue su propio proceso de catálogo.
+
+Aplicar 20261231212000_mister_market_history.sql con la versión 357 del cliente.
+La base compara la ficha con la identidad previa y protege importes, participantes,
+repeticiones y referencias fechadas. En el panel, Catálogo muestra las fichas
+históricas separadas del mercado. Comparar la revisión visible con la anterior
+y verificar el archivo, los clausulazos y los huecos de cobertura en worker_runs.
+Si se detiene la sincronización, conservar la publicación y el lector de historial
+compatibles. No restaurar un cliente anterior mientras haya fichas archivadas.

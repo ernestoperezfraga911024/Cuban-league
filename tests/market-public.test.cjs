@@ -244,8 +244,9 @@ test('Market editorial: stable participant logos, archive navigation, exact pric
  }finally{w.close();}
 });
 
-test('Confirmed free absence archives the exact old row and keeps all clause dates and totals',async()=>{
- const p=fixture();p.players.push({...p.players[99],id:'101',name:'Former free player'});
+for(const hasHistory of [true,false])test('Confirmed absence preserves prior evidence and re-entry, with clauses = '+hasHistory,async()=>{
+ const p=fixture();p.players.push({...p.players[99],id:'71138',name:'R. Sato'});
+ if(hasHistory)p.history.events.push({reference:'71138:row:0',playerId:'71138',from:'1',to:'2',amount:7031500,date:'2026-08-15'});
  const s={schemaVersion:1,leagueId:p.leagueId,season:p.season,catalogComplete:true,publicationReady:false,
   startedAt:'2026-11-15T19:00:00Z',completedAt:p.capturedAt,
   managers:p.managers.map(m=>({id:m.id,name:m.name})),clubs:[{id:'1',name:'Club'}],movements:[],
@@ -259,16 +260,43 @@ test('Confirmed free absence archives the exact old row and keeps all clause dat
  const backup={schemaVersion:1,leagueId:p.leagueId,season:p.season,exportedAt:p.capturedAt,completeSeason:false,captures:[s],verification:v,feedLedger:ledger,clauseStatistics:clauseReport(s,ledger,v)};
  const participants=p.managers.map(m=>({id:m.participantId,name:m.name})),before=prepare(backup,participants,{reconciled:true});
  const current=structuredClone(s);current.players.pop();current.startedAt=current.completedAt='2026-11-16T14:00:00Z';delete current.snapshotHash;current.snapshotHash=hash(current);
- const result=await require('../scripts/mister-market/catalog-read.cjs').collectComplete({},s,{read:async()=>current,protectedPlayerIds:before.payload.history.events.map(e=>e.playerId)});
+ const result=await require('../scripts/mister-market/catalog-read.cjs').collectComplete({},s,{read:async()=>current});
  const evidence={status:'not_listed_in_search',previousSnapshotHash:s.snapshotHash,lastSeenAt:s.completedAt,
-  observedAt:current.completedAt,players:result.absentFreePlayers,readings:result.readings,clubs:[]};
+  observedAt:current.completedAt,players:result.absentFreePlayers,readings:result.readings,clubs:[{clubId:"1",playerIds:current.players.map(x=>x.playerId),absentPlayerIds:["71138"]}]};
  const next={...backup,captures:[s,current],rosterVerification:{...v,snapshotHash:current.snapshotHash,feedStable:true},catalogAbsences:[evidence]};
  const prepared=prepare(next,participants,{reconciled:true}),restored=restoreArchive(prepared.archive);
  assert.deepEqual(prepared.payload.history.events,before.payload.history.events);
  assert.deepEqual(restored.catalogAbsences[0].players,[s.players.at(-1)]);
  assert.deepEqual(restored.verification,backup.verification);assert.deepEqual(restored.captures[0],s);
- assert.equal(prepared.payload.players.length,100);assert.equal(prepared.payload.players.some(x=>x.id==='101'),false);
+ assert.equal(prepared.payload.players.length,100);assert.equal(prepared.payload.players.some(x=>x.id==='71138'),false);
  assert.deepEqual(prepare(restored,participants,{reconciled:true}).payload,prepared.payload);
+ if(hasHistory){
+  const pub=prepared.payload;
+  assert.equal(pub.history.archivedPlayers.length,1);
+  assert.equal(core.historyPlayers(pub).get('71138').name,'R. Sato');
+  assert.equal(core.select(pub,{search:'Sato'}).length,0);
+  assert.deepEqual(core.stats(pub),core.stats(before.payload));
+  assert.equal(core.performance(pub).flatMap(m=>m.events).find(e=>e.playerId==='71138').amount,7031500);
+  assert.ok(core.playerOwners(pub,'71138').every(o=>!o.current));
+  const bad=structuredClone(pub);bad.history.archivedPlayers[0].value=160000;
+  assert.throws(()=>core.validate(bad),/invalid_market_publication/);
+  assert.throws(()=>prepare({...next,catalogAbsences:[]},participants,{reconciled:true}),/unverified_history_player/);
+  const missingProof=structuredClone(next);missingProof.catalogAbsences[0].clubs=[];
+  assert.throws(()=>prepare(missingProof,participants,{reconciled:true}),/invalid_absence_evidence/);
+  const dom=setup(async()=>({ok:true,json:async()=>[{payload:pub}]})),d=dom.window.document;
+  try{
+   d.body.dataset.section='market';await tick();
+   d.querySelector('[data-market-view="history"]').click();d.querySelector('[data-market-history="events"]').click();
+   assert.match(d.querySelector('.market-events').textContent,/R. Sato/);
+  }finally{dom.window.close()}
+  const returned=structuredClone(s);returned.startedAt=returned.completedAt='2026-11-17T14:00:00Z';
+  returned.players.at(-1).marketValue=200000;delete returned.snapshotHash;returned.snapshotHash=hash(returned);
+  const back=prepare({...restored,captures:[s,returned],rosterVerification:{...v,snapshotHash:returned.snapshotHash,feedStable:true}},participants,{reconciled:true});
+  assert.equal(back.payload.history.archivedPlayers,undefined);
+  assert.deepEqual(back.payload.history.events,pub.history.events);
+  assert.equal(core.select(back.payload,{search:'Sato'})[0].value,200000);
+  assert.deepEqual(restoreArchive(back.archive).catalogAbsences,restored.catalogAbsences);
+ }else assert.equal(prepared.payload.history.archivedPlayers,undefined);
  const invalid=structuredClone(next);invalid.rosterVerification.teams.pop();assert.throws(()=>prepare(invalid,participants),/unverified_teams/);
 });
 

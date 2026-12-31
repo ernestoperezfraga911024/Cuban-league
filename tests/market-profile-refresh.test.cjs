@@ -256,3 +256,13 @@ test('A partial match of repeated clauses does not assign an arbitrary detection
   assert.equal(rows.filter(e => e.date === null).length, 1);
   assert.equal(rows.some(e => e.detectedOn), false);
 });
+
+test('A confirmed archive defers pending dates only for its own missing ID', async()=>{
+ const f=setup(), page=browser({'2':[raw()]});
+ f.snapshot.players.shift();delete f.snapshot.snapshotHash;f.snapshot.snapshotHash=hash(f.snapshot);
+ await assert.rejects(run(f,browser()),/verification_snapshot_mismatch/);
+ const result=await run(f,page,{archivedIds:new Set(['1'])});
+ assert.equal(result.metrics.profileDatesPending,1);
+ assert.equal(result.metrics.profileDatesRecovered,1);
+ assert.equal(page.visits.some(url=>url.includes('/players/1/')),false);
+});

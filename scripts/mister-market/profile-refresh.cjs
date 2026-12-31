@@ -69,7 +69,7 @@ function mergeProfile(previous, observed, groups, evidence) {
 }
 
 async function refreshPendingDates(page, snapshot, ledger, verification, {
-  wait = waitStable, progress = () => {}, now = Date.now, maxPlayers = 20, maxDuration = 120000
+  wait = waitStable, progress = () => {}, archivedIds = new Set(), now = Date.now, maxPlayers = 20, maxDuration = 120000
 } = {}) {
   validateSnapshot(snapshot);
   if (snapshot.leagueId !== DEFAULTS.leagueId || ledger.leagueId !== snapshot.leagueId
@@ -83,8 +83,10 @@ async function refreshPendingDates(page, snapshot, ledger, verification, {
   const started = now(), deadline = started + maxDuration, next = structuredClone(verification);
   const priorAttempts = new Map((next.profileRefresh?.attempts || []).map(a => [a.playerId, a]));
   const attempts = new Map(priorAttempts);
-  const targets = [...new Set([...groups.values()].map(g => g.playerId))].sort((a, b) =>
+  const targets = [...new Set([...groups.values()].map(g => g.playerId))].filter(id => !archivedIds.has(id)).sort((a, b) =>
     (priorAttempts.get(a)?.attemptedAt || '').localeCompare(priorAttempts.get(b)?.attemptedAt || '') || a.localeCompare(b));
+  // Keep undated history pending until the verified ID reappears.
+  if (!targets.length) return { verification, metrics };
   const expectedFeed = hash(snapshot.movements);
   async function go(url, timeout = 30000) {
     const parsed = new URL(url, ORIGIN);

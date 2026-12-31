@@ -6,6 +6,7 @@ const {key}=require('../../mister-import-core.js');
 const {gzipSync}=require('node:zlib');
 const {createHash}=require('node:crypto');
 const {reconcile}=require('./reconciliation.cjs');
+const {archivedPlayers}=require('./archive-identities.cjs');
 
 // Only the public projection gets this hint. The ledger, profile evidence and
 // pending-date queue must never treat a capture timestamp as a transfer date.
@@ -50,10 +51,15 @@ function prepare(backup,participants,{reconciled=false}={}){
  const report=clauseReport(verified,backup.feedLedger,v);
  if(!report.profiles.identityComplete)fail('unresolved_history_identity');
  const clubs=new Map(current.clubs.map(c=>[c.id,c.name]));
+ const history=reconciled?publicHistory(v,backup.feedLedger):null;
+ if(history){
+  const archived=archivedPlayers(current,backup.catalogAbsences||[],history.events);
+  if(archived.length)history.archivedPlayers=archived;
+ }
  const payload=validate({schemaVersion:reconciled?2:1,leagueId:current.leagueId,season:current.season,snapshotHash:current.snapshotHash,capturedAt:current.completedAt,
   managers:bindManagers(current.managers,participants),
   players:current.players.map(p=>({id:p.playerId,name:p.name,position:p.position,club:clubs.get(p.clubId),photo:p.photoUrl,value:p.marketValue,clause:p.clauseValue,ownerId:p.ownerId})),
-  history:reconciled?publicHistory(v,backup.feedLedger):{source:'player_profiles',completeSeason:false,reconciliation:'pending',observedAt:v.completedAt,
+  history:history||{source:'player_profiles',completeSeason:false,reconciliation:'pending',observedAt:v.completedAt,
    events:v.histories.flatMap(h=>h.movements.flatMap((m,i)=>m.type==='clause'?[{reference:`${h.playerId}:row:${i}`,playerId:h.playerId,date:m.occurredOn,from:m.from.managerId,to:m.to.managerId,amount:m.amount}]:[]))}});
  // Only the explicit reader export is archived. Browser credentials are never accepted.
  const keys=['schemaVersion','leagueId','season','exportedAt','completeSeason','captures','verification','feedLedger','clauseStatistics','rosterVerification','catalogAbsences'];

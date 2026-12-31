@@ -6,6 +6,7 @@ const {refreshPendingDates}=require('./profile-refresh.cjs');
 const {collectComplete}=require('./catalog-read.cjs');
 const {confirmFreeAbsences}=require('./catalog-absence.cjs');
 const {reconcile}=require('./reconciliation.cjs');
+const {archivedPlayers}=require('./archive-identities.cjs');
 const {readerDiagnostic}=require('./reader-diagnostic.cjs');
 const endpoint='https://pyahosamoisqcbpvzwka.supabase.co/functions/v1/mister-market-sync';
 async function rpc(action,data){
@@ -28,12 +29,12 @@ async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=
   const context=await browser.newContext({storageState:state.storageState,locale:'es-ES',timezoneId:'America/New_York',viewport:{width:1280,height:900}});
   delete state.storageState;page=await context.newPage();
   stage('market');
-  const protectedPlayerIds=[...new Set(reconcile(backup.verification,backup.feedLedger).events.map(e=>e.playerId))];
-  const {current,delta,catalogReads,absentFreePlayers,readings}=await collectComplete(page,previous,{read:p=>collect(p,undefined,{progress}),progress,protectedPlayerIds});
+  const {current,delta,catalogReads,absentFreePlayers,readings}=await collectComplete(page,previous,{read:p=>collect(p,undefined,{progress}),progress});
   const catalogAbsences=[...(backup.catalogAbsences||[])];
   if(absentFreePlayers.length){
    stage('catalog_confirmation');
    const clubs=await confirmFreeAbsences(page,current,absentFreePlayers,{progress});
+   for(const club of clubs)club.lastClubName=previous.clubs.find(c=>c.id===club.clubId)?.name;
    catalogAbsences.push({status:'not_listed_in_search',previousSnapshotHash:previous.snapshotHash,lastSeenAt:previous.completedAt,
     observedAt:current.completedAt,players:absentFreePlayers,readings,clubs});
   }
@@ -51,12 +52,13 @@ async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=
   stage('reconciliation');
   const ledger=mergeLedger(backup.feedLedger,history);
   stage('profile_dates');
-  const refreshed=await refreshPendingDates(page,current,ledger,backup.verification,{progress});
+  const archived=archivedPlayers(current,catalogAbsences,reconcile(backup.verification,ledger).events);
+  const refreshed=await refreshPendingDates(page,current,ledger,backup.verification,{progress,archivedIds:new Set(archived.map(p=>p.id))});
   const next={...backup,catalogAbsences,exportedAt:new Date().toISOString(),captures:[baseline,current],rosterVerification:rosters,feedLedger:ledger,verification:refreshed.verification,clauseStatistics:clauseReport(baseline,ledger,refreshed.verification)};
   const participants=require('../../data.json').participants;
   const prepared=prepare(next,participants,{reconciled:true});
   const sealedSession=sealSession(await context.storageState(),state.publicKey);
-  const metrics={methodology:'mister-market-v2',aiCalls:0,catalogReads,confirmedFreeAbsences:absentFreePlayers.length,players:current.players.length,teams:rosters.teams.length,changes:delta.changes.length,feedEvents:ledger.events.length,newEvents:ledger.newlyObservedIds.length,documentedClauses:prepared.payload.history.events.length,coverageGaps:ledger.coverageGaps.length,...refreshed.metrics,readMs:Date.now()-start};
+  const metrics={methodology:'mister-market-v2',aiCalls:0,catalogReads,historyOnlyPlayers:archived.length,confirmedFreeAbsences:absentFreePlayers.length,players:current.players.length,teams:rosters.teams.length,changes:delta.changes.length,feedEvents:ledger.events.length,newEvents:ledger.newlyObservedIds.length,documentedClauses:prepared.payload.history.events.length,coverageGaps:ledger.coverageGaps.length,...refreshed.metrics,readMs:Date.now()-start};
   // Test runs never change the catalog. Avoid copying private review rows to Actions logs.
   const catalog=mode==='sync'?await require('./catalog-sync.cjs').reconcileCatalog(previous,current):null;
   // Once finish is sent its outcome may be unknown. Never retry a write or mark
