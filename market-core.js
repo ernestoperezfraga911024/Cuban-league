@@ -14,14 +14,24 @@
    require(/^\d+$/.test(m.id)&&!managers.has(m.id)&&Number.isSafeInteger(m.participantId)&&!participants.has(m.participantId)&&typeof m.name==='string'&&m.name.length>0);
    managers.set(m.id,m);participants.add(m.participantId);
   }
-  for(const x of p.players){
+  const history=p.history;
+  require(history?.completeSeason===false&&(p.schemaVersion===1?history.source==='player_profiles'&&history.reconciliation==='pending':history.source==='reconciled'&&history.reconciliation==='minimum_confirmed')&&Number.isFinite(Date.parse(history.observedAt))&&Array.isArray(history.events));
+  const {archivedPlayers:archived=[]}=history;
+  require(Array.isArray(archived)&&(!archived.length||p.schemaVersion===2));
+  const referenced=new Set(archived.length?p.history.events.map(e=>e.playerId):[]);
+  function validateIdentity(x){
    require(/^\d+$/.test(x.id)&&!players.has(x.id)&&typeof x.name==='string'&&x.name.length>0&&positions.includes(x.position)&&typeof x.club==='string');
-   require(money(x.value)&&(x.ownerId===null?x.clause===null:managers.has(x.ownerId)&&money(x.clause)));
    if(x.photo!==null){const url=new URL(x.photo);require(url.protocol==='https:'&&url.hostname==='cdn-mister.mundodeportivo.com'&&url.pathname===`/file/cdn-common/players/${x.id}.png`);}
    players.add(x.id);
   }
-  const history=p.history;
-  require(history?.completeSeason===false&&(p.schemaVersion===1?history.source==='player_profiles'&&history.reconciliation==='pending':history.source==='reconciled'&&history.reconciliation==='minimum_confirmed')&&Number.isFinite(Date.parse(history.observedAt))&&Array.isArray(history.events));
+  for(const x of p.players){
+   validateIdentity(x);
+   require(money(x.value)&&(x.ownerId===null?x.clause===null:managers.has(x.ownerId)&&money(x.clause)));
+  }
+  for(const x of archived){
+   validateIdentity(x);
+   require(referenced.has(x.id)&&Object.keys(x).sort().join(',')==='club,id,name,photo,position');
+  }
   const refs=new Set();
   const observedDay=miamiDay(history.observedAt);
   for(const e of history.events){
@@ -31,6 +41,9 @@
    refs.add(e.reference);
   }
   return p;
+ }
+ function historyPlayers(p){
+  return new Map([...p.players,...(p.history.archivedPlayers||[])].map(x=>[x.id,x]));
  }
  function select(p,{search='',owner='all',position='all',sort='value'}={}){
   const q=key(search).trim(), managers=new Map(p.managers.map(m=>[m.id,m.name]));
@@ -122,7 +135,7 @@
  // One row per confirmed owner. A lineup's contribution already includes captain
  // bonus; never multiply it again or use the footballer's deduplicated base score.
  function playerOwners(p,playerId,pointsPlayer=null){
-  const player=p.players.find(x=>x.id===String(playerId));if(!player)return [];
+  const player=historyPlayers(p).get(String(playerId));if(!player)return [];
   const managers=new Map(p.managers.map(m=>[m.id,m])),byParticipant=new Map(p.managers.map(m=>[String(m.participantId),m]));
   const owners=new Map();
   function add(id){
@@ -231,7 +244,7 @@
   return {reference:next.reference,amount:next.amount,date:next.date,to:next.to};
  }
  function performance(p,model=null,officialXiByDay=new Map()){
-  const players=new Map(p.players.map(player=>[player.id,player]));
+  const players=historyPlayers(p);
   const byParticipant=new Map(p.managers.map(m=>[String(m.participantId),m.id])),byPlayer=new Map(),assignments=new Map();
   for(const event of p.history.events){if(!byPlayer.has(event.playerId))byPlayer.set(event.playerId,[]);byPlayer.get(event.playerId).push(event);}
   for(const [id,events] of byPlayer)assignments.set(id,attributeStages(events,model?.playersByMisterId.get(id),byParticipant));
@@ -261,6 +274,6 @@
      income:playingIncome(operationAppearances,event.playerId,officialXiByDay),exit:recordedExit(event,byPlayer.get(event.playerId))};
    }).sort((a,b)=>Number(b.operationPoints!==null)-Number(a.operationPoints!==null)||(b.operationPoints??0)-(a.operationPoints??0)||(b.date||'').localeCompare(a.date||'')||a.reference.localeCompare(b.reference))})).sort((a,b)=>a.name.localeCompare(b.name,'es')||a.id.localeCompare(b.id));
  }
- const api={validate,select,stats,rank,clauseRivals,topClauses,clauseActivity,activityDate,activityDay,historyOrder,activityShift,activityWeek,playerOwners,performance,playingIncome,officialXiIds,incomeRates,positions};
+ const api={validate,historyPlayers,select,stats,rank,clauseRivals,topClauses,clauseActivity,activityDate,activityDay,historyOrder,activityShift,activityWeek,playerOwners,performance,playingIncome,officialXiIds,incomeRates,positions};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CubanLeagueMarketCore=api;
 })(typeof globalThis==='object'?globalThis:this);

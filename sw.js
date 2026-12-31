@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuban-league-v356-catalogo';
+const CACHE_NAME = 'cuban-league-v357-historial';
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,8 +30,8 @@ const APP_SHELL = [
   './profile-chart.css?v=247-20261118-profile-chart',
   './ideal-xi.css?v=246-20261118-ideal-xi',
   './player-points.js?v=255-20261119-clause-income',
-  './market-core.js?v=349-fechas-miami',
-  './market.js?v=349-fechas-miami',
+  './market-core.js?v=357-historial',
+  './market.js?v=357-historial',
   './market.css?v=349-fechas-miami',
   './install-welcome.js?v=229-20261114',
   './install-welcome.css?v=229-20261114',

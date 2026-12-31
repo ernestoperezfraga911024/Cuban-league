@@ -43,19 +43,19 @@ function absenceFixture() {
   next.startedAt=next.completedAt='2026-11-17T14:00:00Z';delete next.snapshotHash;next.snapshotHash=hash(next);
   return {previous,next};
 }
-test('Only a small stable set of unowned players without public history can reach club confirmation',async()=>{
+test('Only a small stable set of unowned players can reach club confirmation',async()=>{
   const {previous,next}=absenceFixture();
-  const result=await collectComplete({},previous,{read:async()=>next,protectedPlayerIds:[]});
+  const result=await collectComplete({},previous,{read:async()=>next});
   assert.equal(result.absentFreePlayers.length,1);assert.equal(result.absentFreePlayers[0].playerId,'100');
   assert.equal(result.readings.length,2);assert.equal(result.readings[0].playersHash,result.readings[1].playersHash);
   assert.equal(result.current.players.length,99);
 });
-test('Owned players, historical clauses, changing catalogs and large losses remain blocked',async()=>{
-  for(const mode of ['owned','history','changing','large','overlap']){
+test('Owned players, inconsistent free status, changing catalogs and large losses remain blocked',async()=>{
+  for(const mode of ['owned','ambiguous','changing','large','overlap']){
     const {previous,next}=absenceFixture();let calls=0;
-    if(mode==='owned'){previous.players.at(-1).ownerId='1';delete previous.snapshotHash;previous.snapshotHash=hash(previous);}
+    if(mode==='owned'||mode==='ambiguous'){previous.players.at(-1)[mode==='owned'?'ownerId':'clauseValue']='1';delete previous.snapshotHash;previous.snapshotHash=hash(previous);}
     if(mode==='large'){next.players=next.players.slice(0,90);delete next.snapshotHash;next.snapshotHash=hash(next);}
-    await assert.rejects(collectComplete({},previous,{protectedPlayerIds:mode==='history'?['100']:[],read:async()=>{
+    await assert.rejects(collectComplete({},previous,{read:async()=>{
       calls++;const n=structuredClone(next);
       if(mode==='changing'&&calls===2)n.players[0].marketValue++;
       if(mode==='overlap'&&calls===2)n.startedAt='2026-11-17T13:59:00Z';

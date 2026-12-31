@@ -2,7 +2,7 @@
 const { compare, hash, MarketError } = require('./core.cjs');
 
 // Read-only recovery: a retry is a fresh full capture, never a union with old rows.
-async function collectComplete(page, previous, { read, progress = () => {}, protectedPlayerIds = null } = {}) {
+async function collectComplete(page, previous, { read, progress = () => {} } = {}) {
   let first;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const current = await read(page), delta = compare(previous, current);
@@ -21,9 +21,8 @@ async function collectComplete(page, previous, { read, progress = () => {}, prot
     const absentFreePlayers = previous.players.filter(p => missing.has(p.playerId));
     // A free player's search absence is not a sale or a deletion of history.
     // Require independent club searches before these candidates can be accepted.
-    if (!Array.isArray(protectedPlayerIds) || missing.size > 20 || missing.size > previous.players.length * 0.05
-      || absentFreePlayers.some(p => p.ownerId !== null || p.ownershipStatus !== 'free'
-        || protectedPlayerIds.includes(p.playerId))
+    if (absentFreePlayers.length !== missing.size || missing.size > 20 || missing.size > previous.players.length * 0.05
+      || absentFreePlayers.some(p => p.ownerId !== null || p.ownershipStatus !== 'free' || p.clauseValue !== null)
       || hash(first.players) !== hash(current.players)
       || hash(first.movements) !== hash(current.movements)
       || hash(first.managers) !== hash(current.managers) || hash(first.clubs) !== hash(current.clubs)

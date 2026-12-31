@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-30",
+  "updated_on": "2026-12-31",
   "incidents": [
+    {
+      "code": "market-free-player-with-history",
+      "flow": "market",
+      "status": "regression-tested-awaiting-run",
+      "failure": "Desde el turno del 30/12 a las 18:00 Miami faltaba R. Sato, libre y con una operación histórica. Dos lecturas de 541 frente a 542 en el último mercado publicado.",
+      "cause": "El lector rechazaba cualquier ausencia con clausulazos antes de la comprobación por club. El historial dependía de las fichas activas.",
+      "prevention": "Comprobar dos capturas idénticas y el club, exigir que estuviera libre y verificar cada plantilla. Conservar la identidad histórica por separado y validar la multiplicidad y las fechas anteriores al publicar. El panel distingue el historial de la disponibilidad.",
+      "tests": ["tests/market-catalog.test.cjs", "tests/market-public.test.cjs", "tests/market-profile-refresh.test.cjs", "tests/market-db.test.cjs"],
+      "evidence": "Ejecuciones 52857868657 y 53012967812. Reproducción local con 599 operaciones y regreso simulado. La verificación real corresponde a worker_runs, la revisión visible y el panel."
+    },
     {
       "code": "forecast-aliases-and-reverse-pair-j18",
       "flow": "forecasts",

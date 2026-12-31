@@ -28,3 +28,38 @@ test('Market DB: immutable archive, private staging, atomic revisions, read-only
   assert.ok((await db.query("select prosecdef from pg_proc where pronamespace='mister_market'::regnamespace")).rows.every(x=>x.prosecdef===false));
  }finally{await db.close();}
 });
+
+test('Stage accepts only previously free, exact historical identities and protects every transfer',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`create role anon;create role authenticated;create role service_role;
+  create schema cl_monitor;create schema private;
+  create table private.catalog_checks(revision text,captured timestamptz,pending jsonb,status text,players int,applied int);
+  create table private.catalog_ledger(revision text,kind text,mid text,item jsonb);
+  create table mister_runs(mode text,status text,started_at timestamptz,error_code text);`);
+ const load=suffix=>db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/',suffix),'utf8'));
+ await load('20261115193913_mister_market_archive.sql');
+ await db.exec('alter table mister_runs set schema mister_market;alter table mister_market.mister_runs rename to worker_runs');
+ await load('20261231212000_mister_market_history.sql');
+ const raw=Buffer.from('{}'),sha=createHash('sha256').update(raw).digest('hex');
+ const stage=async(p,ref=null)=>(await db.query('select mister_market.stage($1,$2,2,$3::jsonb,$4) r',[gzipSync(raw),sha,JSON.stringify(p),ref])).rows[0].r.revision;
+ const p=fixture();p.schemaVersion=2;Object.assign(p.history,{source:'reconciled',reconciliation:'minimum_confirmed'});
+ p.players.push({...p.players.at(-1),id:'71138',name:'R. Sato',club:'Valencia'});
+ for(const i of [0,1])p.history.events.push({reference:'71138:row:'+i,playerId:'71138',from:'1',to:'2',date:'2026-08-15',amount:7031500});
+ const first=await stage(p);await db.query('select mister_market.publish($1)',[first]);
+ const current=structuredClone(p),{ownerId,clause,value,...identity}=current.players.pop();
+ current.history.archivedPlayers=[identity];
+ for(const change of [
+  x=>x.history.archivedPlayers[0].name='Unverified',x=>x.history.archivedPlayers[0].value=1,
+  x=>x.history.archivedPlayers.push(identity),x=>x.history.archivedPlayers=[],
+  x=>x.history.events.pop(),x=>x.history.events[0].date='2026-08-12',x=>x.history.events[0].amount++,
+  x=>{const {ownerId,clause,value,...owned}=x.players.shift();x.players.push({...p.players.at(-1),id:'999'});x.history.archivedPlayers.push(owned)}
+ ]){
+  const x=structuredClone(current);change(x);await assert.rejects(stage(x,first),/invalid_archived|invalid_clause_evidence|historical_clause_loss/);
+ }
+ const second=await stage(current,first);await db.query('select mister_market.publish($1)',[second]);
+ const report=async()=>(await db.query("select cl_monitor.catalog_summary()->'protection' as summary")).rows[0].summary;
+ assert.deepEqual((await report()).archived,[['71138','R. Sato','Valencia',2]]);
+ current.players[2].value++;const third=await stage(current,second);
+ const back=await stage(p,third);await db.query('select mister_market.publish($1)',[back]);
+ assert.deepEqual((await report()).archived,[]);
+});
