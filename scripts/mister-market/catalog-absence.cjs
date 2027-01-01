@@ -1,4 +1,5 @@
 'use strict';
+const { uniqueFeed } = require('./feed-copies.cjs');
 const { ORIGIN, fail, hash, player, transfer, context } = require('./core.cjs');
 const { readMarketDocument, readFilterDocument, readFeedDocument } = require('./dom.cjs');
 const { waitStable, paginate, verifyFilters, assertLeague } = require('./collector.cjs');
@@ -64,7 +65,7 @@ async function confirmFreeAbsences(page, current, candidates, { wait = waitStabl
   await page.goto(ORIGIN + '/feed', { waitUntil: 'domcontentloaded', timeout: 30000 });
   const feed = await wait(() => checked(readFeedDocument), s=>s.ready && s.cards > 0,
     { stableFor: 1500, label: 'absence_feed' });
-  const events = feed.events.map(e=>transfer(e,current)).sort((a,b)=>a.eventId.localeCompare(b.eventId));
+  const events = uniqueFeed(feed).events.map(e=>transfer(e,current)).sort((a,b)=>a.eventId.localeCompare(b.eventId));
   if (hash(events) !== hash(current.movements)) fail('feed_changed_during_verification');
   return observations;
 }

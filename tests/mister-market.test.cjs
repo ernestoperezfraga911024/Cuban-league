@@ -318,7 +318,7 @@ test('historial pagina aunque reaparezca un ID conocido y exige el final observa
   assert.equal(clicks, 2); assert.equal(result.endObserved, true); assert.equal(result.pages, 3);
   assert.equal(history.feedProgress(a, a), false);
   assert.throws(() => history.feedProgress(a, { ...a, cardIds: [...a.cardIds].reverse() }), code('feed_pagination_changed'));
-  assert.throws(() => history.feedProgress(a, { ...a, cardIds: [...a.cardIds, 'feed-300'] }), code('duplicate_feed_card'));
+  assert.throws(() => history.feedProgress(a, { ...a, cardIds: [...a.cardIds, 'feed-300'] }), code('unknown_feed_pagination'));
   await assert.rejects(history.paginateHistory(a, { read: async () => a, next: async () => {}, maxPages: 1 }),
     code('feed_pagination_limit'));
   const withEvent = { ...a, events: [event()] };
@@ -605,4 +605,80 @@ test('ocultación transitoria del botón no termina una carga que después crece
   });
   assert.equal(clock, 4000);
   assert.equal(result.rows.length, 2);
+});
+
+const { uniqueFeed } = require('../scripts/mister-market/feed-copies.cjs');
+function feedPage(...groups) {
+  return { ready: true, hasMore: true, cardIds: groups.map(g => g[0].feedId),
+    cardSizes: groups.map(g => g.length), events: groups.flat() };
+}
+test('Mister compara lotes completos, ignora copias y conserva operaciones con ID propio', () => {
+  const a = event(), b = event({ playerId: '201' }), c = event({ feedId: 'feed-302' });
+  const raw = feedPage([a, a, b], [b, a], [c]);
+  const result = uniqueFeed(raw);
+  assert.deepEqual(result.events, [a, b, c]);
+  assert.deepEqual(result.cardIds, ['feed-300', 'feed-302']);
+  assert.equal(result.ignoredFeedCards, 1);
+  assert.equal(result.ignoredFeedRows, 1);
+  assert.equal(result.cards, 2);
+  assert.equal(raw.events.length, 6);
+  for (const change of [{ amount: '3' }, { playerId: '13' }, { title: 'Venta' }, { name: 'Otro' },
+    { from: { id: '11' } }, { to: { id: '12' } }]) {
+    assert.throws(() => uniqueFeed(feedPage([a], [event(change)])), code('feed_card_conflict'));
+  }
+  assert.throws(() => uniqueFeed(feedPage([a, b], [a])), code('feed_card_conflict'));
+  assert.throws(() => uniqueFeed(feedPage([a, event({ amount: '3' })])), code('feed_card_conflict'));
+});
+test('DOM conserva los límites de cada copia y omite comentarios ajenos al movimiento', () => {
+  const card = amount => '<div class="card card-transfer" id="feed-300"><ul class="player-list"><li>'
+    + '<div class="item"><a class="player" href="players/200/j"></a><div class="flow">'
+    + '<span class="price">' + amount + '</span></div></div></li></ul></div>';
+  const note = '<div class="card" id="feed-301">privado</div>';
+  const read = html => evaluate(dom.readFeedDocument, league + '<div class="feed-cards">' + html + '</div>');
+  const page = read(card(42) + note + card(42) + note);
+  assert.deepEqual(page.cardSizes, [1, -1, 1, -1]);
+  assert.doesNotMatch(JSON.stringify(page), /privado/);
+  assert.equal(uniqueFeed(page).ignoredFeedCards, 2);
+  assert.equal(uniqueFeed(page).events.length, 1);
+  assert.throws(() => uniqueFeed(read(card(42) + card(43))), code('feed_card_conflict'));
+  assert.throws(() => uniqueFeed(read(card(42) + note.replace('301', '300'))), code('feed_card_conflict'));
+});
+test('una página solo con copias continúa hasta el final sin inflar los contadores', async () => {
+  const a = [event()], b = [event({ feedId: 'feed-301' })];
+  const pages = [feedPage(a, a), { ...feedPage(a, a, a, b), hasMore: false }];
+  const args = { read: async () => pages.shift(), next: async () => {},
+    wait: async (read, accept) => { const page = await read(); assert.ok(accept(page)); return page; } };
+  const full = await history.paginateHistory(feedPage(a), args);
+  assert.equal(full.pages, 3); assert.equal(full.endObserved, true);
+  assert.equal(full.ignoredFeedCards, 2); assert.deepEqual(full.events, [...a, ...b]);
+  pages.push({ ...feedPage(a, [event({ amount: '1' })]), hasMore: false });
+  await assert.rejects(history.paginateHistory(feedPage(a), args), code('feed_card_conflict'));
+});
+test('la relectura mantiene el historial y bloquea cambios de identidad, lote o importe', () => {
+  const old = history.mergeLedger(null, historyCapture(['300', '290']));
+  const next = historyCapture(['300', '300', '301', '301'], '2026-11-15T22:00:00Z');
+  next.observedCardIds = ['feed-300', 'feed-301'];
+  const result = history.mergeLedger(old, next);
+  assert.equal(result.events.length, 3);
+  assert.equal(result.newlyObservedIds.length, 1);
+  assert.equal(result.sourceWindowEventCount, 2);
+  next.events[1].amount++;
+  assert.throws(() => history.mergeLedger(old, next), code('feed_card_conflict'));
+  const changed = historyCapture(['300'], '2026-11-15T22:00:00Z');
+  changed.events[0].toOwnerId = '99'; changed.events[0].eventId += '99';
+  changed.headEventIds = [changed.events[0].eventId]; changed.observedCardIds = ['feed-300'];
+  assert.throws(() => history.mergeLedger(old, changed), code('feed_card_conflict'));
+  history.validateLedger(old);
+});
+test('captura completa tolera copias en la cabecera y al revalidar, sin contar cada sondeo', async () => {
+  const snapshot = capture(), a = [event()], b = [event({ feedId: 'feed-301' })];
+  const pages = [feedPage(a, a), { ...feedPage(a, a, b), hasMore: false }, feedPage(a, a, a)];
+  const page = { setDefaultTimeout() {}, goto: async () => {}, url: () => core.ORIGIN + '/feed',
+    locator: () => ({ waitFor: async () => {}, scrollIntoViewIfNeeded: async () => {} }),
+    evaluate: async () => ({ ...pages.shift(), leagueId: snapshot.leagueId, cards: 3 }) };
+  const full = await history.collectHistory(page, snapshot, {
+    wait: async (read, accept) => { const page = await read(); assert.ok(accept(page)); return page; } });
+  assert.equal(full.ignoredFeedCards, 1);
+  assert.equal(full.headEventIds.length, 1);
+  assert.equal(history.mergeLedger(null, full).events.length, 2);
 });

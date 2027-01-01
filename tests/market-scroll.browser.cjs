@@ -18,7 +18,7 @@ test('historial avanza hasta el final aunque la última tarjeta exceda la pantal
         const marker = document.querySelector('.loading-more');
         if (marker && scrollY + innerHeight >= document.documentElement.scrollHeight - 20) {
           const card = document.createElement('div'); card.id = 'feed-15'; card.className = 'card card-transfer';
-          document.querySelector('.feed-cards').append(card); marker.remove();
+          document.querySelector('.feed-cards').append(document.getElementById('feed-14').cloneNode(true), card); marker.remove();
         }
       });</script>`);
     const read = () => page.evaluate(readFeedDocument), initial = await read();
@@ -31,6 +31,7 @@ test('historial avanza hasta el final aunque la última tarjeta exceda la pantal
     const full = await paginateHistory(initial, { read, next: () => advanceFeed(page),
       wait: (read, accept) => waitStable(read, accept, { timeout: 3000, stableFor: 100, interval: 20 }) });
     assert.equal(full.cardIds.length, 16);
+    assert.equal(full.ignoredFeedCards, 1);
     assert.deepEqual(full.cardIds.slice(0, 15), initial.cardIds);
     assert.equal(full.hasMore, false); assert.equal(full.endObserved, true);
     assert.equal(full.pages, 2);

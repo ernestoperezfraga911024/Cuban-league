@@ -47,12 +47,15 @@ function readFilterDocument() {
 function readFeedDocument() {
   const text = e => String(e?.textContent || '').replace(/\s+/g, ' ').trim();
   const league = document.querySelector('a.active[href*="action/change?id_community="]');
-  const cards = [...document.querySelectorAll('.feed-cards .card-transfer[id]')];
+  const cards = [...document.querySelectorAll('.feed-cards .card[id], .feed-cards .card-transfer[id]')];
+  const groups = cards.map(card => card.matches('.card-transfer')
+    ? [...card.querySelectorAll(':scope > .player-list > li')] : null);
   return { leagueId: league ? new URL(league.href).searchParams.get('id_community') : null,
-    ready: !!document.querySelector('.feed-cards'), cards: cards.length,
-    cardIds: [...document.querySelectorAll('.feed-cards .card[id]')].map(card => card.id),
+    ready: !!document.querySelector('.feed-cards'), cards: groups.filter(Boolean).length,
+    cardIds: cards.map(card => card.id), cardSizes: groups.map(rows => rows ? rows.length : -1),
     hasMore: !!document.querySelector('.loading-more'),
-    events: cards.flatMap(card => [...card.querySelectorAll(':scope > .player-list > li')].map(li => {
+    events: groups.flatMap((rows, i) => (rows || []).map(li => {
+      const card = cards[i];
       const title = li.querySelector(':scope > .item > .title');
       const names = [...(title?.querySelectorAll('em') || [])].map(text);
       const parties = [...li.querySelectorAll('.flow > .avatar')].map((p, i) => ({
