@@ -18162,5 +18162,19 @@
       }
     ],
     "mister_id": "2196106"
+  },
+  {
+    "team": "real-madrid",
+    "id": "sergio-mestre",
+    "names": [
+      "Mestre",
+      "Sergio Mestre",
+      "Sergio Mestre Sánchez"
+    ],
+    "catalog_url": "https://www.realmadrid.com/es-ES/futbol/cantera-masculina/realmadrid-c/sergio-mestre-sanchez",
+    "profile_url": "https://www.futbolfantasy.com/jugadores/sergio-mestre/laliga-26-27",
+    "verified_at": "2027-01-01T19:19:35.394Z",
+    "profile_sha256": "d3bba34238f3ee84933066dc1a6f214958637b707f85545790e03244c6523f5a",
+    "reason": "FF muestra Mestre y Sergio Mestre en Real Madrid 2026/27; el club oficial confirma Sergio Mestre Sánchez, portero del Castilla, y LaLiga confirma Real Madrid. Distinto de Sergio Martínez Montero, centrocampista. Sin ID Mister verificado."
   }
 ]

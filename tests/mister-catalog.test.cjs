@@ -45,7 +45,10 @@ test('identidad Mister distingue homónimos y conserva los identificadores del h
     assert.equal(c.resolve({misterPlayerId:'999999',playerName:'C. Romero'}),null);
     assert.equal(c.search('Cristian Romero')[0].clubId,'atletico-madrid');
     assert.equal(c.search('Carlos Romero')[0].clubId,'villarreal');
-    assert.equal(c.recordCount,619);
+    assert.equal(c.recordCount,620);
+    assert.equal(c.resolve({playerId:'sergio-mestre'}).clubId,'real-madrid');
+    assert.equal(c.resolve({playerId:'sergio-mestre'}).position,'PT');
+    assert.equal(c.search('Sergio Mestre')[0].id,'sergio-mestre');
     assert.equal(c.resolve({playerId:'anai-morales'}).clubId,'osasuna');
     for (const [playerId, clubId] of [
       ['ruben-montero', 'alaves'],
