@@ -1,7 +1,17 @@
 {
   "methodology_version": "ops-v2",
-  "updated_on": "2026-12-31",
+  "updated_on": "2027-01-01",
   "incidents": [
+    {
+      "code": "market-feed-repeated-card",
+      "flow": "market",
+      "status": "regression-tested-awaiting-run",
+      "failure": "El 01/01 a las 12:00, 12:10 y 12:20 de Miami se interrumpió la lectura del historial de Mister por duplicate_feed_card.",
+      "cause": "Se rechazaba un ID repetido sin cotejar sus movimientos. Los registros anteriores no permiten saber si las copias eran idénticas.",
+      "prevention": "Comparar cada lote estable por ID antes de unir sus filas. Contar las copias una vez al final del historial y conservar operaciones de IDs distintos. Una contradicción impide publicar. El panel distingue el aviso anterior y los conflictos comprobados.",
+      "tests": ["tests/mister-market.test.cjs", "tests/market-db.test.cjs"],
+      "evidence": "Fallos 53169782564, 53171042795 y 53172277559. Recuperación anterior al cambio en 53177100382 y 53180838990 con 599 clausulazos. Casos de copias y conflictos reproducidos localmente. Validar la nueva revisión en worker_runs y el panel."
+    },
     {
       "code": "market-free-player-with-history",
       "flow": "market",

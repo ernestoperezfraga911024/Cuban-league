@@ -1,4 +1,5 @@
 'use strict';
+const { uniqueFeed } = require('./feed-copies.cjs');
 const { ORIGIN, DEFAULTS, fail, clean, money, hash, validateSnapshot } = require('./core.cjs');
 const { readFeedDocument, readManagerDocument, readTeamDocument, readPlayerMovementsDocument } = require('./dom.cjs');
 const { waitStable, assertLeague } = require('./collector.cjs');
@@ -107,8 +108,8 @@ async function verifySnapshot(page, snapshot, { wait = waitStable, progress = ()
   }
   async function feed() {
     await go('/feed');
-    return wait(async () => assertLeague(await page.evaluate(readFeedDocument), snapshot),
-      s => s.ready && s.cards > 0, { stableFor: 1500, label: 'verification_feed' });
+    return uniqueFeed(await wait(async () => assertLeague(await page.evaluate(readFeedDocument), snapshot),
+      s => s.ready && s.cards > 0, { stableFor: 1500, label: 'verification_feed' }));
   }
   const before = await feed();
   await go('/standings');

@@ -125,6 +125,7 @@ El horario utilizará la zona de Miami para adaptarse al cambio de hora. [GitHub
 | `already_running_or_stale_lock` | Esperar al proceso. Tras un cierre abrupto, verificar que ya no existe antes de retirar manualmente `run.lock`. No borrarlo solo por antigüedad. |
 | `roster_manager_mismatch` / `roster_player_mismatch` | Revisar la discrepancia con las vistas Equipo; no cambiar propietarios para hacer coincidir los resultados. |
 | `unknown_player_movement` / `invalid_movement_date` | Contrastar el formato real de Últimos movimientos antes de añadir soporte. |
+| `feed_card_conflict` / `feed_event_changed` | El mismo identificador trae movimientos incompatibles. Se mantiene la publicación anterior y se revisa la siguiente lectura. |
 | `feed_pagination_changed` / `feed_pagination_limit` | Conservar el registro previo; una lista que no crece con el marcador presente no demuestra el final. |
 | `feed_event_changed` / `feed_ledger_hash_mismatch` | Revisar la identidad o integridad de la operación; no reemplazar el registro válido. |
 | `invalid_verification_checkpoint` | Conservar la evidencia; revisar integridad antes de reanudar. |
@@ -162,3 +163,10 @@ Observaciones de la inspección del 15/11 y su seguimiento:
 Este flujo no reutiliza los contratos de puntos/jornadas ni la bitácora SQL existente: su enum todavía no admite mercado. Una integración futura definirá el contrato privado correspondiente en el proyecto Cuban League y conservará los históricos existentes.
 
 Reversión: retirar esta carpeta y su workflow de pruebas. Ningún dato deportivo ni regla de la página depende todavía del lector.
+
+
+### Copias de Mister
+
+Cada lectura agrupa por ID de entrada después de estabilizar la página. Compara el conjunto completo de jugadores, título del movimiento, origen, destino e importe. Una página de copias puede dar paso a más operaciones. Se sigue hasta observar el final. Un ID distinto conserva su operación aunque coincidan los importes. Los perfiles sin ID estable y el archivo histórico conservan sus multiplicidades.
+
+En el panel privado, `ignoredFeedCards` cuenta las entradas repetidas al final de la paginación y `ignoredFeedRows` las filas idénticas extra en la primera aparición de cada lote. El panel asocia los contadores a la revisión visible y distingue durante siete días los conflictos de las alertas antiguas sin cotejo. Las lecturas anteriores carecen de contador.

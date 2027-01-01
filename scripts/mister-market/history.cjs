@@ -1,4 +1,5 @@
 'use strict';
+const { uniqueFeed } = require('./feed-copies.cjs');
 const { ORIGIN, DEFAULTS, fail, hash, transfer, validateSnapshot } = require('./core.cjs');
 const { readFeedDocument } = require('./dom.cjs');
 const { waitStable, assertLeague } = require('./collector.cjs');
@@ -10,24 +11,32 @@ async function advanceFeed(page) {
 }
 function feedProgress(before, after) {
   if (!Array.isArray(after.cardIds) || typeof after.hasMore !== 'boolean') fail('unknown_feed_pagination');
-  if (new Set(after.cardIds).size !== after.cardIds.length) fail('duplicate_feed_card');
+  before = uniqueFeed(before);
+  after = uniqueFeed(after);
   if (after.cardIds.length < before.cardIds.length
     || before.cardIds.some((id, i) => after.cardIds[i] !== id)) fail('feed_pagination_changed');
   const previousCards = new Set(before.cardIds);
   const earlierEvents = after.events.filter(e => previousCards.has(e.feedId));
   if (hash(before.events) !== hash(earlierEvents)) fail('feed_changed_during_capture');
-  return after.cardIds.length > before.cardIds.length || !after.hasMore;
+  return after.cardIds.length > before.cardIds.length || !after.hasMore
+    || (after.rawCardCount ?? after.cardIds.length) > (before.rawCardCount ?? before.cardIds.length);
 }
 async function paginateHistory(initial, { read, next, wait = waitStable, maxPages = 100,
   progress = () => {} }) {
   if (!initial.ready || !Array.isArray(initial.cardIds) || !initial.cardIds.length
     || typeof initial.hasMore !== 'boolean') fail('unknown_feed_pagination');
-  let state = initial, pages = 1;
+  let raw = initial, state = uniqueFeed(initial), pages = 1;
   while (state.hasMore) {
     if (pages >= maxPages) fail('feed_pagination_limit');
-    const before = state;
+    const before = state, previousIds = raw.cardIds;
     await next();
-    state = await wait(read, s => s.ready && feedProgress(before, s), { stableFor: 1500, label: 'history_pagination' });
+    // A partial render can contain an unfinished copy. Compare settled data only.
+    raw = await wait(read, s => s.ready && (s.hasMore === false
+      || s.cardIds?.length !== previousIds.length
+      || s.cardIds.some((id, i) => id !== previousIds[i])),
+      { stableFor: 1500, label: 'history_pagination' });
+    state = uniqueFeed(raw);
+    if (!feedProgress(before, state)) fail('feed_pagination_changed');
     pages++;
     if (pages % 5 === 0) progress({ phase: 'feed_history', pages, cards: state.cardIds.length });
   }
@@ -60,12 +69,13 @@ async function collectHistory(page, snapshot, { wait = waitStable, progress = ()
   const full = await paginateHistory(head, { read, wait, progress,
     next: () => advanceFeed(page) });
   await go();
-  const after = await wait(read, s => s.ready && s.cards > 0, { label: 'history_recheck' });
-  const headEvents = normalizedEvents(head.events, snapshot);
+  const after = uniqueFeed(await wait(read, s => s.ready && s.cards > 0, { label: 'history_recheck' }));
+  const headEvents = normalizedEvents(uniqueFeed(head).events, snapshot);
   if (hash(headEvents) !== hash(normalizedEvents(after.events, snapshot))) fail('feed_changed_during_capture');
   return { leagueId: snapshot.leagueId, season: snapshot.season, startedAt,
     completedAt: new Date().toISOString(), sourceCoverage: 'retained_feed_exhausted',
-    endObserved: full.endObserved, pages: full.pages, cards: full.cards,
+    endObserved: full.endObserved, pages: full.pages, cards: full.cards, observedCardIds: full.cardIds,
+    ignoredFeedCards: full.ignoredFeedCards ?? 0, ignoredFeedRows: full.ignoredFeedRows ?? 0,
     headEventIds: headEvents.map(e => e.eventId), events: normalizedEvents(full.events, snapshot) };
 }
 
@@ -91,7 +101,7 @@ function mergeLedger(previous, current) {
   if (!Number.isFinite(started) || !Number.isFinite(completed) || completed < started) fail('invalid_capture_interval');
   const incoming = new Map();
   for (const event of current.events) {
-    if (incoming.has(event.eventId)) fail('duplicate_event');
+    if (incoming.has(event.eventId) && hash(incoming.get(event.eventId)) !== hash(event)) fail('feed_card_conflict');
     incoming.set(event.eventId, event);
   }
   if (current.headEventIds.some(id => !incoming.has(id))) fail('incomplete_feed_history');
@@ -100,8 +110,21 @@ function mergeLedger(previous, current) {
     if (previous.leagueId !== current.leagueId || previous.season !== current.season) fail('snapshot_context_mismatch');
     if (started < Date.parse(previous.completedAt)) fail('stale_capture');
   }
+  // A player or owner change also changes the event ID. Compare complete
+  // batches still present in this feed, leaving expired cards in the ledger.
+  if (previous && current.observedCardIds) {
+    const visible = new Set(current.observedCardIds);
+    const known = new Set(previous.events.map(e => e.sourceFeedId));
+    const oldIds = new Set(previous.events.map(e => e.eventId));
+    for (const e of previous.events) {
+      if (visible.has(e.sourceFeedId) && !incoming.has(e.eventId)) fail('feed_card_conflict');
+    }
+    for (const e of incoming.values()) {
+      if (known.has(e.sourceFeedId) && !oldIds.has(e.eventId)) fail('feed_card_conflict');
+    }
+  }
   const merged = new Map((previous?.events || []).map(e => [e.eventId, e])), newlyObservedIds = [];
-  for (const event of current.events) {
+  for (const event of incoming.values()) {
     const old = merged.get(event.eventId);
     if (old && hash(eventFacts(old)) !== hash(eventFacts(event))) fail('feed_event_changed');
     if (!old && previous) newlyObservedIds.push(event.eventId);
@@ -118,8 +141,8 @@ function mergeLedger(previous, current) {
   });
   const result = { schemaVersion: 1, leagueId: current.leagueId, season: current.season,
     initializedAt: previous?.initializedAt || current.completedAt, completedAt: current.completedAt,
-    sourceCoverage: current.sourceCoverage, sourceWindowEventCount: current.events.length,
-    headEventIds: current.headEventIds, pages: current.pages, baseline: !previous,
+    sourceCoverage: current.sourceCoverage, sourceWindowEventCount: incoming.size,
+    headEventIds: [...new Set(current.headEventIds)], pages: current.pages, baseline: !previous,
     continuity: !previous ? 'initial_baseline' : overlap && recent ? 'previous_head_retained' : 'review_required',
     coverageGaps, reviewRequired: coverageGaps.length > 0,
     newlyObservedIds, events: [...merged.values()].sort((a, b) => a.eventId.localeCompare(b.eventId)),

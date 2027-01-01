@@ -1,4 +1,5 @@
 'use strict';
+const { uniqueFeed } = require('./feed-copies.cjs');
 
 const { ORIGIN, DEFAULTS, fail, hash, context, snapshot, MarketError } = require('./core.cjs');
 const { readMarketDocument, readFilterDocument, readFeedDocument } = require('./dom.cjs');
@@ -103,7 +104,7 @@ async function collect(page, config = DEFAULTS, { wait = waitStable, progress = 
     await go('/feed');
     const state = await wait(() => checked(readFeedDocument), s => s.ready && s.cards > 0,
       { stableFor: 2500, label: 'market_feed' });
-    return state.events;
+    return uniqueFeed(state).events;
   }
   const feedBefore = await feed();
   await go('/search');

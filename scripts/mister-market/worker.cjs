@@ -1,6 +1,6 @@
 'use strict';
 const {collect}=require('./collector.cjs'),{verifySnapshot}=require('./verification.cjs'),{collectHistory,mergeLedger}=require('./history.cjs');
-const {fail,MarketError}=require('./core.cjs'),{clauseReport}=require('./clause-stats.cjs');
+const {fail,MarketError,hash}=require('./core.cjs'),{clauseReport}=require('./clause-stats.cjs');
 const {restoreArchive}=require('./restore-archive.cjs'),{prepare}=require('./publication.cjs'),{sealSession}=require('./seal-session.cjs');
 const {refreshPendingDates}=require('./profile-refresh.cjs');
 const {collectComplete}=require('./catalog-read.cjs');
@@ -42,7 +42,8 @@ async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=
   const rosters=await verifySnapshot(page,current,{teamsOnly:true,maxDuration:6*60000,progress});
   stage('history');
   const history=await collectHistory(page,current,{progress});
-  if(JSON.stringify(current.movements.map(e=>e.eventId).sort())!==JSON.stringify(history.headEventIds.slice().sort()))fail('feed_changed_during_verification');
+  const headIds=new Set(history.headEventIds);
+  if(hash(current.movements)!==hash(history.events.filter(e=>headIds.has(e.eventId))))fail('feed_changed_during_verification');
   // A separate private field, never part of the market payload, metrics or archive.
   let director;
   if(mode==='sync'){
@@ -58,7 +59,7 @@ async function run({request=rpc,mode=process.env.MARKET_MODE||'test',dispatchId=
   const participants=require('../../data.json').participants;
   const prepared=prepare(next,participants,{reconciled:true});
   const sealedSession=sealSession(await context.storageState(),state.publicKey);
-  const metrics={methodology:'mister-market-v2',aiCalls:0,catalogReads,historyOnlyPlayers:archived.length,confirmedFreeAbsences:absentFreePlayers.length,players:current.players.length,teams:rosters.teams.length,changes:delta.changes.length,feedEvents:ledger.events.length,newEvents:ledger.newlyObservedIds.length,documentedClauses:prepared.payload.history.events.length,coverageGaps:ledger.coverageGaps.length,...refreshed.metrics,readMs:Date.now()-start};
+  const metrics={methodology:'mister-market-v2',aiCalls:0,catalogReads,historyOnlyPlayers:archived.length,confirmedFreeAbsences:absentFreePlayers.length,players:current.players.length,teams:rosters.teams.length,changes:delta.changes.length,feedEvents:ledger.events.length,ignoredFeedCards:history.ignoredFeedCards,ignoredFeedRows:history.ignoredFeedRows,newEvents:ledger.newlyObservedIds.length,documentedClauses:prepared.payload.history.events.length,coverageGaps:ledger.coverageGaps.length,...refreshed.metrics,readMs:Date.now()-start};
   // Test runs never change the catalog. Avoid copying private review rows to Actions logs.
   const catalog=mode==='sync'?await require('./catalog-sync.cjs').reconcileCatalog(previous,current):null;
   // Once finish is sent its outcome may be unknown. Never retry a write or mark

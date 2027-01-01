@@ -1,4 +1,5 @@
 'use strict';
+const { uniqueFeed } = require('./feed-copies.cjs');
 const { ORIGIN, DEFAULTS, MarketError, fail, hash, transfer, validateSnapshot } = require('./core.cjs');
 const { waitStable, assertLeague } = require('./collector.cjs');
 const { readFeedDocument, readPlayerMovementsDocument } = require('./dom.cjs');
@@ -102,7 +103,7 @@ async function refreshPendingDates(page, snapshot, ledger, verification, {
     await go('/feed');
     const state = await wait(checkedFeed, s => s.ready && s.cards > 0,
       { stableFor: 500, label: 'profile_dates_feed' });
-    const events = state.events.map(e => transfer(e, snapshot)).sort((a, b) => a.eventId.localeCompare(b.eventId));
+    const events = uniqueFeed(state).events.map(e => transfer(e, snapshot)).sort((a, b) => a.eventId.localeCompare(b.eventId));
     if (hash(events) !== expectedFeed) fail('feed_changed_during_verification');
   }
   await guardFeed();

@@ -35,11 +35,12 @@ test('Stage accepts only previously free, exact historical identities and protec
   create schema cl_monitor;create schema private;
   create table private.catalog_checks(revision text,captured timestamptz,pending jsonb,status text,players int,applied int);
   create table private.catalog_ledger(revision text,kind text,mid text,item jsonb);
-  create table mister_runs(mode text,status text,started_at timestamptz,error_code text);`);
+  create table mister_runs(mode text,status text,started_at timestamptz,error_code text,revision text,metrics jsonb);`);
  const load=suffix=>db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/',suffix),'utf8'));
  await load('20261115193913_mister_market_archive.sql');
  await db.exec('alter table mister_runs set schema mister_market;alter table mister_market.mister_runs rename to worker_runs');
  await load('20261231212000_mister_market_history.sql');
+ await load('20270101184500_mister_market_feed_copies.sql');
  const raw=Buffer.from('{}'),sha=createHash('sha256').update(raw).digest('hex');
  const stage=async(p,ref=null)=>(await db.query('select mister_market.stage($1,$2,2,$3::jsonb,$4) r',[gzipSync(raw),sha,JSON.stringify(p),ref])).rows[0].r.revision;
  const p=fixture();p.schemaVersion=2;Object.assign(p.history,{source:'reconciled',reconciliation:'minimum_confirmed'});
@@ -59,6 +60,16 @@ test('Stage accepts only previously free, exact historical identities and protec
  const second=await stage(current,first);await db.query('select mister_market.publish($1)',[second]);
  const report=async()=>(await db.query("select cl_monitor.catalog_summary()->'protection' as summary")).rows[0].summary;
  assert.deepEqual((await report()).archived,[['71138','R. Sato','Valencia',2]]);
+ assert.equal((await report()).feedCopies,null);
+ await db.query(`insert into mister_market.worker_runs values
+  ('sync','published',now()-interval '1 minute',null,$1,'{"ignoredFeedCards":2,"ignoredFeedRows":0}'),
+  ('sync','published',now(),null,$2,'{"ignoredFeedCards":9,"ignoredFeedRows":7}'),
+  ('sync','failed',now()-interval '1 hour','duplicate_feed_card',null,null)`,[second,first]);
+ assert.deepEqual((await report()).feedCopies,[2,0]);
+ assert.deepEqual((await report()).feedIssue.slice(1),['legacy',false]);
+ await db.exec("insert into mister_market.worker_runs values ('sync','failed',now()+interval '1 second','feed_card_conflict',null,null)");
+ assert.deepEqual((await report()).feedIssue.slice(1),['conflict',true]);
+ assert.deepEqual((await report()).feedCopies,[2,0]);
  current.players[2].value++;const third=await stage(current,second);
  const back=await stage(p,third);await db.query('select mister_market.publish($1)',[back]);
  assert.deepEqual((await report()).archived,[]);
